@@ -70,17 +70,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		void UploadTexturesAndMeshes(const ref<Scene>& scene);
 		void UpdateDataHeaps();
 
-		/// <summary>
-		/// Creates one mesh pipeline per material of the spike mesh renderers of the entities and fills their descriptors and constants.
-		/// the entity GPU data, camera and light must be initialized before
-		/// </summary>
-		std::vector<ref<MeshShading::DX12MeshPipelineModule>> CreateSpikeMeshPipelines(DX12PipelineFactory& pipelineFactory);
-
-		/// <summary>
-		/// Draws the mesh pipelines. they bind their own descriptor heaps, so the heap of the other pipelines must be set again after them
-		/// </summary>
-		void DispatchMeshShadingPipelines(const std::vector<ref<MeshShading::DX12MeshPipelineModule>>& pipelines);
-
 		ref<LuxonEngine::Platform::GraphicWindow> m_window;
 		ComPtr<ID3D12Device10> m_device;
 		ref<DX12CommandExecuter> m_commandExecuter; 

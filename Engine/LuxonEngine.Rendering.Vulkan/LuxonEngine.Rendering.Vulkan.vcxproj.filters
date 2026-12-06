@@ -65,6 +65,12 @@
     <ClInclude Include="RendererSetup\VulkanSurfaceInstanceRendererSetup.h">
       <Filter>RendererSetup</Filter>
     </ClInclude>
+    <ClInclude Include="RendererSetup\VulkanEditorOverrideRendererSetup.h">
+      <Filter>RendererSetup</Filter>
+    </ClInclude>
+    <ClInclude Include="RendererSetup\VulkanEditorSurfaceInstanceRendererSetup.h">
+      <Filter>RendererSetup</Filter>
+    </ClInclude>
     <ClInclude Include="Core\VulkanPass.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -187,6 +193,12 @@
       <Filter>RendererSetup</Filter>
     </ClCompile>
     <ClCompile Include="RendererSetup\VulkanSurfaceInstanceRendererSetup.cpp">
+      <Filter>RendererSetup</Filter>
+    </ClCompile>
+    <ClCompile Include="RendererSetup\VulkanEditorOverrideRendererSetup.cpp">
+      <Filter>RendererSetup</Filter>
+    </ClCompile>
+    <ClCompile Include="RendererSetup\VulkanEditorSurfaceInstanceRendererSetup.cpp">
       <Filter>RendererSetup</Filter>
     </ClCompile>
     <ClCompile Include="Mesh\SPIRVMeshProgram.cpp">

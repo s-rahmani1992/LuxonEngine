@@ -144,6 +144,12 @@
     <ClInclude Include="RendererSetup\DX12SurfaceInstanceRendererSetup.h">
       <Filter>RendererSetup</Filter>
     </ClInclude>
+    <ClInclude Include="RendererSetup\DX12EditorOverrideRendererSetup.h">
+      <Filter>RendererSetup</Filter>
+    </ClInclude>
+    <ClInclude Include="RendererSetup\DX12EditorSurfaceInstanceRendererSetup.h">
+      <Filter>RendererSetup</Filter>
+    </ClInclude>
     <ClInclude Include="Core\DX12ResourceState.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -292,6 +298,12 @@
       <Filter>RendererSetup</Filter>
     </ClCompile>
     <ClCompile Include="RendererSetup\DX12SurfaceInstanceRendererSetup.cpp">
+      <Filter>RendererSetup</Filter>
+    </ClCompile>
+    <ClCompile Include="RendererSetup\DX12EditorOverrideRendererSetup.cpp">
+      <Filter>RendererSetup</Filter>
+    </ClCompile>
+    <ClCompile Include="RendererSetup\DX12EditorSurfaceInstanceRendererSetup.cpp">
       <Filter>RendererSetup</Filter>
     </ClCompile>
     <ClCompile Include="Core\DX12RenderPass.cpp">

@@ -1,24 +1,20 @@
 #pragma once
 #include "DX12GraphicContext.h"
-#include "DX12HybridContext.h"
+#include "Core/DX12DepthTexture.h"
+#include "Core/DX12RenderPass.h"
+#include "Core/DX12ComputePass.h"
+#include "Core/DX12PassSequence.h"
+#include "Core/DX12RendererSetupRegistry.h"
+#include "RendererSetup/DX12EditorOverrideRendererSetup.h"
 
 namespace LuxonEngine::Rendering {
-	class SplineRenderer;
+	class ShaderRegistery;
+	class ShaderProgram;
 }
 
 namespace LuxonEngine::Rendering::DX12 {
-
-	namespace Rasterization {
-		class DX12RasterizationPipelineModule;
-	}
-
-	namespace MeshShading {
-		class DX12MeshPipelineModule;
-	}
-
-	namespace Compute {
-		class DX12ComputePipelineModule;
-	}
+	class DX12PipelineFactory;
+	class DX12GPUResourceManager;
 
 	class DX12EditorGraphicContext : public DX12GraphicContext
 	{
@@ -34,52 +30,33 @@ namespace LuxonEngine::Rendering::DX12 {
 
 	private:
 		bool InitializeDepthBuffer();
-		void InitializePipelines();
+		bool InitializeMainRenderPass();
+		bool CompilePassSequence();
+		bool InitializePipelines();
+		void RunRendererSetups();
 		void SyncEntities();
-
-		std::vector<ref<MeshShading::DX12MeshPipelineModule>> CreateSurfaceInstancePipelines();
-
-		std::vector<ref<Rasterization::DX12RasterizationPipelineModule>> CreateRasterizationPipelines();
-
-		/// <summary>
-		/// Creates the pipelines of the spline renderers: a compute module per spline that generates the vertices and one rasterization module per material that draws them.
-		/// returns the rasterization modules
-		/// </summary>
-		std::vector<ref<Rasterization::DX12RasterizationPipelineModule>> CreateSplinePipelines();
-
-		/// <summary>
-		/// Regenerates the vertices of the splines that changed. it records commands, so it is called while the command list is open
-		/// </summary>
-		void UpdateSplines();
 
 		ref<ShaderProgram> GetInternalProgram(const std::string& identifier) const;
 
-		static ref<Mesh> ExtractMeshFromGameEntity(const ref<GameEntity>& entity);
-
 	private:
-		struct SplineGPUData {
-			ref<SplineRenderer> renderer;
-			GameEntity* entity = nullptr;
-			D3D12_CPU_DESCRIPTOR_HANDLE transformHandle = {};
-			ComPtr<ID3D12Resource2> vertexBuffer;
-			D3D12_VERTEX_BUFFER_VIEW vertexView = {};
-			ref<Rasterization::DX12RasterizationPipelineModule> rasterModule;
-		};
-
 		ref<DX12PipelineFactory> m_pipelineFactory;
+		ref<DX12GPUResourceManager> m_resourceManager;
 		ShaderRegistery* m_shaderProgramRegistery;
 
-		// Depth Stencil
 		const DXGI_FORMAT m_depthFormat = DXGI_FORMAT_D32_FLOAT;
-		ComPtr<ID3D12Resource> m_depthStencilBuffer;
-		ComPtr<ID3D12DescriptorHeap> m_depthStencilvHeap;
+		Ptr<DX12DepthTexture> m_depthTexture;
 
-		std::vector<ref<MeshShading::DX12MeshPipelineModule>> m_meshShadingPipelines;
-		std::vector<ref<Rasterization::DX12RasterizationPipelineModule>> m_rasterizationModules;
+		float m_backgroundColor[4] = { 0.2f, 0.4f, 0.6f, 1.0f };
 
-		std::vector<SplineGPUData> m_splines;
-		ref<Compute::DX12ComputePipelineModule> m_splineComputeModule; // generates the vertices of all the splines
-		ComPtr<ID3D12DescriptorHeap> m_splineUavHeap; // non shader visible, the source of the vertex buffer descriptor copies
+		DX12RendererSetupRegistry m_setupRegistry;
+		Ptr<DX12EditorOverrideRendererSetup> m_overrideSetup;
+
+		DX12PassSetupContext m_setupContext;
+
+		Ptr<DX12ComputePass> m_computePass;
+		Ptr<DX12RenderPass> m_mainRenderPass;
+
+		DX12PassSequence m_passSequence;
 
 		ref<Material> m_overrideMaterial;
 		ref<Scene> m_scene;

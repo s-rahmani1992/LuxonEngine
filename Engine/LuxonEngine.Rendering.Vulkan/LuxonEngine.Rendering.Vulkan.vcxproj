@@ -207,6 +207,8 @@
     <ClInclude Include="RendererSetup\VulkanSplineRendererSetup.h" />
     <ClInclude Include="RendererSetup\VulkanSpikeMeshRendererSetup.h" />
     <ClInclude Include="RendererSetup\VulkanSurfaceInstanceRendererSetup.h" />
+    <ClInclude Include="RendererSetup\VulkanEditorOverrideRendererSetup.h" />
+    <ClInclude Include="RendererSetup\VulkanEditorSurfaceInstanceRendererSetup.h" />
     <ClInclude Include="Core\VulkanPipelineFactory.h" />
     <ClInclude Include="Core\VulkanShaderCompiler.h" />
     <ClInclude Include="Core\VulkanTexture2DController.h" />
@@ -258,6 +260,8 @@
     <ClCompile Include="RendererSetup\VulkanSplineRendererSetup.cpp" />
     <ClCompile Include="RendererSetup\VulkanSpikeMeshRendererSetup.cpp" />
     <ClCompile Include="RendererSetup\VulkanSurfaceInstanceRendererSetup.cpp" />
+    <ClCompile Include="RendererSetup\VulkanEditorOverrideRendererSetup.cpp" />
+    <ClCompile Include="RendererSetup\VulkanEditorSurfaceInstanceRendererSetup.cpp" />
     <ClCompile Include="Core\VulkanShaderCompiler.cpp" />
     <ClCompile Include="Core\VulkanTexture2DController.cpp" />
     <ClCompile Include="Core\VulkanUtilities.cpp" />

@@ -10,25 +10,12 @@ namespace LuxonEngine {
 		class Material;
 		class ShaderRegistery;
 		class ShaderProgram;
-		class SplineRenderer;
 	}
 }
 
 namespace LuxonEngine::Rendering::Vulkan {
-
-	namespace Rasterization {
-		class VulkanRasterizationPipelineModule;
-	}
-
-	namespace MeshShading {
-		class VulkanMeshPipelineModule;
-	}
-
-	namespace Compute {
-		class VulkanComputePipelineModule;
-	}
-
 	class VulkanPipelineFactory;
+	class VulkanEditorOverrideRendererSetup;
 
 	class VulkanEditorGraphicContext : public VulkanGraphicContext
 	{
@@ -44,45 +31,37 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	private:
 		void UploadMeshesToGPU(const std::vector<ref<GameEntity>>& entities);
+		ShaderProgram* GetInternalProgram(const std::string& identifier) const;
 		bool InitializeDepthBuffer();
 		bool InitializeRenderPass();
+		bool SyncEntities();
+		bool InitializePasses();
+		void ReleasePasses();
+		void RunRendererSetups();
+		bool BuildPassSequence();
 		void UpdateEntityTransforms();
-		void InitializePipelines(const ref<Material>& overrideMaterial);
-		void SyncEntities(const ref<Scene>& scene);
-		std::vector<ref<MeshShading::VulkanMeshPipelineModule>> CreateSpikeMeshPipelines();
-
-		std::vector<ref<MeshShading::VulkanMeshPipelineModule>> CreateSurfaceInstancePipelines();
 		void DestroyMeshStorageBuffers();
-		void CreateSplinePipelines(const std::vector<VKEntityGPUData>& splineEntities);
-		void UpdateSplines();
-		void DestroySplineBuffers();
-		ref<ShaderProgram> GetInternalProgram(const std::string& identifier) const;
-
-		struct SplineGPUData {
-			ref<SplineRenderer> renderer;
-			GameEntity* entity = nullptr;
-			UInt32 transformIndex = 0;
-			UInt32 vertexCount = 0;
-			Ptr<VulkanBuffer> vertexBuffer;
-			ref<Rasterization::VulkanRasterizationPipelineModule> rasterModule;
-		};
-
-		static ref<Mesh> ExtractMeshFromGameEntity(const ref<GameEntity>& entity);
 
 	private:
-		UInt32 m_transformStride;
-		VkBuffer m_transformBuffer;
-		VkDeviceMemory m_transformBufferMemory;
+		std::vector<EntityTransformBuffer> m_transformBuffers;
 		TransformGPU m_transformData;
 
-		VkRenderPass m_renderPass;
-		std::vector<VkFramebuffer> m_swapChainFramebuffers;
+		Ptr<VulkanRenderPass> m_mainPass;
+		Ptr<VulkanComputePass> m_computePass;
+		VulkanPassSequence m_passSequence;
 
 		VkFormat m_depthFormat = VK_FORMAT_D32_SFLOAT;
 		Ptr<VulkanDepthTexture> m_depthTexture;
 
+		std::vector<ref<GameEntity>> m_sceneEntities;
 		std::vector<VKEntityGPUData> m_entityGPUList;
-		std::vector<ref<Rasterization::VulkanRasterizationPipelineModule>> m_rasterizationModules;
+		std::vector<VulkanRendererEntity> m_rendererEntities;
+
+		VulkanRendererSetupRegistry m_setupRegistry;
+		Ptr<VulkanEditorOverrideRendererSetup> m_overrideSetup;
+		VulkanPassSetupContext m_setupContext;
+
+		VkClearValue m_clearColor = {};
 
 		ref<Material> m_overrideMaterial;
 		ref<Scene> m_scene;
@@ -90,9 +69,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ShaderRegistery* m_shaderProgramRegistery;
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
-		std::vector<SplineGPUData> m_splines;
-		ref<Compute::VulkanComputePipelineModule> m_splineComputeModule;
-		std::vector<ref<MeshShading::VulkanMeshPipelineModule>> m_meshShadingPipelines;
-		std::vector<VkBuffer> m_meshStorageBuffers; // storage buffer views of the spike and surface instance meshes, they share the memory of the mesh buffers
+		std::vector<VkBuffer> m_meshStorageBuffers;
 	};
 }
