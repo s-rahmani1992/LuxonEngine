@@ -83,7 +83,7 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Prepar
 
 	m_rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
 
-	return true;
+	return BuildPassSequence();
 }
 
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Render()
@@ -116,103 +116,8 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Render
 
     vkBeginCommandBuffer(m_commandBuffer, &beginInfo);
 
-    VkImageMemoryBarrier imageBarrier{};
-    imageBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    imageBarrier.srcAccessMask = 0;
-    imageBarrier.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    imageBarrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    imageBarrier.newLayout = VK_IMAGE_LAYOUT_GENERAL;
-    imageBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    imageBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    imageBarrier.image = m_outputTexture->GetImage();
-    imageBarrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    imageBarrier.subresourceRange.baseMipLevel = 0;
-    imageBarrier.subresourceRange.levelCount = 1;
-    imageBarrier.subresourceRange.baseArrayLayer = 0;
-    imageBarrier.subresourceRange.layerCount = 1;
-
-    vkCmdPipelineBarrier(m_commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,
-        0, 0, nullptr, 0, nullptr, 1, &imageBarrier);
-
-    
-    m_rayTracingModule->UpdateTLAS(m_commandBuffer);
-	m_rayTracingModule->RenderCommand(m_commandBuffer);
-
-    VkImageMemoryBarrier rtToSrc = {};
-    rtToSrc.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    rtToSrc.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    rtToSrc.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-    rtToSrc.oldLayout = VK_IMAGE_LAYOUT_GENERAL; // typical RT output layout
-    rtToSrc.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-    rtToSrc.image = m_outputTexture->GetImage();
-    rtToSrc.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-
-    vkCmdPipelineBarrier(
-        m_commandBuffer,
-        VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,
-        VK_PIPELINE_STAGE_TRANSFER_BIT,
-        0,
-        0, nullptr,
-        0, nullptr,
-        1, &rtToSrc
-    );
-
-    // 2. Transition swapchain image ? TRANSFER_DST
-    VkImageMemoryBarrier swapToDst = {};
-    swapToDst.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    swapToDst.srcAccessMask = 0;
-    swapToDst.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    swapToDst.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED; // safe for acquired images
-    swapToDst.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    swapToDst.image = m_swapChainImages[imageIndex];
-    swapToDst.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-
-    vkCmdPipelineBarrier(
-        m_commandBuffer,
-        VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-        VK_PIPELINE_STAGE_TRANSFER_BIT,
-        0,
-        0, nullptr,
-        0, nullptr,
-        1, &swapToDst
-    );
-
-    // 3. Blit or copy ray output ? swapchain
-	int width = m_swapChainCapability.currentExtent.width;
-	int height = m_swapChainCapability.currentExtent.height;
-    VkImageBlit blit = {};
-    blit.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-    blit.srcOffsets[1] = { width, height, 1 };
-    blit.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-    blit.dstOffsets[1] = { width, height, 1 };
-
-    vkCmdBlitImage(
-        m_commandBuffer,
-        m_outputTexture->GetImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-        m_swapChainImages[imageIndex], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        1, &blit,
-        VK_FILTER_LINEAR
-    );
-
-    // 4. Transition swapchain image ? PRESENT
-    VkImageMemoryBarrier swapToPresent = {};
-    swapToPresent.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    swapToPresent.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    swapToPresent.dstAccessMask = 0;
-    swapToPresent.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-    swapToPresent.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-    swapToPresent.image = m_swapChainImages[imageIndex];
-    swapToPresent.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-
-    vkCmdPipelineBarrier(
-        m_commandBuffer,
-        VK_PIPELINE_STAGE_TRANSFER_BIT,
-        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-        0,
-        0, nullptr,
-        0, nullptr,
-        1, &swapToPresent
-    );
+    m_copyPass->SetImageIndex(imageIndex);
+    m_passSequence.Execute(m_commandBuffer, imageIndex);
 
     vkEndCommandBuffer(m_commandBuffer);
 
@@ -259,6 +164,7 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Resize
     if (m_rayTracingModule != nullptr) {
         m_rayTracingModule->SetExtent(m_swapChainCapability.currentExtent);
         m_rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
+        BuildPassSequence();
     }
 }
 
@@ -300,4 +206,28 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Create
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::DestroyOutputImage()
 {
     m_outputTexture.reset();
+}
+
+bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::BuildPassSequence()
+{
+	m_passSequence.Clear();
+
+	m_computePass = std::make_unique<VulkanComputePass>();
+	m_computePass->AddPipeline(m_rayTracingModule.get());
+	m_computePass->Use(m_outputTexture.get(), VulkanStates::Storage(VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR));
+
+	m_copyPass = std::make_unique<VulkanCopyPass>();
+	m_copyPass->Initialize(m_swapChainImages, m_swapChainCapability.currentExtent);
+	m_copyPass->CopyTextureToBackBuffer(m_outputTexture.get());
+
+	m_passSequence.SetBackBuffers(m_swapChainImages);
+	m_passSequence.AddPass(m_computePass.get());
+	m_passSequence.AddPass(m_copyPass.get());
+
+	if (m_passSequence.Compile() == false) {
+		Logger::LogError("Failed to create the resource barriers of the ray tracing passes");
+		return false;
+	}
+
+	return true;
 }

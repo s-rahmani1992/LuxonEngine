@@ -1,6 +1,9 @@
 #pragma once
 #include "DX12GraphicContext.h"
 #include "Core/DX12Texture.h"
+#include "Core/DX12ComputePass.h"
+#include "Core/DX12CopyPass.h"
+#include "Core/DX12PassSequence.h"
 
 namespace LuxonEngine::Rendering::DX12
 {
@@ -23,7 +26,7 @@ namespace LuxonEngine::Rendering::DX12
 
 	private:
 		void PrepareRayTracingPipeline(const ref<Material>& rtGlobalMaterial);
-		void TransitionOutput(D3D12_RESOURCE_STATES state);
+		bool CompilePassSequence();
 
 	private:
 		ref<DX12PipelineFactory> m_pipelineFactory;
@@ -31,6 +34,9 @@ namespace LuxonEngine::Rendering::DX12
 		ref<Material> m_rtGlobalMaterial; // the pipeline points to it
 		Ptr<DX12Texture> m_rtOutputTexture; // the global program writes the image into it, then it is copied to the back buffer
 		ref<RayTracing::DX12RayTracingPipelineModule> m_rayTracingPipeline;
+		Ptr<DX12ComputePass> m_computePass;
+		Ptr<DX12CopyPass> m_copyPass;
+		DX12PassSequence m_passSequence;
 	};
 }
 

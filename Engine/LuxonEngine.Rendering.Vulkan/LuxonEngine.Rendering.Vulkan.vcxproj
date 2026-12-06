@@ -195,6 +195,7 @@
     <ClInclude Include="Core\VulkanSplineVertex.h" />
     <ClInclude Include="Core\VulkanMeshController.h" />
     <ClInclude Include="Core\VulkanComputePass.h" />
+    <ClInclude Include="Core\VulkanCopyPass.h" />
     <ClInclude Include="Core\VulkanPass.h" />
     <ClInclude Include="Core\VulkanPassSequence.h" />
     <ClInclude Include="Core\VulkanResourceState.h" />
@@ -247,6 +248,7 @@
     <ClCompile Include="Core\VulkanMeshController.cpp" />
     <ClCompile Include="Core\VulkanPipelineFactory.cpp" />
     <ClCompile Include="Core\VulkanComputePass.cpp" />
+    <ClCompile Include="Core\VulkanCopyPass.cpp" />
     <ClCompile Include="Core\VulkanPass.cpp" />
     <ClCompile Include="Core\VulkanPassSequence.cpp" />
     <ClCompile Include="Core\VulkanRenderPass.cpp" />

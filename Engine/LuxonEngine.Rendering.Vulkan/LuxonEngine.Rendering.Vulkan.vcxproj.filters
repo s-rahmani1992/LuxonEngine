@@ -38,6 +38,9 @@
     <ClInclude Include="Core\VulkanComputePass.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\VulkanCopyPass.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\VulkanRenderPass.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -154,6 +157,9 @@
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\VulkanComputePass.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\VulkanCopyPass.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\VulkanPass.cpp">

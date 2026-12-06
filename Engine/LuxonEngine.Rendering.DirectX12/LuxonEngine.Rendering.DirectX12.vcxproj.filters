@@ -178,6 +178,9 @@
     <ClInclude Include="Core\DX12ComputePass.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\DX12CopyPass.h">
+      <Filter>Core</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp">
@@ -311,6 +314,9 @@
       <Filter>Mesh</Filter>
     </ClCompile>
     <ClCompile Include="Core\DX12ComputePass.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\DX12CopyPass.cpp">
       <Filter>Core</Filter>
     </ClCompile>
   </ItemGroup>

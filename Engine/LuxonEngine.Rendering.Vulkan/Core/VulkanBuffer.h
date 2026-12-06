@@ -17,8 +17,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanBuffer
 	{
 	public:
-		VulkanBuffer(VkDevice device, VkBuffer buffer, VkDeviceMemory memory)
-			: m_device(device), m_buffer(buffer), m_memory(memory) {}
+		VulkanBuffer(VkDevice device, VkBuffer buffer, VkDeviceMemory memory, VkDeviceSize size)
+			: m_device(device), m_buffer(buffer), m_memory(memory), m_size(size) {}
 		~VulkanBuffer();
 
 		VulkanBuffer(const VulkanBuffer&) = delete;
@@ -28,10 +28,12 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		inline VkBuffer GetBuffer() const { return m_buffer; }
 		inline VkDeviceMemory GetMemory() const { return m_memory; }
+		inline VkDeviceSize GetSize() const { return m_size; }
 
 	private:
 		VkDevice m_device;
 		VkBuffer m_buffer;
 		VkDeviceMemory m_memory;
+		VkDeviceSize m_size;
 	};
 }

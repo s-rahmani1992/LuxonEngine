@@ -154,7 +154,7 @@ Ptr<LuxonEngine::Rendering::Vulkan::VulkanBuffer> LuxonEngine::Rendering::Vulkan
 		return nullptr;
 	}
 
-	return std::make_unique<VulkanBuffer>(m_device, buffer, memory);
+	return std::make_unique<VulkanBuffer>(m_device, buffer, memory, size);
 }
 
 namespace {

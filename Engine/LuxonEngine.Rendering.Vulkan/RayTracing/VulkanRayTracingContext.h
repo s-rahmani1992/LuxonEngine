@@ -1,6 +1,9 @@
 #pragma once
 #include "vulkan-pch.h"
 #include "Core/VulkanGraphicContext.h"
+#include "Core/VulkanComputePass.h"
+#include "Core/VulkanCopyPass.h"
+#include "Core/VulkanPassSequence.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanTexture;
@@ -30,6 +33,7 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 		void UpdateTransforms();
 		void CreateOutputImage();
 		void DestroyOutputImage();
+		bool BuildPassSequence();
 
 		std::vector<EntityTransformBuffer> m_transformBuffers;
 		std::vector<VkBuffer> m_meshStorageBuffers;
@@ -41,5 +45,9 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
 		ref<RayTracing::VulkanRayTracingPipelineModule> m_rayTracingModule;
+
+		Ptr<VulkanComputePass> m_computePass;
+		Ptr<VulkanCopyPass> m_copyPass;
+		VulkanPassSequence m_passSequence;
 	};
 }

@@ -44,28 +44,6 @@ bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareScene(const ref
     return true;
 }
 
-void LuxonEngine::Rendering::DX12::DX12RayTracingContext::TransitionOutput(D3D12_RESOURCE_STATES state)
-{
-	if (m_rtOutputTexture->GetState() == state)
-		return;
-
-	D3D12_RESOURCE_BARRIER barrier
-	{
-	.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
-	.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
-	.Transition = D3D12_RESOURCE_TRANSITION_BARRIER
-		{
-		.pResource = m_rtOutputTexture->GetResource(),
-		.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-		.StateBefore = m_rtOutputTexture->GetState(),
-		.StateAfter = state,
-		},
-	};
-
-	m_commandList->ResourceBarrier(1, &barrier);
-	m_rtOutputTexture->SetState(state);
-}
-
 void LuxonEngine::Rendering::DX12::DX12RayTracingContext::Render()
 {
 	if (m_rayTracingPipeline == nullptr || m_rtOutputTexture == nullptr)
@@ -78,43 +56,7 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::Render()
 	m_commandAllocator->Reset();
 	m_commandList->Reset(m_commandAllocator.Get(), nullptr);
 
-	TransitionOutput(D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-	m_rayTracingPipeline->Dispatch(m_commandList.Get());
-
-	//Set Render Target
-	auto m_current_buffer_index = m_swapChain->GetCurrentBackBufferIndex();
-
-	D3D12_RESOURCE_BARRIER copyRTBarrier
-	{
-	.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
-	.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
-	.Transition = D3D12_RESOURCE_TRANSITION_BARRIER
-		{
-		.pResource = m_renderBuffers[m_current_buffer_index].Get(),
-		.Subresource = 0,
-		.StateBefore = D3D12_RESOURCE_STATE_PRESENT,
-		.StateAfter = D3D12_RESOURCE_STATE_COPY_DEST,
-		},
-	};
-
-	m_commandList->ResourceBarrier(1, &copyRTBarrier);
-
-	TransitionOutput(D3D12_RESOURCE_STATE_COPY_SOURCE);
-	m_commandList->CopyResource(m_renderBuffers[m_current_buffer_index].Get(), m_rtOutputTexture->GetResource());
-
-	D3D12_RESOURCE_BARRIER endBarrier
-	{
-	.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
-	.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE,
-	.Transition = D3D12_RESOURCE_TRANSITION_BARRIER
-		{
-		.pResource = m_renderBuffers[m_current_buffer_index].Get(),
-		.Subresource = 0,
-		.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST,
-		.StateAfter = D3D12_RESOURCE_STATE_PRESENT,
-		},
-	};
-	m_commandList->ResourceBarrier(1, &endBarrier);
+	m_passSequence.Execute(m_commandList.Get());
 
 	m_commandExecuter->ExecuteAndWait(m_commandList.Get());
 	m_swapChain->Present(1, 0);
@@ -179,4 +121,36 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 	}
+
+	if (CompilePassSequence() == false)
+		m_rayTracingPipeline = nullptr;
+}
+
+bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::CompilePassSequence()
+{
+	m_passSequence.Clear();
+
+	m_computePass = std::make_unique<DX12ComputePass>();
+	m_computePass->AddPipeline(m_rayTracingPipeline);
+	m_computePass->Use(m_rtOutputTexture.get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+
+	m_copyPass = std::make_unique<DX12CopyPass>();
+
+	if (m_copyPass->Initialize(m_swapChain.Get()) == false) {
+		Logger::LogError("Failed to initialize the copy pass of the ray tracing context");
+		return false;
+	}
+
+	m_copyPass->CopyTextureToBackBuffer(m_rtOutputTexture.get());
+
+	m_passSequence.SetSwapChain(m_swapChain.Get());
+	m_passSequence.AddPass(m_computePass.get());
+	m_passSequence.AddPass(m_copyPass.get());
+
+	if (m_passSequence.Compile() == false) {
+		Logger::LogError("Failed to create the resource barriers of the ray tracing passes");
+		return false;
+	}
+
+	return true;
 }
