@@ -38,6 +38,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		virtual ref<MaterialFactory> CreateMaterialFactory() override;
 		virtual GPUResourceFactory* GetResourceFactory() override;
 		virtual GPUPipelineFactory* GetPipelineFactory() override;
+		virtual Ptr<GPUSwapChain> CreateSwapChain(const GPUSwapChainDesc& desc) override;
 		~DX12GPUDeviceManager();
 		ref<DX12CommandExecuter> CreateCommandExecuter();
 	private:

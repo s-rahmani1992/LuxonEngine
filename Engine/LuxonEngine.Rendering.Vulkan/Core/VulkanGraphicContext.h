@@ -33,7 +33,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanGraphicContext : public GraphicContext
 	{
 	public:
-		VulkanGraphicContext(const VkInstance vkInstance, UInt32 surfaceQueueFamilyIndex, const ref<Platform::GraphicWindow>& window);
+		VulkanGraphicContext(UInt32 surfaceQueueFamilyIndex);
 		~VulkanGraphicContext();
 		virtual void RegisterAssetManager(const ref<GPUAssetManager>& assetManager) override;
 		virtual void RegisterShaderRegistery(const ref<ShaderCompiler>& shaderRegistery) override;
@@ -42,17 +42,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		virtual void Render() = 0;
 		virtual void Detach() override;
 
-	private:
-
-		ref<LuxonEngine::Platform::GraphicWindow> m_window;
-		VkInstance m_instance;
-		VkPhysicalDevice m_physicalDevice;
-
 	protected:
-		bool InitializeSurface();
-		bool InitializeSwapChain(VkImageUsageFlags useFlag, VkSwapchainKHR oldSwapchain = VK_NULL_HANDLE);
-		void DestroySwapChainResources();
-		bool RecreateSwapChain(VkImageUsageFlags useFlag);
 		bool InitializeCommandObjects();
 		bool InitializeFencesAndSemaphores();
 		bool InitializeCameraBuffer(const ref<Camera>& camera);
@@ -71,17 +61,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkCommandPool m_commandPool;
 		VkCommandBuffer m_commandBuffer;
 
-		VkSemaphore m_imageAvailableSemaphore;
-		VkSemaphore m_renderFinishedSemaphore;
 		VkFence m_fence;
-
-		VkSurfaceKHR m_surface;
-		VkSurfaceFormatKHR m_swapChainFormat;
-		VkSwapchainKHR m_swapChain;
-		VkSurfaceCapabilitiesKHR m_swapChainCapability;
-		std::vector<VkImage> m_swapChainImages;
-		std::vector<VkImageView> m_swapChainImageViews;
-		VkImageUsageFlags m_swapChainUsageFlags;
 
 		UInt32 m_graphicsQueueFamilyIndex;
 

@@ -4,6 +4,7 @@
 #include "DX12CommandExecuter.h"
 #include "DX12AssetManager.h"
 #include "DX12PipelineFactory.h"
+#include "Core/DX12SwapChain.h"
 #include "Core/DX12GPUResourceManager.h"
 #include "RendererSetup/DX12GBufferRendererSetup.h"
 #include "RendererSetup/DX12MeshRendererSetup.h"
@@ -20,7 +21,7 @@
 #include <Core/Scene.h>
 #include <Core/Logger.h>
 
-bool LuxonEngine::Rendering::DX12::DX12HybridContext::Initialize(const ComPtr<ID3D12Device10>& device, const ComPtr<IDXGIFactory7>& factory)
+bool LuxonEngine::Rendering::DX12::DX12HybridContext::Initialize(const ComPtr<ID3D12Device10>& device)
 {
 	if (InitializeCommandObjects(device) == false)
 		return false;
@@ -33,13 +34,23 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::Initialize(const ComPtr<ID
 	m_setupRegistry.Register<SpikeMeshRenderer, DX12SpikeMeshRendererSetup>();
 	m_setupRegistry.Register<SurfaceInstanceRenderer, DX12SurfaceInstanceRendererSetup>();
 
-	if (InitializeSwapChain(factory) == false)
+	if (m_gpuSwapChain == nullptr)
 		return false;
 
 	if (InitializeDepthBuffer() == false)
 		return false;
 
 	return true;
+}
+
+void LuxonEngine::Rendering::DX12::DX12HybridContext::Detach()
+{
+	DX12GraphicContext::Detach();
+
+	m_passSequence.Clear();
+	m_computePass.reset();
+	m_mainRenderPass.reset();
+	m_gpuSwapChain.reset();
 }
 
 bool LuxonEngine::Rendering::DX12::DX12HybridContext::PrepareScene(const ref<Scene>& scene)
@@ -68,6 +79,9 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::PrepareScene(const ref<Sce
 
 void LuxonEngine::Rendering::DX12::DX12HybridContext::Render()
 {
+	if (m_gpuSwapChain->AcquireNextImage() == false)
+		return;
+
 	m_resourceManager->BeginFrame();
 	UpdateDataHeaps();
 
@@ -80,7 +94,7 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::Render()
 	m_passSequence.Execute(m_commandList.Get());
 
 	m_commandExecuter->ExecuteAndWait(m_commandList.Get());
-	m_swapChain->Present(1, 0);
+	m_gpuSwapChain->Present();
 }
 
 bool LuxonEngine::Rendering::DX12::DX12HybridContext::InitializeDepthBuffer()
@@ -104,7 +118,7 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::InitializeMainRenderPass()
 	params.depthTarget = m_depthTexture.get();
 	params.clearColors = { { m_hybridBackgroundColor[0], m_hybridBackgroundColor[1], m_hybridBackgroundColor[2], m_hybridBackgroundColor[3] } };
 
-	if (m_mainRenderPass->Initialize(m_swapChain.Get(), params) == false) {
+	if (m_mainRenderPass->Initialize(static_cast<DX12SwapChain*>(m_gpuSwapChain.get())->GetDXGISwapChain(), params) == false) {
 		Logger::LogError("Failed to initialize the main render pass");
 		m_mainRenderPass = nullptr;
 		return false;
@@ -116,7 +130,7 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::InitializeMainRenderPass()
 bool LuxonEngine::Rendering::DX12::DX12HybridContext::CompilePassSequence()
 {
 	m_passSequence.Clear();
-	m_passSequence.SetSwapChain(m_swapChain.Get());
+	m_passSequence.SetSwapChain(static_cast<DX12SwapChain*>(m_gpuSwapChain.get())->GetDXGISwapChain());
 
 	// which passes run is decided here, the barriers are created for exactly these
 	if (m_setupContext.gBufferRenderPass != nullptr)

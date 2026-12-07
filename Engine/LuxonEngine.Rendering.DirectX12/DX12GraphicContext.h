@@ -57,14 +57,13 @@ namespace LuxonEngine::Rendering::DX12 {
 	{
 	public:
 		DX12GraphicContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& m_commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager);
-		virtual bool Initialize(const ComPtr<ID3D12Device10>& device, const ComPtr<IDXGIFactory7>& factory) = 0;
+		virtual bool Initialize(const ComPtr<ID3D12Device10>& device) = 0;
 		virtual void Flush() override;
 		virtual void RegisterAssetManager(const ref<GPUAssetManager>& mesh) override;
 		virtual void RegisterShaderRegistery(const ref<ShaderCompiler>& shaderRegistery) override;
 		virtual void Detach() override;
 	protected:
 		bool InitializeCommandObjects(const ComPtr<ID3D12Device10>& device);
-		bool InitializeSwapChain(const ComPtr<IDXGIFactory7>& factory);
 		bool InitializeCamera(const ref<Camera>& camera, GPUResourceFactory& resourceFactory);
 		bool InitializeLight(const SceneLightData& lights, GPUResourceFactory& resourceFactory);
 		void InitializeEntityGPUData(const std::vector<ref<GameEntity>>& gameEntities, GPUResourceFactory& resourceFactory);
@@ -84,10 +83,6 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		// Swap Chain And Render Targets
 		UInt8 m_bufferCount;
-		ComPtr<IDXGISwapChain4> m_swapChain;
-		std::vector<ComPtr<ID3D12Resource2>> m_renderBuffers;
-		ComPtr<ID3D12DescriptorHeap> m_rtvDescriptorHeap;
-		std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> m_rtvHandles;
 
 		// Camera
 		ref<Camera> m_camera;

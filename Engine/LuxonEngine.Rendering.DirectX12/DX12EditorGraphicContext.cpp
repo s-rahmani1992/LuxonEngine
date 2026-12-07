@@ -5,6 +5,7 @@
 #include "Core/GameEntity.h"
 #include "Core/Scene.h"
 #include "DX12PipelineFactory.h"
+#include "Core/DX12SwapChain.h"
 #include "Core/DX12GPUResourceManager.h"
 #include "RendererSetup/DX12MeshRendererSetup.h"
 #include "RendererSetup/DX12SplineRendererSetup.h"
@@ -19,7 +20,7 @@
 #include <Core/Logger.h>
 #include "DX12LightManager.h"
 
-bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Initialize(const ComPtr<ID3D12Device10>& device, const ComPtr<IDXGIFactory7>& factory)
+bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Initialize(const ComPtr<ID3D12Device10>& device)
 {
 	if (InitializeCommandObjects(device) == false)
 		return false;
@@ -32,13 +33,23 @@ bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Initialize(const Co
 	m_setupRegistry.Register<SurfaceInstanceRenderer, DX12EditorSurfaceInstanceRendererSetup>();
 	m_overrideSetup = std::make_unique<DX12EditorOverrideRendererSetup>();
 
-	if (InitializeSwapChain(factory) == false)
+	if (m_gpuSwapChain == nullptr)
 		return false;
 
 	if (InitializeDepthBuffer() == false)
 		return false;
 
 	return true;
+}
+
+void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Detach()
+{
+	DX12GraphicContext::Detach();
+
+	m_passSequence.Clear();
+	m_computePass.reset();
+	m_mainRenderPass.reset();
+	m_gpuSwapChain.reset();
 }
 
 bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::PrepareScene(const ref<Scene>& scene)
@@ -67,6 +78,9 @@ bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::PrepareScene(const 
 
 void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Render()
 {
+	if (m_gpuSwapChain->AcquireNextImage() == false)
+		return;
+
 	m_resourceManager->BeginFrame();
 
 	// Sync entity list before updating GPU data
@@ -84,7 +98,7 @@ void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Render()
 	m_passSequence.Execute(m_commandList.Get());
 
 	m_commandExecuter->ExecuteAndWait(m_commandList.Get());
-	m_swapChain->Present(1, 0);
+	m_gpuSwapChain->Present();
 }
 
 bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::InitializeDepthBuffer()
@@ -108,7 +122,7 @@ bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::InitializeMainRende
 	params.depthTarget = m_depthTexture.get();
 	params.clearColors = { { m_backgroundColor[0], m_backgroundColor[1], m_backgroundColor[2], m_backgroundColor[3] } };
 
-	if (m_mainRenderPass->Initialize(m_swapChain.Get(), params) == false) {
+	if (m_mainRenderPass->Initialize(static_cast<DX12SwapChain*>(m_gpuSwapChain.get())->GetDXGISwapChain(), params) == false) {
 		Logger::LogError("Failed to initialize the main render pass");
 		m_mainRenderPass = nullptr;
 		return false;
@@ -120,7 +134,7 @@ bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::InitializeMainRende
 bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::CompilePassSequence()
 {
 	m_passSequence.Clear();
-	m_passSequence.SetSwapChain(m_swapChain.Get());
+	m_passSequence.SetSwapChain(static_cast<DX12SwapChain*>(m_gpuSwapChain.get())->GetDXGISwapChain());
 
 	m_passSequence.AddPass(m_computePass.get());
 	m_passSequence.AddPass(m_mainRenderPass.get());

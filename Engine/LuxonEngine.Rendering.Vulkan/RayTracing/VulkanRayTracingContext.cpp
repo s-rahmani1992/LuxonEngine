@@ -11,13 +11,14 @@
 #include "Core/Transform.h"
 #include "Core/VulkanUtilities.h"
 #include "Core/VulkanPipelineFactory.h"
+#include "Core/VulkanSwapChain.h"
 #include "Core/Logger.h"
 
-LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::VulkanRayTracingContext(const VkInstance vkInstance, UInt32 surfaceQueueFamilyIndex, const ref<Platform::GraphicWindow>& window, const ref<VulkanPipelineFactory>& pipelineFactory)
-    : VulkanGraphicContext(vkInstance, surfaceQueueFamilyIndex, window),
+LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::VulkanRayTracingContext(UInt32 surfaceQueueFamilyIndex, const ref<VulkanPipelineFactory>& pipelineFactory, Ptr<GPUSwapChain> swapChain)
+    : VulkanGraphicContext(surfaceQueueFamilyIndex),
+    m_gpuSwapChain(std::move(swapChain)),
     m_pipelineFactory(pipelineFactory)
 {
-    m_swapChainUsageFlags = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 }
 
 LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::~VulkanRayTracingContext()
@@ -31,10 +32,7 @@ LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::~VulkanRayT
 
 bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Initialize()
 {
-    if (InitializeSurface() == false)
-        return false;
-
-    if (InitializeSwapChain(m_swapChainUsageFlags) == false)
+    if (m_gpuSwapChain == nullptr)
         return false;
 
     if (InitializeCommandObjects() == false)
@@ -79,7 +77,7 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Prepar
 	}
 
 	auto* rayTracingModule = static_cast<VulkanRayTracingPipelineModule*>(m_rayTracingModule.get());
-	rayTracingModule->SetExtent(m_swapChainCapability.currentExtent);
+	rayTracingModule->SetExtent(VkExtent2D{ m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight() });
 
 	BindRayTracingBuffers(*rayTracingModule, scene->entities, m_transformBuffers, m_meshStorageBuffers);
 
@@ -93,19 +91,16 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Render
     UpdateCameraBuffer();
     UpdateTransforms();
 
+    auto* swapChain = static_cast<VulkanSwapChain*>(m_gpuSwapChain.get());
+
     vkResetFences(m_logicDevice, 1, &m_fence);
 
-    UInt32 imageIndex;
-    auto acquireResult = vkAcquireNextImageKHR(m_logicDevice, m_swapChain, UINT64_MAX, m_imageAvailableSemaphore, VK_NULL_HANDLE, &imageIndex);
-
-    if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
-        Resize(m_swapChainCapability.currentExtent.width, m_swapChainCapability.currentExtent.height);
+    if (swapChain->AcquireNextImage() == false) {
+        Resize(swapChain->GetWidth(), swapChain->GetHeight());
         return; // skip this frame
     }
-    if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
-        // log error and bail out
-        return;
-    }
+
+    UInt32 imageIndex = swapChain->GetCurrentBackBufferIndex();
 
     vkResetCommandBuffer(m_commandBuffer, 0);
 
@@ -124,48 +119,57 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Render
     vkEndCommandBuffer(m_commandBuffer);
 
     VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    VkSemaphore imageAvailableSemaphore = swapChain->GetImageAvailableSemaphore();
+    VkSemaphore renderFinishedSemaphore = swapChain->GetRenderFinishedSemaphore();
 
     VkSubmitInfo submitInfo{
         .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
         .pNext = nullptr,
         .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &m_imageAvailableSemaphore,
+        .pWaitSemaphores = &imageAvailableSemaphore,
         .pWaitDstStageMask = &waitStage,
         .commandBufferCount = 1,
         .pCommandBuffers = &m_commandBuffer,
         .signalSemaphoreCount = 1,
-        .pSignalSemaphores = &m_renderFinishedSemaphore,
+        .pSignalSemaphores = &renderFinishedSemaphore,
     };
 
     vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, m_fence);
 
-    VkPresentInfoKHR presentInfo{
-        .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
-        .pNext = nullptr,
-        .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &m_renderFinishedSemaphore,
-        .swapchainCount = 1,
-        .pSwapchains = &m_swapChain,
-        .pImageIndices = &imageIndex,
-    };
-
-    vkQueuePresentKHR(m_presentQueue, &presentInfo);
-    vkQueueWaitIdle(m_presentQueue);
+    bool presented = swapChain->Present();
 
     vkWaitForFences(m_logicDevice, 1, &m_fence, VK_TRUE, 20000);
+
+    if (presented == false)
+        Resize(swapChain->GetWidth(), swapChain->GetHeight());
+}
+
+void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Detach()
+{
+    m_passSequence.Clear();
+    m_computePass.reset();
+    m_copyPass.reset();
+
+    VulkanGraphicContext::Detach();
+
+    m_gpuSwapChain.reset();
 }
 
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Resize(UInt32 width, UInt32 height)
 {
     DestroyOutputImage();
 
-    RecreateSwapChain(m_swapChainUsageFlags);
+    m_passSequence.Clear();
+    m_copyPass.reset();
+    m_computePass.reset();
+
+    m_gpuSwapChain->Resize(width, height);
 
     CreateOutputImage();
 
     if (m_rayTracingModule != nullptr) {
         auto* rayTracingModule = static_cast<VulkanRayTracingPipelineModule*>(m_rayTracingModule.get());
-        rayTracingModule->SetExtent(m_swapChainCapability.currentExtent);
+        rayTracingModule->SetExtent(VkExtent2D{ m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight() });
         rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
         BuildPassSequence();
     }
@@ -203,8 +207,8 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Update
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::CreateOutputImage()
 {
     Ptr<GPUTexture> outputTexture = m_bufferFactory->CreateTexture(GPUTextureDesc{
-        .width = m_swapChainCapability.currentExtent.width,
-        .height = m_swapChainCapability.currentExtent.height,
+        .width = m_gpuSwapChain->GetWidth(),
+        .height = m_gpuSwapChain->GetHeight(),
         .format = GPUFormat::R32G32B32A32_FLOAT,
         .usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferSource | GPUTextureUsage::ShaderResource,
     });
@@ -225,10 +229,12 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::BuildP
 	m_computePass->Use(m_outputTexture.get(), VulkanStates::Storage(VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR));
 
 	m_copyPass = std::make_unique<VulkanCopyPass>();
-	m_copyPass->Initialize(m_swapChainImages, m_swapChainCapability.currentExtent);
+	std::vector<VkImage> backBuffers = static_cast<VulkanSwapChain*>(m_gpuSwapChain.get())->GetImages();
+
+	m_copyPass->Initialize(backBuffers, VkExtent2D{ m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight() });
 	m_copyPass->CopyTextureToBackBuffer(m_outputTexture.get());
 
-	m_passSequence.SetBackBuffers(m_swapChainImages);
+	m_passSequence.SetBackBuffers(backBuffers);
 	m_passSequence.AddPass(m_computePass.get());
 	m_passSequence.AddPass(m_copyPass.get());
 

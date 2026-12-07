@@ -5,6 +5,7 @@
 #include "Core/DX12ComputePass.h"
 #include "Core/DX12PassSequence.h"
 #include "Core/DX12RendererSetupRegistry.h"
+#include "Rendering/GPUSwapChain.h"
 #include "RendererSetup/DX12EditorOverrideRendererSetup.h"
 
 namespace LuxonEngine::Rendering {
@@ -20,13 +21,14 @@ namespace LuxonEngine::Rendering::DX12 {
 	{
 	public:
 		DX12EditorGraphicContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager,
-			const ref<DX12PipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery)
-			: DX12GraphicContext(bufferCount, commandExecuter, window, assetManager), m_pipelineFactory(pipelineFactory), m_shaderProgramRegistery(shaderRegistery) {
+			const ref<DX12PipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain)
+			: DX12GraphicContext(bufferCount, commandExecuter, window, assetManager), m_gpuSwapChain(std::move(swapChain)), m_pipelineFactory(pipelineFactory), m_shaderProgramRegistery(shaderRegistery) {
 		}
 
-		virtual bool Initialize(const ComPtr<ID3D12Device10>& device, const ComPtr<IDXGIFactory7>& factory) override;
+		virtual bool Initialize(const ComPtr<ID3D12Device10>& device) override;
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
 		virtual void Render() override;
+		virtual void Detach() override;
 
 	private:
 		bool InitializeDepthBuffer();
@@ -39,6 +41,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		ref<ShaderProgram> GetInternalProgram(const std::string& identifier) const;
 
 	private:
+		Ptr<GPUSwapChain> m_gpuSwapChain;
 		ref<DX12PipelineFactory> m_pipelineFactory;
 		ref<DX12GPUResourceManager> m_resourceManager;
 		ShaderRegistery* m_shaderProgramRegistery;

@@ -4,6 +4,7 @@
 #include "Core/DX12ComputePass.h"
 #include "Core/DX12CopyPass.h"
 #include "Core/DX12PassSequence.h"
+#include "Rendering/GPUSwapChain.h"
 
 namespace LuxonEngine::Rendering::DX12
 {
@@ -17,18 +18,20 @@ namespace LuxonEngine::Rendering::DX12
 	{
 	public:
 		DX12RayTracingContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& m_commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager,
-			const ref<DX12PipelineFactory>& pipelineFactory)
-			: DX12GraphicContext(bufferCount, m_commandExecuter, window, assetManager), m_pipelineFactory(pipelineFactory) {}
+			const ref<DX12PipelineFactory>& pipelineFactory, Ptr<GPUSwapChain> swapChain)
+			: DX12GraphicContext(bufferCount, m_commandExecuter, window, assetManager), m_pipelineFactory(pipelineFactory), m_gpuSwapChain(std::move(swapChain)) {}
 		
-		virtual bool Initialize(const ComPtr<ID3D12Device10>& device, const ComPtr<IDXGIFactory7>& factory) override;
+		virtual bool Initialize(const ComPtr<ID3D12Device10>& device) override;
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
 		virtual void Render() override;
+		virtual void Detach() override;
 
 	private:
 		void PrepareRayTracingPipeline(const ref<Material>& rtGlobalMaterial);
 		bool CompilePassSequence();
 
 	private:
+		Ptr<GPUSwapChain> m_gpuSwapChain;
 		ref<DX12PipelineFactory> m_pipelineFactory;
 		ref<DX12GPUResourceManager> m_resourceManager;
 		ref<Material> m_rtGlobalMaterial; // the pipeline points to it

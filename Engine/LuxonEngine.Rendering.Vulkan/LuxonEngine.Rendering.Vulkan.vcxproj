@@ -184,6 +184,7 @@
     <ClInclude Include="Core\VulkanBuffer.h" />
     <ClInclude Include="Core\VulkanTexture.h" />
     <ClInclude Include="Core\VulkanRenderTexture.h" />
+    <ClInclude Include="Core\VulkanSwapChain.h" />
     <ClInclude Include="Core\VulkanDepthTexture.h" />
     <ClInclude Include="Core\VulkanBufferFactory.h" />
     <ClInclude Include="Core\VulkanResourceTypes.h" />
@@ -241,6 +242,7 @@
     <ClCompile Include="Core\VulkanAssetManager.cpp" />
     <ClCompile Include="Core\VulkanBuffer.cpp" />
     <ClCompile Include="Core\VulkanTexture.cpp" />
+    <ClCompile Include="Core\VulkanSwapChain.cpp" />
     <ClCompile Include="Core\VulkanBufferFactory.cpp" />
     <ClCompile Include="Core\VulkanDeviceManager.cpp" />
     <ClCompile Include="Core\VulkanEditorGraphicContext.cpp" />

@@ -15,11 +15,9 @@
 #include "VulkanShaderCompiler.h"
 #include "Core/VulkanDeviceManager.h"
 
-LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::VulkanGraphicContext(const VkInstance vkInstance, UInt32 surfaceQueueFamilyIndex, const ref<Platform::GraphicWindow>& window)
-	:m_instance(vkInstance), 
-	m_logicDevice(VulkanDeviceManager::Instance()->GetGraphicDevice()),
-	m_physicalDevice(VulkanDeviceManager::Instance()->GetPhysicalDevice()),
-	m_graphicsQueueFamilyIndex(VulkanDeviceManager::Instance()->GetGraphicsQueueFamilyIndex()), m_window(window)
+LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::VulkanGraphicContext(UInt32 surfaceQueueFamilyIndex)
+	:m_logicDevice(VulkanDeviceManager::Instance()->GetGraphicDevice()),
+	m_graphicsQueueFamilyIndex(VulkanDeviceManager::Instance()->GetGraphicsQueueFamilyIndex())
 	, m_bufferFactory(VulkanDeviceManager::Instance()->GetBufferFactory())
 {
 	vkGetDeviceQueue(m_logicDevice, m_graphicsQueueFamilyIndex, 0, &m_graphicsQueue);
@@ -31,12 +29,8 @@ LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::~VulkanGraphicContext()
 	vkQueueWaitIdle(m_graphicsQueue);
 	vkQueueWaitIdle(m_presentQueue);
 	
-	vkDestroySemaphore(m_logicDevice, m_imageAvailableSemaphore, nullptr);
-	vkDestroySemaphore(m_logicDevice, m_renderFinishedSemaphore, nullptr);
 	vkDestroyFence(m_logicDevice, m_fence, nullptr);
 	vkDestroyCommandPool(m_logicDevice, m_commandPool, nullptr);
-
-	DestroySwapChainResources();
 }
 
 void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::Flush()
@@ -141,140 +135,6 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::UpdateCameraBuffer()
 	m_cameraBuffer->Unmap();
 }
 
-bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeSurface()
-{
-	VkWin32SurfaceCreateInfoKHR surfaceCreateInfo
-	{
-		.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,
-		.hinstance = GetModuleHandle(nullptr),
-		.hwnd = m_window->GetHandle(),
-	};
-
-	VkResult result = vkCreateWin32SurfaceKHR(m_instance, &surfaceCreateInfo, nullptr, &m_surface);
-
-	if (result != VK_SUCCESS)
-		return false;
-
-	uint32_t formatCount;
-	std::vector<VkSurfaceFormatKHR> formats;
-	vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, m_surface, &formatCount, nullptr);
-	formats.resize(formatCount);
-	vkGetPhysicalDeviceSurfaceFormatsKHR(m_physicalDevice, m_surface, &formatCount, formats.data());
-
-	for (const auto& availableFormat : formats) {
-		if (availableFormat.format == VK_FORMAT_R8G8B8A8_UNORM && availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
-			m_swapChainFormat = availableFormat;
-			break;
-		}
-	}
-
-	vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_physicalDevice, m_surface, &m_swapChainCapability);
-	return true;
-}
-
-bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeSwapChain(VkImageUsageFlags useFlag, VkSwapchainKHR oldSwapchain)
-{
-	// Create Swap Chain
-	vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_physicalDevice, m_surface, &m_swapChainCapability);
-
-	VkSwapchainCreateInfoKHR swapChainCreateInfo{
-		.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
-		.pNext = nullptr,
-		.flags = 0,
-		.surface = m_surface,
-		.minImageCount = m_swapChainCapability.minImageCount,
-		.imageFormat = m_swapChainFormat.format,
-		.imageColorSpace = m_swapChainFormat.colorSpace,
-		.imageExtent = m_swapChainCapability.currentExtent,
-		.imageArrayLayers = 1,
-		.imageUsage = useFlag,
-		.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
-		.queueFamilyIndexCount = 0,
-		.pQueueFamilyIndices = nullptr,
-		.preTransform = m_swapChainCapability.currentTransform,
-		.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
-		.presentMode = VK_PRESENT_MODE_FIFO_KHR,
-		.clipped = VK_TRUE,
-		.oldSwapchain = oldSwapchain,
-	};
-
-	auto result = vkCreateSwapchainKHR(m_logicDevice, &swapChainCreateInfo, nullptr, &m_swapChain);
-
-	if (result != VK_SUCCESS)
-		return false;
-
-	// Create Image Views for Swap chain images
-	UInt32 imageCount;
-	vkGetSwapchainImagesKHR(m_logicDevice, m_swapChain, &imageCount, nullptr);
-	m_swapChainImages.resize(imageCount);
-	vkGetSwapchainImagesKHR(m_logicDevice, m_swapChain, &imageCount, m_swapChainImages.data());
-	m_swapChainImageViews.resize(imageCount);
-
-	for (UInt32 i = 0; i < m_swapChainImages.size(); i++) {
-		VkImageViewCreateInfo imageViewCreateInfo{
-			.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-			.pNext = nullptr,
-			.flags = 0, // TODO Check if any flags are needed
-			.image = m_swapChainImages[i],
-			.viewType = VK_IMAGE_VIEW_TYPE_2D,
-			.format = m_swapChainFormat.format,
-			.components = {
-				.r = VK_COMPONENT_SWIZZLE_IDENTITY,
-				.g = VK_COMPONENT_SWIZZLE_IDENTITY,
-				.b = VK_COMPONENT_SWIZZLE_IDENTITY,
-				.a = VK_COMPONENT_SWIZZLE_IDENTITY,
-			},
-			.subresourceRange = {
-				.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-				.baseMipLevel = 0,
-				.levelCount = 1,
-				.baseArrayLayer = 0,
-				.layerCount = 1,
-			},
-		};
-
-		vkCreateImageView(m_logicDevice, &imageViewCreateInfo, nullptr, &m_swapChainImageViews[i]);
-	}
-	return true;
-}
-
-void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::DestroySwapChainResources()
-{
-	for (auto& imageView : m_swapChainImageViews) {
-		vkDestroyImageView(m_logicDevice, imageView, nullptr);
-	}
-
-	vkDestroySwapchainKHR(m_logicDevice, m_swapChain, nullptr);
-}
-
-bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::RecreateSwapChain(VkImageUsageFlags useFlag)
-{
-	// Wait only for the queues actually used by this context instead of a full
-	// vkDeviceWaitIdle, which would needlessly stall every queue on the device.
-	Flush();
-
-	VkSwapchainKHR oldSwapChain = m_swapChain;
-
-	// Only tear down the image views here; the old swap chain handle is kept alive
-	// and passed as `oldSwapchain` below so the driver can recycle its internal
-	// resources (memory, presentation state, etc.) instead of performing a full,
-	// expensive re-allocation from scratch.
-	for (auto& imageView : m_swapChainImageViews) {
-		vkDestroyImageView(m_logicDevice, imageView, nullptr);
-	}
-	m_swapChainImageViews.clear();
-	m_swapChainImages.clear();
-
-	bool result = InitializeSwapChain(useFlag, oldSwapChain);
-
-	// The old swap chain can only be safely destroyed once the new one has been created.
-	if (oldSwapChain != VK_NULL_HANDLE) {
-		vkDestroySwapchainKHR(m_logicDevice, oldSwapChain, nullptr);
-	}
-
-	return result;
-}
-
 bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeCommandObjects()
 {
 	// Create Command Pool and Command Buffer
@@ -306,28 +166,13 @@ bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeCommandObje
 
 bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeFencesAndSemaphores()
 {
-	// Create Fences and Semaphores
-	VkSemaphoreCreateInfo semaphoreInfo{
-		.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
-		.pNext = nullptr,
-		.flags = 0, // TODO Check if any flags are needed
-	};
-
-	auto result = vkCreateSemaphore(m_logicDevice, &semaphoreInfo, nullptr, &m_imageAvailableSemaphore);
-	if (result != VK_SUCCESS)
-		return false;
-
-	result = vkCreateSemaphore(m_logicDevice, &semaphoreInfo, nullptr, &m_renderFinishedSemaphore);
-	if (result != VK_SUCCESS)
-		return false;
-
 	VkFenceCreateInfo fenceInfo{
 		.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
 		.pNext = nullptr,
 		.flags = 0,
 	};
 
-	result = vkCreateFence(m_logicDevice, &fenceInfo, nullptr, &m_fence);
+	auto result = vkCreateFence(m_logicDevice, &fenceInfo, nullptr, &m_fence);
 	if (result != VK_SUCCESS)
 		return false;
 
@@ -357,15 +202,4 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::Detach()
 {
 	vkQueueWaitIdle(m_graphicsQueue);
 	vkQueueWaitIdle(m_presentQueue);
-
-	DestroySwapChainResources();
-	m_swapChain = VK_NULL_HANDLE;
-	m_swapChainImages.clear();
-	m_swapChainImageViews.clear();
-
-	if (m_surface != VK_NULL_HANDLE)
-	{
-		vkDestroySurfaceKHR(m_instance, m_surface, nullptr);
-		m_surface = VK_NULL_HANDLE;
-	}
 }

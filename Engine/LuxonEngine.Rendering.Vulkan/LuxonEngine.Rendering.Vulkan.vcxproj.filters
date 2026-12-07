@@ -95,6 +95,9 @@
     <ClInclude Include="Core\VulkanBuffer.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\VulkanSwapChain.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\VulkanTexture.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -235,6 +238,9 @@
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\VulkanBuffer.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\VulkanSwapChain.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\VulkanTexture.cpp">

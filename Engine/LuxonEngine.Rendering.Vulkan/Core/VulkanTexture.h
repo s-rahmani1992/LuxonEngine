@@ -16,8 +16,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanTexture : public virtual GPUTexture
 	{
 	public:
-		VulkanTexture(VkDevice device, VkImage image, VkDeviceMemory memory, VkImageView view, UInt32 width, UInt32 height, VkFormat format)
-			: m_device(device), m_image(image), m_memory(memory), m_view(view), m_width(width), m_height(height), m_format(format) {}
+		VulkanTexture(VkDevice device, VkImage image, VkDeviceMemory memory, VkImageView view, UInt32 width, UInt32 height, VkFormat format, bool ownsImage = true)
+			: m_device(device), m_image(image), m_memory(memory), m_view(view), m_width(width), m_height(height), m_format(format), m_ownsImage(ownsImage) {}
 		virtual ~VulkanTexture();
 
 		VulkanTexture(const VulkanTexture&) = delete;
@@ -48,5 +48,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		UInt32 m_height = 0;
 		VkFormat m_format = VK_FORMAT_UNDEFINED;
 		VkImageLayout m_layout = VK_IMAGE_LAYOUT_UNDEFINED;
+		bool m_ownsImage = true;
 	};
 }

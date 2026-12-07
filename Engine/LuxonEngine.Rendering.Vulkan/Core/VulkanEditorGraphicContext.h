@@ -1,6 +1,7 @@
 #pragma once
 #include "VulkanGraphicContext.h"
 #include "VulkanHybridContext.h"
+#include "Rendering/GPUSwapChain.h"
 
 namespace LuxonEngine {
 	class GameEntity;
@@ -20,14 +21,15 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanEditorGraphicContext : public VulkanGraphicContext
 	{
 	public:
-		VulkanEditorGraphicContext(const VkInstance vkInstance, UInt32 surfaceQueueFamilyIndex, const ref<Platform::GraphicWindow>& window,
-			const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery);
+		VulkanEditorGraphicContext(UInt32 surfaceQueueFamilyIndex,
+			const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain);
 		~VulkanEditorGraphicContext();
 
 		bool Initialize();
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
 		virtual void Render() override;
 		virtual void Resize(UInt32 width, UInt32 height) override;
+		virtual void Detach() override;
 
 	private:
 		void UploadMeshesToGPU(const std::vector<ref<GameEntity>>& entities);
@@ -69,6 +71,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ShaderRegistery* m_shaderProgramRegistery;
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
+		Ptr<GPUSwapChain> m_gpuSwapChain;
 		std::vector<VkBuffer> m_meshStorageBuffers;
 	};
 }

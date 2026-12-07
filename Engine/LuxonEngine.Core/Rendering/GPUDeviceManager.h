@@ -1,6 +1,7 @@
 #pragma once
 #include "../BasicTypes.h"
 #include"../Platform/GraphicWindow.h"
+#include "GPUSwapChain.h"
 
 namespace LuxonEngine::Rendering {
 	using namespace Platform;
@@ -69,6 +70,13 @@ namespace LuxonEngine::Rendering {
 		/// </summary>
 		/// <returns></returns>
 		virtual GPUPipelineFactory* GetPipelineFactory() = 0;
+
+		/// <summary>
+		/// Creates a swap chain presenting to the window of the description
+		/// </summary>
+		/// <param name="desc">swap chain description</param>
+		/// <returns>the swap chain, or null when it cannot be created</returns>
+		virtual Ptr<GPUSwapChain> CreateSwapChain(const GPUSwapChainDesc& desc) = 0;
 
 		/// <summary>
 		/// Sets the shader registery used by the graphic contexts to retrieve internal shader programs.

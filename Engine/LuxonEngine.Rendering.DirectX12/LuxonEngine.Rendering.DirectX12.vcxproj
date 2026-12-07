@@ -208,6 +208,7 @@
     <ClInclude Include="Core\DX12ResourceState.h" />
     <ClInclude Include="Core\DX12RenderPass.h" />
     <ClInclude Include="Core\DX12RenderTexture.h" />
+    <ClInclude Include="Core\DX12SwapChain.h" />
     <ClInclude Include="Core\DX12DepthTexture.h" />
     <ClInclude Include="Core\DX12GPUResourceManager.h" />
     <ClInclude Include="Core\DX12ResourceTypes.h" />
@@ -250,6 +251,7 @@
     <ClCompile Include="Core\DX12ComputePass.cpp" />
     <ClCompile Include="Core\DX12CopyPass.cpp" />
     <ClCompile Include="Core\DX12Texture.cpp" />
+    <ClCompile Include="Core\DX12SwapChain.cpp" />
     <ClCompile Include="Core\DX12Pass.cpp" />
     <ClCompile Include="Core\DX12PassSequence.cpp" />
     <ClCompile Include="Core\DX12RendererSetupRegistry.cpp" />

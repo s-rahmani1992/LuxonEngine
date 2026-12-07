@@ -15,6 +15,7 @@
 #include "VulkanAssetManager.h"
 #include "VulkanBufferFactory.h"
 #include "VulkanPipelineFactory.h"
+#include "VulkanSwapChain.h"
 #include "VulkanRenderPass.h"
 #include "VulkanComputePass.h"
 #include "VulkanDepthTexture.h"
@@ -26,11 +27,10 @@
 #include "Core/Logger.h"
 #include <set>
 
-LuxonEngine::Rendering::Vulkan::VulkanHybridContext::VulkanHybridContext(const VkInstance vkInstance, UInt32 surfaceQueueFamilyIndex, const ref<Platform::GraphicWindow>& window,
-	const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery)
-	:VulkanGraphicContext(vkInstance, surfaceQueueFamilyIndex, window), m_shaderProgramRegistery(shaderRegistery), m_pipelineFactory(pipelineFactory)
+LuxonEngine::Rendering::Vulkan::VulkanHybridContext::VulkanHybridContext(UInt32 surfaceQueueFamilyIndex,
+	const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain)
+	:VulkanGraphicContext(surfaceQueueFamilyIndex), m_shaderProgramRegistery(shaderRegistery), m_pipelineFactory(pipelineFactory), m_gpuSwapChain(std::move(swapChain))
 {
-	m_swapChainUsageFlags = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 }
 
 LuxonEngine::Rendering::Vulkan::VulkanHybridContext::~VulkanHybridContext()
@@ -53,10 +53,7 @@ bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Initialize()
 	m_setupRegistry.Register<SpikeMeshRenderer, VulkanSpikeMeshRendererSetup>();
 	m_setupRegistry.Register<SurfaceInstanceRenderer, VulkanSurfaceInstanceRendererSetup>();
 
-	if (InitializeSurface() == false)
-		return false;
-
-	if (InitializeSwapChain(m_swapChainUsageFlags) == false)
+	if (m_gpuSwapChain == nullptr)
 		return false;
 
 	if (InitializeDepthBuffer() == false)
@@ -108,20 +105,16 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Render()
 	UpdateCameraBuffer();
 	UpdateEntityTransforms();
 
+	auto* swapChain = static_cast<VulkanSwapChain*>(m_gpuSwapChain.get());
+
 	vkResetFences(m_logicDevice, 1, &m_fence);
 
-	UInt32 imageIndex = 0;
-	VkResult acquireResult = vkAcquireNextImageKHR(m_logicDevice, m_swapChain, UINT64_MAX,
-		m_imageAvailableSemaphore, VK_NULL_HANDLE, &imageIndex);
-
-	if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
-		Resize(m_swapChainCapability.currentExtent.width, m_swapChainCapability.currentExtent.height);
+	if (swapChain->AcquireNextImage() == false) {
+		Resize(swapChain->GetWidth(), swapChain->GetHeight());
 		return; // skip this frame
 	}
-	if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
-		// log error and bail out
-		return;
-	}
+
+	UInt32 imageIndex = swapChain->GetCurrentBackBufferIndex();
 	vkResetCommandBuffer(m_commandBuffer, 0);
 
 	VkCommandBufferBeginInfo beginInfo{
@@ -140,35 +133,42 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Render()
 	vkEndCommandBuffer(m_commandBuffer);
 
 	VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+	VkSemaphore imageAvailableSemaphore = swapChain->GetImageAvailableSemaphore();
+	VkSemaphore renderFinishedSemaphore = swapChain->GetRenderFinishedSemaphore();
 
 	VkSubmitInfo submitInfo{
 		.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
 		.pNext = nullptr,
 		.waitSemaphoreCount = 1,
-		.pWaitSemaphores = &m_imageAvailableSemaphore,
+		.pWaitSemaphores = &imageAvailableSemaphore,
 		.pWaitDstStageMask = &waitStage,
 		.commandBufferCount = 1,
 		.pCommandBuffers = &m_commandBuffer,
 		.signalSemaphoreCount = 1,
-		.pSignalSemaphores = &m_renderFinishedSemaphore,
+		.pSignalSemaphores = &renderFinishedSemaphore,
 	};
 
 	vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, m_fence);
 
-	VkPresentInfoKHR presentInfo{
-		.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
-		.pNext = nullptr,
-		.waitSemaphoreCount = 1,
-		.pWaitSemaphores = &m_renderFinishedSemaphore,
-		.swapchainCount = 1,
-		.pSwapchains = &m_swapChain,
-		.pImageIndices = &imageIndex,
-	};
-
-	vkQueuePresentKHR(m_presentQueue, &presentInfo);
-	vkQueueWaitIdle(m_presentQueue);
+	bool presented = swapChain->Present();
 
 	vkWaitForFences(m_logicDevice, 1, &m_fence, VK_TRUE, 20000);
+
+	if (presented == false)
+		Resize(swapChain->GetWidth(), swapChain->GetHeight());
+}
+
+void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Detach()
+{
+	m_passSequence.Clear();
+	m_computePass.reset();
+	m_mainPass.reset();
+	m_setupRegistry.Teardown();
+	DestroyMeshStorageBuffers();
+
+	VulkanGraphicContext::Detach();
+
+	m_gpuSwapChain.reset();
 }
 
 void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Resize(UInt32 width, UInt32 height)
@@ -181,7 +181,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Resize(UInt32 width, U
 
 	m_depthTexture.reset();
 
-	RecreateSwapChain(m_swapChainUsageFlags);
+	m_gpuSwapChain->Resize(width, height);
 
 	InitializeDepthBuffer();
 	InitializePasses();
@@ -223,9 +223,9 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::RunRendererSetups()
 	m_setupContext.bufferFactory = m_bufferFactory.get();
 	m_setupContext.assetManager = m_assetManager.get();
 	m_setupContext.getInternalProgram = [this](const std::string& identifier) { return GetInternalProgram(identifier); };
-	m_setupContext.renderExtent = m_swapChainCapability.currentExtent;
+	m_setupContext.renderExtent = VkExtent2D{ m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight() };
 	m_setupContext.depthFormat = m_depthFormat;
-	m_setupContext.mainRenderTargetFormat = ToGPUFormat(m_swapChainFormat.format);
+	m_setupContext.mainRenderTargetFormat = m_gpuSwapChain->GetFormat();
 	m_setupContext.backgroundColor = { m_clearColor.color.float32[0], m_clearColor.color.float32[1], m_clearColor.color.float32[2], m_clearColor.color.float32[3] };
 	m_setupContext.sceneEntities = &m_sceneEntities;
 	m_setupContext.allEntities = std::span<const VulkanRendererEntity>(m_rendererEntities);
@@ -243,7 +243,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::RunRendererSetups()
 bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::BuildPassSequence()
 {
 	m_passSequence.Clear();
-	m_passSequence.SetBackBuffers(m_swapChainImages);
+	m_passSequence.SetBackBuffers(static_cast<VulkanSwapChain*>(m_gpuSwapChain.get())->GetImages());
 
 	if (m_setupContext.gBufferRenderPass != nullptr)
 		m_passSequence.AddPass(m_setupContext.gBufferRenderPass);
@@ -282,8 +282,8 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::UploadMeshesToGPU(cons
 bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializeDepthBuffer()
 {
 	Ptr<GPUDepthTexture> depthTexture = m_bufferFactory->CreateDepthTexture(GPUTextureDesc{
-		.width = m_swapChainCapability.currentExtent.width,
-		.height = m_swapChainCapability.currentExtent.height,
+		.width = m_gpuSwapChain->GetWidth(),
+		.height = m_gpuSwapChain->GetHeight(),
 		.format = ToGPUFormat(m_depthFormat),
 	});
 	m_depthTexture.reset(static_cast<VulkanDepthTexture*>(depthTexture.release()));
@@ -300,7 +300,9 @@ bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializeRenderPass()
 	params.depthTarget = m_depthTexture.get();
 	params.depthStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 
-	if (m_mainPass->Initialize(m_logicDevice, m_swapChainFormat.format, m_swapChainCapability.currentExtent, m_swapChainImageViews, params) == false) {
+	auto* swapChain = static_cast<VulkanSwapChain*>(m_gpuSwapChain.get());
+
+	if (m_mainPass->Initialize(m_logicDevice, swapChain->GetVkFormat(), VkExtent2D{ swapChain->GetWidth(), swapChain->GetHeight() }, swapChain->GetImageViews(), params) == false) {
 		Logger::LogError("Failed to initialize the main render pass");
 		m_mainPass.reset();
 		return false;

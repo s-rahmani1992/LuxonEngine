@@ -49,6 +49,9 @@
     <ClInclude Include="Rendering\GPURayTracingPipeline.h">
       <Filter>Rendering</Filter>
     </ClInclude>
+    <ClInclude Include="Rendering\GPUSwapChain.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
     <ClInclude Include="Rendering\GPUPipelineFactory.h">
       <Filter>Rendering</Filter>
     </ClInclude>

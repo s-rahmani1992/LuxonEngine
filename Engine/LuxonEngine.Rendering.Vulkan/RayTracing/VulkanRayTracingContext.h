@@ -5,6 +5,7 @@
 #include "Core/VulkanCopyPass.h"
 #include "Core/VulkanPassSequence.h"
 #include "Rendering/GPURayTracingPipeline.h"
+#include "Rendering/GPUSwapChain.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanTexture;
@@ -17,12 +18,13 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 
 	class VulkanRayTracingContext : public VulkanGraphicContext {
 	public:
-		VulkanRayTracingContext(const VkInstance vkInstance, UInt32 surfaceQueueFamilyIndex, const ref<Platform::GraphicWindow>& window, const ref<VulkanPipelineFactory>& pipelineFactory);
+		VulkanRayTracingContext(UInt32 surfaceQueueFamilyIndex, const ref<VulkanPipelineFactory>& pipelineFactory, Ptr<GPUSwapChain> swapChain);
 		virtual ~VulkanRayTracingContext();
 		bool Initialize();
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
 		virtual void Render() override;
 		virtual void Resize(UInt32 width, UInt32 height) override;
+		virtual void Detach() override;
 	private:
 		struct VKEntityGPUData {
 		public:
@@ -43,6 +45,8 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 		Ptr<VulkanTexture> m_outputTexture;
 
 		std::vector<VKEntityGPUData> m_entityGPUList;
+
+		Ptr<GPUSwapChain> m_gpuSwapChain;
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
 		Ptr<GPURayTracingPipeline> m_rayTracingModule;

@@ -3,6 +3,7 @@
 #include "VulkanGraphicContext.h"
 #include "VulkanPassSequence.h"
 #include "VulkanRendererSetupRegistry.h"
+#include "Rendering/GPUSwapChain.h"
 #include <vector>
 
 namespace LuxonEngine {
@@ -27,13 +28,14 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	class VulkanHybridContext : public VulkanGraphicContext {
 	public:
-		VulkanHybridContext(const VkInstance vkInstance, UInt32 surfaceQueueFamilyIndex, const ref<Platform::GraphicWindow>& window,
-			const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery);
+		VulkanHybridContext(UInt32 surfaceQueueFamilyIndex,
+			const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain);
 		~VulkanHybridContext();
 		bool Initialize();
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
 		virtual void Render() override;
 		virtual void Resize(UInt32 width, UInt32 height) override;
+		virtual void Detach() override;
 	private:
 
 		void UploadMeshesToGPU(const std::vector<ref<GameEntity>>& entities);
@@ -70,6 +72,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkClearValue m_clearColor = {};
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
+		Ptr<GPUSwapChain> m_gpuSwapChain;
 		std::vector<VkBuffer> m_meshStorageBuffers; // storage buffer views of the meshes, they share the memory of the mesh buffers
 	};
 }

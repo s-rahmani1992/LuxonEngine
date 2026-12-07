@@ -22,9 +22,7 @@
 
 LuxonEngine::Rendering::DX12::DX12GraphicContext::DX12GraphicContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager)
 	:m_bufferCount(bufferCount), m_commandExecuter(commandExecuter), 
-	m_window(window),m_assetManager(assetManager),
-	m_renderBuffers(std::vector<ComPtr<ID3D12Resource2>>(bufferCount)),
-	m_rtvHandles(std::vector<D3D12_CPU_DESCRIPTOR_HANDLE>(bufferCount))
+	m_window(window),m_assetManager(assetManager)
 {
 }
 
@@ -48,13 +46,6 @@ void LuxonEngine::Rendering::DX12::DX12GraphicContext::Detach()
 {
 	if (m_commandExecuter)
 		m_commandExecuter->WaitForIdle();
-
-	for (auto& buffer : m_renderBuffers)
-		buffer.Reset();
-
-	m_rtvHandles.clear();
-	m_rtvDescriptorHeap.Reset();
-	m_swapChain.Reset();
 }
 
 bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeCommandObjects(const ComPtr<ID3D12Device10>& device)
@@ -68,76 +59,6 @@ bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeCommandObjects(
 	//Command List
 	if (FAILED(device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_commandList))))
 		return false;
-
-	return true;
-}
-
-bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeSwapChain(const ComPtr<IDXGIFactory7>& factory)
-{
-	//Create Swap Chain
-	DXGI_SWAP_CHAIN_DESC1 swapChainDesc1
-	{
-	.Width = m_window->GetWidth(),
-	.Height = m_window->GetHeight(),
-	.Format = DXGI_FORMAT_R8G8B8A8_UNORM,
-	.Stereo = false,
-	.SampleDesc = DXGI_SAMPLE_DESC
-		{
-		.Count = 1,
-		.Quality = 0,
-		},
-	.BufferUsage = DXGI_USAGE_BACK_BUFFER | DXGI_USAGE_RENDER_TARGET_OUTPUT,
-	.BufferCount = m_bufferCount,
-	.Scaling = DXGI_SCALING_STRETCH,
-	.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
-	.AlphaMode = DXGI_ALPHA_MODE_IGNORE,
-	.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH | DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING,
-	};
-
-	DXGI_SWAP_CHAIN_FULLSCREEN_DESC swapChainFullScreenDesc{ 0 };
-	swapChainFullScreenDesc.Windowed = true;
-
-	ComPtr<IDXGISwapChain1> swapChain1;
-
-	if (FAILED(factory->CreateSwapChainForHwnd(m_commandExecuter->GetQueue().Get(), m_window->GetHandle(), &swapChainDesc1, &swapChainFullScreenDesc, nullptr, &swapChain1))) {
-		return false;
-	}
-
-	if (FAILED(swapChain1.As(&m_swapChain)))
-		return false;
-
-	// Create Heap for Render Target view
-	D3D12_DESCRIPTOR_HEAP_DESC rtv_desc_heap_desc{
-	.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-	.NumDescriptors = m_bufferCount,
-	.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-	.NodeMask = 0,
-	};
-	if (FAILED(m_device->CreateDescriptorHeap(&rtv_desc_heap_desc, IID_PPV_ARGS(&m_rtvDescriptorHeap))))
-		return false;
-
-	auto firstHandle = m_rtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
-	auto handleIncrementSize = m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-	for (size_t i = 0; i < m_bufferCount; i++) {
-		m_rtvHandles[i] = firstHandle;
-		m_rtvHandles[i].ptr += i * handleIncrementSize;
-	}
-
-	//create render buffers and render target views
-	for (size_t i = 0; i < m_bufferCount; i++) {
-		m_swapChain->GetBuffer(i, IID_PPV_ARGS(&m_renderBuffers[i]));
-		D3D12_RENDER_TARGET_VIEW_DESC rtv_desc
-		{
-			.Format = DXGI_FORMAT_R8G8B8A8_UNORM,
-			.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D,
-			.Texture2D = D3D12_TEX2D_RTV
-			{
-				.MipSlice = 0,
-				.PlaneSlice = 0
-			},
-		};
-		m_device->CreateRenderTargetView(m_renderBuffers[i].Get(), &rtv_desc, m_rtvHandles[i]);
-	}
 
 	return true;
 }

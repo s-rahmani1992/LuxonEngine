@@ -14,7 +14,8 @@ void LuxonEngine::Rendering::Vulkan::VulkanTexture::Release()
 	}
 
 	if (m_image != VK_NULL_HANDLE) {
-		vkDestroyImage(m_device, m_image, nullptr);
+		if (m_ownsImage)
+			vkDestroyImage(m_device, m_image, nullptr);
 		m_image = VK_NULL_HANDLE;
 	}
 

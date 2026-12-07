@@ -7,8 +7,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanRenderTexture : public VulkanTexture, public GPURenderTexture
 	{
 	public:
-		VulkanRenderTexture(VkDevice device, VkImage image, VkDeviceMemory memory, VkImageView view, UInt32 width, UInt32 height, VkFormat format, VkImageView attachmentView)
-			: VulkanTexture(device, image, memory, view, width, height, format), m_attachmentView(attachmentView) {}
+		VulkanRenderTexture(VkDevice device, VkImage image, VkDeviceMemory memory, VkImageView view, UInt32 width, UInt32 height, VkFormat format, VkImageView attachmentView, bool ownsImage = true)
+			: VulkanTexture(device, image, memory, view, width, height, format, ownsImage), m_attachmentView(attachmentView) {}
 		~VulkanRenderTexture() override { VulkanRenderTexture::Release(); }
 
 		virtual void Release() override
