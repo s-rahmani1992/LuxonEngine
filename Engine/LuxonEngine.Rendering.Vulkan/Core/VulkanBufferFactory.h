@@ -1,12 +1,13 @@
 #pragma once
 #include "vulkan-pch.h"
+#include "Rendering/GPUResourceFactory.h"
 #include "VulkanBuffer.h"
 #include "VulkanTexture.h"
 #include "VulkanRenderTexture.h"
 #include "VulkanDepthTexture.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
-	class VulkanBufferFactory {
+	class VulkanBufferFactory : public GPUResourceFactory {
 	public:
 		VulkanBufferFactory(const VkDevice device, const VkPhysicalDevice physicalDevice);
 
@@ -16,6 +17,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		template<typename T>
 		Ptr<VulkanBuffer> CreateConstantBuffer(const VulkanBufferDesc& desc);
 
+		Ptr<GPUTexture> CreateTexture(const GPUTextureDesc& desc) override;
+		Ptr<GPURenderTexture> CreateRenderTexture(const GPUTextureDesc& desc) override;
+		Ptr<GPUDepthTexture> CreateDepthTexture(const GPUTextureDesc& desc) override;
+
 		Ptr<VulkanTexture> CreateTexture(const VulkanTextureDesc& desc);
 		Ptr<VulkanRenderTexture> CreateRenderTexture(const VulkanTextureDesc& desc);
 		Ptr<VulkanDepthTexture> CreateDepthTexture(const VulkanTextureDesc& desc);
@@ -23,6 +28,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		bool CreateBuffer(UInt32 size, VkBufferUsageFlags usageFlags, VkMemoryPropertyFlags memoryPropertyFlags, VkBuffer* buffers, VkDeviceMemory* memory);
 		bool CreateBuffer(UInt32 size, UInt32 amount, VkBufferUsageFlags usageFlags, VkMemoryPropertyFlags memoryPropertyFlags, VkBuffer* buffers, VkDeviceMemory* memory, UInt32* stride);
 		bool CreateBuffer(UInt32 size, VkBufferUsageFlags usageFlags, VkMemoryPropertyFlags memoryPropertyFlags, const void* pAllocNext, VkBuffer* buffers, VkDeviceMemory* memory);
+	protected:
+		Ptr<GPUBuffer> CreateStructuredBuffer(const GPUBufferDesc& desc, UInt32 stride, UInt32 count) override;
+		Ptr<GPUBuffer> CreateConstantBuffer(const GPUBufferDesc& desc, UInt32 size) override;
+
 	private:
 		Ptr<VulkanBuffer> CreateBuffer(const VulkanBufferDesc& desc, UInt32 size, VkBufferUsageFlags usage);
 		bool CreateImage(const VkImageCreateInfo* imageCreateInfo, VkMemoryPropertyFlags memoryPropertyFlags, VkImage* image, VkDeviceMemory* memory);

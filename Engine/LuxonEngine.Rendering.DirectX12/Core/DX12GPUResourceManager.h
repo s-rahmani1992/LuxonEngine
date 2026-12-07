@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 #include "BasicTypes.h"
+#include "Rendering/GPUResourceFactory.h"
 #include "DX12Buffer.h"
 #include "DX12Texture.h"
 #include "DX12RenderTexture.h"
@@ -12,7 +13,7 @@
 namespace LuxonEngine::Rendering::DX12 {
 	using namespace Microsoft::WRL;
 
-	class DX12GPUResourceManager
+	class DX12GPUResourceManager : public GPUResourceFactory
 	{
 	public:
 		DX12GPUResourceManager(ID3D12Device10* device, UInt32 framesInFlight);
@@ -29,6 +30,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		template<typename T>
 		Ptr<DX12Buffer> CreateConstantBuffer(const DX12BufferDesc& desc);
 
+		Ptr<GPUTexture> CreateTexture(const GPUTextureDesc& desc) override;
+		Ptr<GPURenderTexture> CreateRenderTexture(const GPUTextureDesc& desc) override;
+		Ptr<GPUDepthTexture> CreateDepthTexture(const GPUTextureDesc& desc) override;
+
 		Ptr<DX12Texture> CreateTexture(const DX12TextureDesc& desc);
 		Ptr<DX12RenderTexture> CreateRenderTexture(const DX12TextureDesc& desc);
 		Ptr<DX12DepthTexture> CreateDepthTexture(const DX12TextureDesc& desc);
@@ -39,6 +44,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		void Destroy(Ptr<DX12DepthTexture>& texture);
 
 		void BeginFrame();
+
+	protected:
+		Ptr<GPUBuffer> CreateStructuredBuffer(const GPUBufferDesc& desc, UInt32 stride, UInt32 count) override;
+		Ptr<GPUBuffer> CreateConstantBuffer(const GPUBufferDesc& desc, UInt32 size) override;
 
 	private:
 		void FlushPendingReleases();

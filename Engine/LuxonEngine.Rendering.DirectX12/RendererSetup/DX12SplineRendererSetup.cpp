@@ -42,7 +42,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			// the setup keeps the renderer for the updates, so it takes a shared reference from the entity
 			splineEntries.push_back(SplineEntry{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformHeap->GetCPUDescriptorHandleForHeapStart(),
+				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
 				.renderer = std::static_pointer_cast<SplineRenderer>(rendererEntity.entity->GetRenderer()),
 				});
 		}
@@ -82,14 +82,17 @@ namespace LuxonEngine::Rendering::DX12 {
 			spline.renderer = entry.renderer;
 			spline.entity = entry.entity;
 
-			spline.vertexBuffer = context.resourceManager->CreateStructuredBuffer<SplineVertex>(DX12BufferDesc{
-				.flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+			GPUResourceFactory* resourceFactory = context.resourceManager;
+			Ptr<GPUBuffer> vertexBuffer = resourceFactory->CreateStructuredBuffer<SplineVertex>(GPUBufferDesc{
+				.usage = GPUBufferUsage::UnorderedAccess | GPUBufferUsage::VertexBuffer,
 				}, vertexCount);
 
-			if (spline.vertexBuffer == nullptr) {
+			if (vertexBuffer == nullptr) {
 				Logger::LogError("Failed to create the vertex buffer of " + entry.entity->GetName());
 				continue;
 			}
+
+			spline.vertexBuffer.reset(static_cast<DX12Buffer*>(vertexBuffer.release()));
 
 			m_computeModule->SetEntityDescriptor(spline.entity, INTERNAL_VERTEX_BUFFER_NAME, spline.vertexBuffer->GetWriteHandle());
 			m_computeModule->SetEntityThreadGroupCount(spline.entity, (vertexCount + threadsPerGroup - 1) / threadsPerGroup);

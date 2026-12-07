@@ -2,6 +2,7 @@
 
 #include "vulkan-pch.h"
 #include "Rendering/GraphicContext.h"
+#include "Rendering/GPUBuffer.h"
 
 namespace LuxonEngine {
 	namespace Platform {
@@ -27,12 +28,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		Matrix4 modelMatrix;
 		Matrix4 rotationMatrix;
 		Matrix4 modelViewMatrix;
-	};
-
-	struct EntityTransformBuffer {
-		VkBuffer buffer = VK_NULL_HANDLE;
-		VkDeviceMemory memory = VK_NULL_HANDLE;
-		void* mapped = nullptr;
 	};
 
 	class VulkanGraphicContext : public GraphicContext
@@ -63,10 +58,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		bool InitializeCameraBuffer(const ref<Camera>& camera);
 		bool InitializeLightBuffer(const SceneLightData& lightData);
 		void UpdateCameraBuffer();
-		bool CreateEntityTransformBuffers(UInt32 count, std::vector<EntityTransformBuffer>& transformBuffers);
-		void DestroyEntityTransformBuffers(std::vector<EntityTransformBuffer>& transformBuffers);
+		bool CreateEntityTransformBuffers(UInt32 count, std::vector<Ptr<GPUBuffer>>& transformBuffers);
+		static VkBuffer GetVkBuffer(const Ptr<GPUBuffer>& buffer);
 		void BindRayTracingBuffers(RayTracing::VulkanRayTracingPipelineModule& rayTracingModule, const std::vector<ref<GameEntity>>& entities,
-			const std::vector<EntityTransformBuffer>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers);
+			const std::vector<Ptr<GPUBuffer>>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers);
 
 		VkDevice m_logicDevice;
 
@@ -95,13 +90,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ref<VulkanBufferFactory> m_bufferFactory;
 
 		ref<Camera> m_camera;
-		VkBuffer m_cameraBuffer;
-		VkDeviceMemory m_cameraBufferMemory;
+		Ptr<GPUBuffer> m_cameraBuffer;
 		UInt32 m_cameraStride;
 		CameraGPU m_cameraGPU;
 
-		VkBuffer m_lightBuffer;
-		VkDeviceMemory m_lightBufferMemory;
+		Ptr<GPUBuffer> m_lightBuffer;
 		UInt32 m_lightStride;
 	};
 }

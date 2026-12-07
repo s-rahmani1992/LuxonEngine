@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 #include "BasicTypes.h"
+#include "Rendering/GPUBuffer.h"
 #include <string>
 
 namespace LuxonEngine::Rendering::DX12 {
@@ -20,7 +21,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		std::wstring name;
 	};
 
-	class DX12Buffer
+	class DX12Buffer : public GPUBuffer
 	{
 	public:
 		// The read handle is a CBV or SRV and the write handle a UAV (zero when the buffer has none).
@@ -33,6 +34,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		DX12Buffer& operator=(const DX12Buffer&) = delete;
 
 		void Release();
+
+		UInt64 GetSize() const override { return static_cast<UInt64>(m_count) * m_stride; }
+		void* Map() override;
+		void Unmap() override;
 
 		inline ID3D12Resource2* GetResource() const { return m_resource.Get(); }
 		

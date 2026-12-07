@@ -65,25 +65,28 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VulkanRenderPassParams gBufferPassParams;
 
 		for (UInt32 i = 0; i < TargetCount; i++) {
-			m_renderTextures[i] = context.bufferFactory->CreateRenderTexture(VulkanTextureDesc{
+			Ptr<GPURenderTexture> renderTexture = context.bufferFactory->CreateRenderTexture(GPUTextureDesc{
 				.width = context.renderExtent.width,
 				.height = context.renderExtent.height,
-				.format = s_formats[i],
-				.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+				.format = ToGPUFormat(s_formats[i]),
+				.usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::ShaderResource,
 			});
 
-			if (m_renderTextures[i] == nullptr)
+			if (renderTexture == nullptr)
 				return false;
+
+			m_renderTextures[i].reset(static_cast<VulkanRenderTexture*>(renderTexture.release()));
 
 			gBufferTargets.push_back(m_renderTextures[i].get());
 			gBufferPassParams.clearColors.push_back(m_clearColors[i]);
 		}
 
-		m_depthTexture = context.bufferFactory->CreateDepthTexture(VulkanTextureDesc{
+		Ptr<GPUDepthTexture> depthTexture = context.bufferFactory->CreateDepthTexture(GPUTextureDesc{
 			.width = context.renderExtent.width,
 			.height = context.renderExtent.height,
-			.format = context.depthFormat,
+			.format = ToGPUFormat(context.depthFormat),
 		});
+		m_depthTexture.reset(static_cast<VulkanDepthTexture*>(depthTexture.release()));
 
 		if (m_depthTexture == nullptr)
 			return false;
@@ -140,12 +143,13 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	void VulkanGBufferRendererSetup::SetupRayTracing(VulkanPassSetupContext& context)
 	{
-		m_rayTracingOutput = context.bufferFactory->CreateTexture(VulkanTextureDesc{
+		Ptr<GPUTexture> outputTexture = context.bufferFactory->CreateTexture(GPUTextureDesc{
 			.width = context.renderExtent.width,
 			.height = context.renderExtent.height,
-			.format = VK_FORMAT_R32G32B32A32_SFLOAT,
-			.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+			.format = GPUFormat::R32G32B32A32_FLOAT,
+			.usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::ShaderResource,
 		});
+		m_rayTracingOutput.reset(dynamic_cast<VulkanTexture*>(outputTexture.release()));
 
 		auto* globalProgram = context.getInternalProgram ? context.getInternalProgram("G_Buffer_RT_Global_Program") : nullptr;
 

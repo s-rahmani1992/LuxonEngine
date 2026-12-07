@@ -46,7 +46,7 @@ bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::PrepareScene(const 
 	m_scene = scene;
 	m_overrideMaterial = scene->rtGlobalMaterial;
 
-	if (InitializeCamera(scene->mainCamera) == false)
+	if (InitializeCamera(scene->mainCamera, *m_resourceManager) == false)
 		return false;
 
 	SceneLightData editorLightData;
@@ -56,11 +56,11 @@ bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::PrepareScene(const 
 		.intensity = 0.5f,
 		});
 
-	if (InitializeLight(editorLightData) == false)
+	if (InitializeLight(editorLightData, *m_resourceManager) == false)
 		return false;
 
 	UploadTexturesAndMeshes(scene);
-	InitializeEntityGPUData(scene->entities);
+	InitializeEntityGPUData(scene->entities, *m_resourceManager);
 
 	return InitializePipelines();
 }
@@ -89,16 +89,13 @@ void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Render()
 
 bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::InitializeDepthBuffer()
 {
-	m_depthTexture = m_resourceManager->CreateDepthTexture(DX12TextureDesc{
+	Ptr<GPUDepthTexture> depthTexture = m_resourceManager->CreateDepthTexture(GPUTextureDesc{
 		.width = m_window->GetWidth(),
 		.height = m_window->GetHeight(),
-		.format = m_depthFormat,
-		.initialState = D3D12_RESOURCE_STATE_DEPTH_WRITE,
-		.clearValue = D3D12_CLEAR_VALUE{
-			.Format = m_depthFormat,
-			.DepthStencil = D3D12_DEPTH_STENCIL_VALUE{ .Depth = 1.0f, .Stencil = 0 } },
+		.format = ToGPUFormat(m_depthFormat),
 		.name = L"Editor Depth Texture",
 		});
+	m_depthTexture.reset(static_cast<DX12DepthTexture*>(depthTexture.release()));
 
 	return m_depthTexture != nullptr;
 }
@@ -163,8 +160,8 @@ void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::RunRendererSetups()
 	m_setupContext.depthFormat = m_depthFormat;
 	m_setupContext.backgroundColor = { m_backgroundColor[0], m_backgroundColor[1], m_backgroundColor[2], m_backgroundColor[3] };
 	m_setupContext.allEntities = std::span<DX12EntityGPUData>(m_entityGPUData);
-	m_setupContext.cameraDescriptor = m_cameraHeap->GetCPUDescriptorHandleForHeapStart();
-	m_setupContext.lightDescriptor = m_lightManager.GetDescriptor()->GetCPUDescriptorHandleForHeapStart();
+	m_setupContext.cameraDescriptor = m_cameraBuffer->GetReadHandle();
+	m_setupContext.lightDescriptor = m_lightManager.GetDescriptor();
 	m_setupContext.computePass = m_computePass.get();
 	m_setupContext.mainRenderPass = m_mainRenderPass.get();
 
@@ -228,6 +225,10 @@ void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::SyncEntities()
 
 	// Remove stale GPU data
 	for (auto& entity : removed) {
+		for (auto& gpuData : m_entityGPUData)
+			if (gpuData.gameEntity == entity)
+				m_resourceManager->Destroy(gpuData.transformBuffer);
+
 		m_entityGPUData.erase(
 			std::remove_if(m_entityGPUData.begin(), m_entityGPUData.end(),
 				[&entity](const DX12EntityGPUData& d) { return d.gameEntity == entity; }),
@@ -235,7 +236,7 @@ void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::SyncEntities()
 	}
 
 	UploadTexturesAndMeshes(m_scene);
-	InitializeEntityGPUData(added);
+	InitializeEntityGPUData(added, *m_resourceManager);
 	// Rebuild pipelines for the full updated entity list
 	InitializePipelines();
 }

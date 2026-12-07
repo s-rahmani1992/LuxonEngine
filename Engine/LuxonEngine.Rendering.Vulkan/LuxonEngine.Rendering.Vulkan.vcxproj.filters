@@ -107,6 +107,9 @@
     <ClInclude Include="Core\VulkanBufferFactory.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\VulkanResourceTypes.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\VulkanTexture2DController.h">
       <Filter>Core</Filter>
     </ClInclude>

@@ -186,6 +186,7 @@
     <ClInclude Include="Core\VulkanRenderTexture.h" />
     <ClInclude Include="Core\VulkanDepthTexture.h" />
     <ClInclude Include="Core\VulkanBufferFactory.h" />
+    <ClInclude Include="Core\VulkanResourceTypes.h" />
     <ClInclude Include="Core\VulkanDeviceManager.h" />
     <ClInclude Include="Core\VulkanEditorGraphicContext.h" />
     <ClInclude Include="Core\VulkanGraphicContext.h" />

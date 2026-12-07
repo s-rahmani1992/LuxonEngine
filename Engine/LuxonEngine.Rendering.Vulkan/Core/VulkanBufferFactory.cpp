@@ -233,6 +233,77 @@ bool LuxonEngine::Rendering::Vulkan::VulkanBufferFactory::CreateTextureResource(
 	return success;
 }
 
+namespace {
+	LuxonEngine::Rendering::Vulkan::VulkanBufferDesc ToVulkanBufferDesc(const LuxonEngine::Rendering::GPUBufferDesc& desc, VkBufferUsageFlags& usage)
+	{
+		using namespace LuxonEngine::Rendering;
+		usage = 0;
+		if (HasFlag(desc.usage, GPUBufferUsage::UnorderedAccess))
+			usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+		if (HasFlag(desc.usage, GPUBufferUsage::VertexBuffer))
+			usage |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+		if (HasFlag(desc.usage, GPUBufferUsage::TransferSource))
+			usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+		if (HasFlag(desc.usage, GPUBufferUsage::TransferDestination))
+			usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+
+		LuxonEngine::Rendering::Vulkan::VulkanBufferDesc result;
+		result.memoryType = desc.memoryType == GPUMemoryType::Upload ? LuxonEngine::Rendering::Vulkan::VulkanMemoryType::Upload : LuxonEngine::Rendering::Vulkan::VulkanMemoryType::GPUOnly;
+		result.usage = usage;
+		return result;
+	}
+
+	LuxonEngine::Rendering::Vulkan::VulkanTextureDesc ToVulkanTextureDesc(const LuxonEngine::Rendering::GPUTextureDesc& desc)
+	{
+		using namespace LuxonEngine::Rendering;
+		LuxonEngine::Rendering::Vulkan::VulkanTextureDesc result;
+		result.width = desc.width;
+		result.height = desc.height;
+		result.mipLevels = desc.mipLevels;
+		result.format = LuxonEngine::Rendering::Vulkan::ToVkFormat(desc.format);
+		if (HasFlag(desc.usage, GPUTextureUsage::ShaderResource))
+			result.usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
+		if (HasFlag(desc.usage, GPUTextureUsage::UnorderedAccess))
+			result.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
+		if (HasFlag(desc.usage, GPUTextureUsage::TransferSource))
+			result.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+		if (HasFlag(desc.usage, GPUTextureUsage::TransferDestination))
+			result.usage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+		return result;
+	}
+}
+
+Ptr<LuxonEngine::Rendering::GPUBuffer> LuxonEngine::Rendering::Vulkan::VulkanBufferFactory::CreateStructuredBuffer(const GPUBufferDesc& desc, UInt32 stride, UInt32 count)
+{
+	VkBufferUsageFlags usage;
+	const VulkanBufferDesc vulkanDesc = ToVulkanBufferDesc(desc, usage);
+	return CreateBuffer(vulkanDesc, stride * count, usage | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+}
+
+Ptr<LuxonEngine::Rendering::GPUBuffer> LuxonEngine::Rendering::Vulkan::VulkanBufferFactory::CreateConstantBuffer(const GPUBufferDesc& desc, UInt32 size)
+{
+	VkBufferUsageFlags usage;
+	const VulkanBufferDesc vulkanDesc = ToVulkanBufferDesc(desc, usage);
+	const UInt32 alignment = static_cast<UInt32>(m_physicalDeviceProperties.limits.minUniformBufferOffsetAlignment);
+	const UInt32 alignedSize = (size + alignment - 1) / alignment * alignment;
+	return CreateBuffer(vulkanDesc, alignedSize, usage | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+}
+
+Ptr<LuxonEngine::Rendering::GPUTexture> LuxonEngine::Rendering::Vulkan::VulkanBufferFactory::CreateTexture(const GPUTextureDesc& desc)
+{
+	return CreateTexture(ToVulkanTextureDesc(desc));
+}
+
+Ptr<LuxonEngine::Rendering::GPURenderTexture> LuxonEngine::Rendering::Vulkan::VulkanBufferFactory::CreateRenderTexture(const GPUTextureDesc& desc)
+{
+	return CreateRenderTexture(ToVulkanTextureDesc(desc));
+}
+
+Ptr<LuxonEngine::Rendering::GPUDepthTexture> LuxonEngine::Rendering::Vulkan::VulkanBufferFactory::CreateDepthTexture(const GPUTextureDesc& desc)
+{
+	return CreateDepthTexture(ToVulkanTextureDesc(desc));
+}
+
 Ptr<LuxonEngine::Rendering::Vulkan::VulkanTexture> LuxonEngine::Rendering::Vulkan::VulkanBufferFactory::CreateTexture(const VulkanTextureDesc& desc)
 {
 	if (desc.width == 0 || desc.height == 0 || desc.format == VK_FORMAT_UNDEFINED)

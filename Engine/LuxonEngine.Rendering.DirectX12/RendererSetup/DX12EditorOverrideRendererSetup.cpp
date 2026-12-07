@@ -54,7 +54,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			entityList.push_back(OverrideEntityData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformHeap->GetCPUDescriptorHandleForHeapStart(),
+				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
 				.meshController = meshController,
 				});
 		}

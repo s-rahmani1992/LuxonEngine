@@ -23,7 +23,7 @@ LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::VulkanRayTr
 LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::~VulkanRayTracingContext()
 {
     DestroyOutputImage();
-    DestroyEntityTransformBuffers(m_transformBuffers);
+    m_transformBuffers.clear();
 
     for (auto& storageBuffer : m_meshStorageBuffers)
         vkDestroyBuffer(m_logicDevice, storageBuffer, nullptr);
@@ -189,18 +189,23 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Update
         m_transformData.modelViewMatrix = m_cameraGPU.viewMatrix * m_transformData.modelMatrix;
         m_transformData.rotationMatrix = entityGPU.gameEntity->GetTransform()->RotateMatrix();
 
-        std::memcpy(m_transformBuffers[entityGPU.index].mapped, &m_transformData, sizeof(TransformGPU));
+        void* transformData = m_transformBuffers[entityGPU.index]->Map();
+
+        std::memcpy(transformData, &m_transformData, sizeof(TransformGPU));
+
+        m_transformBuffers[entityGPU.index]->Unmap();
     }
 }
 
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::CreateOutputImage()
 {
-    m_outputTexture = m_bufferFactory->CreateTexture(VulkanTextureDesc{
+    Ptr<GPUTexture> outputTexture = m_bufferFactory->CreateTexture(GPUTextureDesc{
         .width = m_swapChainCapability.currentExtent.width,
         .height = m_swapChainCapability.currentExtent.height,
-        .format = VK_FORMAT_R32G32B32A32_SFLOAT,
-        .usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+        .format = GPUFormat::R32G32B32A32_FLOAT,
+        .usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferSource | GPUTextureUsage::ShaderResource,
     });
+    m_outputTexture.reset(dynamic_cast<VulkanTexture*>(outputTexture.release()));
 }
 
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::DestroyOutputImage()

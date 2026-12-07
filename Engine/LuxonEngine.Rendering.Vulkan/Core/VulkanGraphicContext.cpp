@@ -30,10 +30,6 @@ LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::~VulkanGraphicContext()
 {
 	vkQueueWaitIdle(m_graphicsQueue);
 	vkQueueWaitIdle(m_presentQueue);
-	vkDestroyBuffer(m_logicDevice, m_lightBuffer, nullptr);
-	vkFreeMemory(m_logicDevice, m_lightBufferMemory, nullptr);
-	vkDestroyBuffer(m_logicDevice, m_cameraBuffer, nullptr);
-	vkFreeMemory(m_logicDevice, m_cameraBufferMemory, nullptr);
 	
 	vkDestroySemaphore(m_logicDevice, m_imageAvailableSemaphore, nullptr);
 	vkDestroySemaphore(m_logicDevice, m_renderFinishedSemaphore, nullptr);
@@ -59,41 +55,35 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::RegisterShaderRegiste
 	m_shaderRegistery = std::dynamic_pointer_cast<VulkanShaderCompiler>(shaderRegistery);
 }
 
-bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::CreateEntityTransformBuffers(UInt32 count, std::vector<EntityTransformBuffer>& transformBuffers)
+bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::CreateEntityTransformBuffers(UInt32 count, std::vector<Ptr<GPUBuffer>>& transformBuffers)
 {
-	DestroyEntityTransformBuffers(transformBuffers);
-	transformBuffers.resize(count);
+	transformBuffers.clear();
+	transformBuffers.reserve(count);
 
-	for (auto& transformBuffer : transformBuffers) {
-		if (m_bufferFactory->CreateBuffer(sizeof(TransformGPU), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &transformBuffer.buffer, &transformBuffer.memory) == false)
+	GPUResourceFactory* resourceFactory = m_bufferFactory.get();
+
+	for (UInt32 i = 0; i < count; i++) {
+		Ptr<GPUBuffer> buffer = resourceFactory->CreateStructuredBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload }, 1);
+
+		if (buffer == nullptr)
 			return false;
 
-		if (vkMapMemory(m_logicDevice, transformBuffer.memory, 0, VK_WHOLE_SIZE, 0, &transformBuffer.mapped) != VK_SUCCESS)
-			return false;
+		transformBuffers.push_back(std::move(buffer));
 	}
 
 	return true;
 }
 
-void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::DestroyEntityTransformBuffers(std::vector<EntityTransformBuffer>& transformBuffers)
+VkBuffer LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::GetVkBuffer(const Ptr<GPUBuffer>& buffer)
 {
-	for (auto& transformBuffer : transformBuffers) {
-		if (transformBuffer.buffer != VK_NULL_HANDLE)
-			vkDestroyBuffer(m_logicDevice, transformBuffer.buffer, nullptr);
-
-		if (transformBuffer.memory != VK_NULL_HANDLE)
-			vkFreeMemory(m_logicDevice, transformBuffer.memory, nullptr);
-	}
-
-	transformBuffers.clear();
+	return static_cast<VulkanBuffer*>(buffer.get())->GetBuffer();
 }
 
 void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::BindRayTracingBuffers(RayTracing::VulkanRayTracingPipelineModule& rayTracingModule, const std::vector<ref<GameEntity>>& entities,
-	const std::vector<EntityTransformBuffer>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers)
+	const std::vector<Ptr<GPUBuffer>>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers)
 {
-	rayTracingModule.SetBuffer(INTERNAL_CAMERA_DATA_NAME, m_cameraBuffer);
-	rayTracingModule.SetBuffer(INTERNAL_LIGHT_DATA_NAME, m_lightBuffer);
+	rayTracingModule.SetBuffer(INTERNAL_CAMERA_DATA_NAME, GetVkBuffer(m_cameraBuffer));
+	rayTracingModule.SetBuffer(INTERNAL_LIGHT_DATA_NAME, GetVkBuffer(m_lightBuffer));
 
 	for (UInt32 i = 0; i < entities.size(); i++) {
 		auto rtComponent = entities[i]->GetRayTracingComponent();
@@ -113,7 +103,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::BindRayTracingBuffers
 		meshStorageBuffers.push_back(vertexStorageBuffer);
 		meshStorageBuffers.push_back(indexStorageBuffer);
 
-		rayTracingModule.SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, transformBuffers[i].buffer);
+		rayTracingModule.SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, GetVkBuffer(transformBuffers[i]));
 		rayTracingModule.SetEntityBuffer(entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);
 		rayTracingModule.SetEntityBuffer(entity, INTERNAL_INDEX_BUFFER_NAME, indexStorageBuffer);
 	}
@@ -121,26 +111,18 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::BindRayTracingBuffers
 
 bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeLightBuffer(const SceneLightData& lightData)
 {
-	UInt32 lightSize = 10 * (sizeof(DirectionalLight) + sizeof(PointLight)) + 2 * sizeof(UInt32);
-	bool result =  m_bufferFactory->CreateBuffer(lightSize, 1, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-		&m_lightBuffer, &m_lightBufferMemory, &m_lightStride);
+	GPUResourceFactory* resourceFactory = m_bufferFactory.get();
+	m_lightBuffer = resourceFactory->CreateConstantBuffer<LightGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload });
 
-	if(result == false)
+	if (m_lightBuffer == nullptr)
 		return false;
 
-	void* data;
-	vkMapMemory(m_logicDevice, m_lightBufferMemory, 0, VK_WHOLE_SIZE, 0, &data);
-	Byte* pData = (Byte*)data;
-	std::memcpy(pData, (void*)lightData.directionalLights.data(), lightData.directionalLights.size() * sizeof(DirectionalLight));
-	pData += 10 * (sizeof(DirectionalLight));
-	std::memcpy(pData, (void*)lightData.pointLights.data(), lightData.pointLights.size() * sizeof(PointLight));
-	pData += 10 * (sizeof(PointLight));
-	UInt32* sizeData = (UInt32*)(pData);
-	*sizeData = lightData.directionalLights.size();
-	sizeData++;
-	*sizeData = lightData.pointLights.size();
-	vkUnmapMemory(m_logicDevice, m_lightBufferMemory);
+	m_lightStride = static_cast<UInt32>(m_lightBuffer->GetSize());
+
+	const LightGPU lightGPU = MakeLightGPU(lightData);
+	void* data = m_lightBuffer->Map();
+	std::memcpy(data, &lightGPU, sizeof(LightGPU));
+	m_lightBuffer->Unmap();
 	return true;
 }
 
@@ -154,9 +136,9 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::UpdateCameraBuffer()
 	m_cameraGPU.projectionMatrix.SetValue(1, 1, -m_cameraGPU.projectionMatrix(1, 1));
 
 
-	vkMapMemory(m_logicDevice, m_cameraBufferMemory, 0, VK_WHOLE_SIZE, 0, &data);
+	data = m_cameraBuffer->Map();
 	std::memcpy(data, &m_cameraGPU, sizeof(CameraGPU));
-	vkUnmapMemory(m_logicDevice, m_cameraBufferMemory);
+	m_cameraBuffer->Unmap();
 }
 
 bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeSurface()
@@ -354,10 +336,13 @@ bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeFencesAndSe
 
 bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeCameraBuffer(const ref<Camera>& camera)
 {
-	// Create Uniform Buffer for Camera
-	m_bufferFactory->CreateBuffer(sizeof(CameraGPU), 1
-		, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &m_cameraBuffer, &m_cameraBufferMemory, &m_cameraStride);
+	GPUResourceFactory* resourceFactory = m_bufferFactory.get();
+	m_cameraBuffer = resourceFactory->CreateConstantBuffer<CameraGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload });
+
+	if (m_cameraBuffer == nullptr)
+		return false;
+
+	m_cameraStride = static_cast<UInt32>(m_cameraBuffer->GetSize());
 
 	m_camera = camera;
 	m_cameraGPU.viewMatrix = m_camera->ViewMatrix();

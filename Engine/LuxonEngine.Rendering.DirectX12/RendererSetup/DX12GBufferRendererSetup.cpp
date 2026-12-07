@@ -64,27 +64,25 @@ namespace LuxonEngine::Rendering::DX12 {
 			return false;
 
 		for (UInt32 i = 0; i < TargetCount; i++) {
-			m_renderTextures[i] = context.resourceManager->CreateRenderTexture(DX12TextureDesc{
+			Ptr<GPURenderTexture> renderTexture = context.resourceManager->CreateRenderTexture(GPUTextureDesc{
 				.width = context.renderWidth,
 				.height = context.renderHeight,
-				.format = m_formats[i],
-				.clearValue = D3D12_CLEAR_VALUE{
-					.Format = m_formats[i],
-					.Color = { m_clearColors[i][0], m_clearColors[i][1], m_clearColors[i][2], m_clearColors[i][3] } },
+				.format = ToGPUFormat(m_formats[i]),
+				.clearColor = std::array<float, 4>{ m_clearColors[i][0], m_clearColors[i][1], m_clearColors[i][2], m_clearColors[i][3] },
 				});
 
-			if (m_renderTextures[i] == nullptr)
+			if (renderTexture == nullptr)
 				return false;
+
+			m_renderTextures[i].reset(static_cast<DX12RenderTexture*>(renderTexture.release()));
 		}
 
-		m_depthTexture = context.resourceManager->CreateDepthTexture(DX12TextureDesc{
+		Ptr<GPUDepthTexture> depthTexture = context.resourceManager->CreateDepthTexture(GPUTextureDesc{
 			.width = context.renderWidth,
 			.height = context.renderHeight,
-			.format = context.depthFormat,
-			.clearValue = D3D12_CLEAR_VALUE{
-				.Format = context.depthFormat,
-				.DepthStencil = D3D12_DEPTH_STENCIL_VALUE{ .Depth = 1.0f, .Stencil = 0 } },
+			.format = ToGPUFormat(context.depthFormat),
 			});
+		m_depthTexture.reset(static_cast<DX12DepthTexture*>(depthTexture.release()));
 
 		if (m_depthTexture == nullptr)
 			return false;
@@ -135,7 +133,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU, the entity is not drawn
 				continue;
 
-			m_gBufferRasterization->SetEntityDescriptor(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.gpuData->transformHeap->GetCPUDescriptorHandleForHeapStart());
+			m_gBufferRasterization->SetEntityDescriptor(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.gpuData->transformBuffer->GetReadHandle());
 			m_gBufferRasterization->SetEntityGeometry(rendererEntity.entity, *meshController->GetVertexView(), *meshController->GetIndexView(), meshController->GetMesh()->GetIndexCount());
 		}
 
@@ -149,13 +147,14 @@ namespace LuxonEngine::Rendering::DX12 {
 	void DX12GBufferRendererSetup::SetupRayTracing(DX12PassSetupContext& context)
 	{
 		// the output of the ray tracing phase. it is written as an unordered access view and sampled by the third phase
-		m_rayTracingOutput = context.resourceManager->CreateTexture(DX12TextureDesc{
+		Ptr<GPUTexture> outputTexture = context.resourceManager->CreateTexture(GPUTextureDesc{
 			.width = context.renderWidth,
 			.height = context.renderHeight,
-			.format = DXGI_FORMAT_R8G8B8A8_UNORM,
-			.flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+			.format = GPUFormat::R8G8B8A8_UNORM,
+			.usage = GPUTextureUsage::UnorderedAccess,
 			.name = L"Ray Tracing Output Texture",
 			});
+		m_rayTracingOutput.reset(dynamic_cast<DX12Texture*>(outputTexture.release()));
 
 		m_rayTracingMaterial = DX12MaterialFactory::BuildMaterial(context.getInternalProgram ? context.getInternalProgram("G_Buffer_RT_Global_Program") : nullptr);
 
@@ -209,7 +208,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 
 			GameEntity* gameEntity = entity.gameEntity.get();
-			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformHeap->GetCPUDescriptorHandleForHeapStart());
+			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer->GetReadHandle());
 			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 		}
@@ -258,7 +257,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			materialMap[material].push_back(ShadingEntityData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformHeap->GetCPUDescriptorHandleForHeapStart(),
+				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
 				.meshController = meshController,
 				});
 		}

@@ -7,6 +7,7 @@ namespace LuxonEngine::Rendering {
 
 	class GraphicContext;
 	class GPUAssetManager;
+	class GPUResourceFactory;
 	class ShaderCompiler;
 	class ShaderRegistery;
 	class MaterialFactory;
@@ -55,6 +56,12 @@ namespace LuxonEngine::Rendering {
 		/// </summary>
 		/// <returns></returns>
 		virtual ref<MaterialFactory> CreateMaterialFactory() = 0;
+
+		/// <summary>
+		/// Returns the factory for creating GPU buffers and textures. the device manager owns it
+		/// </summary>
+		/// <returns></returns>
+		virtual GPUResourceFactory* GetResourceFactory() = 0;
 
 		/// <summary>
 		/// Sets the shader registery used by the graphic contexts to retrieve internal shader programs.

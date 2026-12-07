@@ -38,15 +38,17 @@ namespace LuxonEngine::Rendering::Vulkan {
 			spline.transformBuffer = rendererEntity.transformBuffer;
 			spline.vertexCount = (UInt32)splineRenderer->GetSegments() + 1;
 
-			spline.vertexBuffer = context.bufferFactory->CreateStructuredBuffer<SplineVertex>(VulkanBufferDesc{
-				.memoryType = VulkanMemoryType::GPUOnly,
-				.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-			}, (int)spline.vertexCount);
+			GPUResourceFactory* resourceFactory = context.bufferFactory;
+			Ptr<GPUBuffer> vertexBuffer = resourceFactory->CreateStructuredBuffer<SplineVertex>(GPUBufferDesc{
+				.usage = GPUBufferUsage::UnorderedAccess | GPUBufferUsage::VertexBuffer,
+			}, spline.vertexCount);
 
-			if (spline.vertexBuffer == nullptr) {
+			if (vertexBuffer == nullptr) {
 				Logger::LogError("Failed to create the vertex buffer of " + rendererEntity.entity->GetName());
 				continue;
 			}
+
+			spline.vertexBuffer.reset(static_cast<VulkanBuffer*>(vertexBuffer.release()));
 
 			m_splines.push_back(std::move(spline));
 		}

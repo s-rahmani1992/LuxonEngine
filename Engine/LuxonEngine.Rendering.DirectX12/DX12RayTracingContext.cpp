@@ -32,14 +32,14 @@ bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::Initialize(const ComPt
 
 bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareScene(const ref<Scene>& scene)
 {
-	if (InitializeCamera(scene->mainCamera) == false)
+	if (InitializeCamera(scene->mainCamera, *m_resourceManager) == false)
 		return false;
 
-	if (InitializeLight(scene->lightData) == false)
+	if (InitializeLight(scene->lightData, *m_resourceManager) == false)
 		return false;
 
 	UploadTexturesAndMeshes(scene);
-	InitializeEntityGPUData(scene->entities);
+	InitializeEntityGPUData(scene->entities, *m_resourceManager);
 	PrepareRayTracingPipeline(scene->rtGlobalMaterial);
     return true;
 }
@@ -67,13 +67,14 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 	m_rtGlobalMaterial = rtGlobalMaterial;
 
 	// the output of the global program
-	m_rtOutputTexture = m_resourceManager->CreateTexture(DX12TextureDesc{
+	Ptr<GPUTexture> outputTexture = m_resourceManager->CreateTexture(GPUTextureDesc{
 		.width = m_window->GetWidth(),
 		.height = m_window->GetHeight(),
-		.format = DXGI_FORMAT_R8G8B8A8_UNORM,
-		.flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,
+		.format = GPUFormat::R8G8B8A8_UNORM,
+		.usage = GPUTextureUsage::UnorderedAccess,
 		.name = L"Ray Tracing Output Texture",
 		});
+	m_rtOutputTexture.reset(dynamic_cast<DX12Texture*>(outputTexture.release()));
 
 	if (m_rtOutputTexture == nullptr) {
 		Logger::LogError("Failed to create the output texture of the ray tracing pipeline");
@@ -101,8 +102,8 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 	m_rayTracingPipeline->SetDimensions(m_window->GetWidth(), m_window->GetHeight());
 
 	// the views of the base context are in non shader visible heaps, so they can be the source of the descriptor copies
-	m_rayTracingPipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, m_cameraHeap->GetCPUDescriptorHandleForHeapStart());
-	m_rayTracingPipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, m_lightManager.GetDescriptor()->GetCPUDescriptorHandleForHeapStart());
+	m_rayTracingPipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, m_cameraBuffer->GetReadHandle());
+	m_rayTracingPipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, m_lightManager.GetDescriptor());
 	m_rayTracingPipeline->SetDescriptor(INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rtOutputTexture->GetUavHandle());
 
 	for (auto& entity : m_entityGPUData) {
@@ -117,7 +118,7 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 			continue;
 
 		GameEntity* gameEntity = entity.gameEntity.get();
-		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformHeap->GetCPUDescriptorHandleForHeapStart());
+		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer->GetReadHandle());
 		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 	}

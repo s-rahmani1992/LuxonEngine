@@ -37,7 +37,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			spikeMap[spikeRenderer->GetMaterial()].push_back(SpikeData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformHeap->GetCPUDescriptorHandleForHeapStart(),
+				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
 				.meshController = meshController,
 				.spikeRenderer = spikeRenderer,
 				});

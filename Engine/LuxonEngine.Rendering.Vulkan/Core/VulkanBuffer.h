@@ -1,5 +1,6 @@
 #pragma once
 #include "vulkan-pch.h"
+#include "Rendering/GPUBuffer.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
 	enum class VulkanMemoryType
@@ -14,7 +15,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkBufferUsageFlags usage = 0;
 	};
 
-	class VulkanBuffer
+	class VulkanBuffer : public GPUBuffer
 	{
 	public:
 		VulkanBuffer(VkDevice device, VkBuffer buffer, VkDeviceMemory memory, VkDeviceSize size)
@@ -28,7 +29,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		inline VkBuffer GetBuffer() const { return m_buffer; }
 		inline VkDeviceMemory GetMemory() const { return m_memory; }
-		inline VkDeviceSize GetSize() const { return m_size; }
+		UInt64 GetSize() const override { return m_size; }
+		void* Map() override;
+		void Unmap() override;
 
 	private:
 		VkDevice m_device;

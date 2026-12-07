@@ -44,7 +44,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			materialMap[material].push_back(MeshEntityData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformHeap->GetCPUDescriptorHandleForHeapStart(),
+				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
 				.meshController = meshController,
 				});
 		}

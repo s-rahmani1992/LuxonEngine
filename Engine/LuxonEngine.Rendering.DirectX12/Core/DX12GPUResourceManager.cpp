@@ -4,6 +4,37 @@
 
 namespace LuxonEngine::Rendering::DX12 {
 	namespace {
+		DX12BufferDesc ToDX12BufferDesc(const GPUBufferDesc& desc)
+		{
+			DX12BufferDesc result;
+			result.memoryType = desc.memoryType == GPUMemoryType::Upload ? DX12MemoryType::Upload : DX12MemoryType::GPUOnly;
+			if (HasFlag(desc.usage, GPUBufferUsage::UnorderedAccess))
+				result.flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+			result.name = desc.name;
+			return result;
+		}
+
+		DX12TextureDesc ToDX12TextureDesc(const GPUTextureDesc& desc, bool isDepth)
+		{
+			DX12TextureDesc result;
+			result.width = desc.width;
+			result.height = desc.height;
+			result.mipLevels = static_cast<UInt16>(desc.mipLevels);
+			result.format = ToDXGIFormat(desc.format);
+			if (HasFlag(desc.usage, GPUTextureUsage::UnorderedAccess))
+				result.flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+			if (isDepth)
+				result.initialState = D3D12_RESOURCE_STATE_DEPTH_WRITE;
+			else if (desc.clearColor.has_value()) {
+				D3D12_CLEAR_VALUE clearValue{ .Format = result.format };
+				for (int i = 0; i < 4; i++)
+					clearValue.Color[i] = desc.clearColor.value()[i];
+				result.clearValue = clearValue;
+			}
+			result.name = desc.name;
+			return result;
+		}
+
 		// Typeless resource format and SRV format for a depth format. Returns false for unsupported formats.
 		bool GetDepthFormats(DXGI_FORMAT depthFormat, DXGI_FORMAT& resourceFormat, DXGI_FORMAT& srvFormat)
 		{
@@ -185,6 +216,32 @@ namespace LuxonEngine::Rendering::DX12 {
 			m_device->CreateUnorderedAccessView(resource.Get(), nullptr, &uavDesc, uavHandle);
 		}
 		return true;
+	}
+
+	Ptr<GPUBuffer> DX12GPUResourceManager::CreateStructuredBuffer(const GPUBufferDesc& desc, UInt32 stride, UInt32 count)
+	{
+		return CreateBuffer(ToDX12BufferDesc(desc), count, stride, false);
+	}
+
+	Ptr<GPUBuffer> DX12GPUResourceManager::CreateConstantBuffer(const GPUBufferDesc& desc, UInt32 size)
+	{
+		const UInt32 alignedSize = (size + D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT - 1) / D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT * D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
+		return CreateBuffer(ToDX12BufferDesc(desc), 1, alignedSize, true);
+	}
+
+	Ptr<GPUTexture> DX12GPUResourceManager::CreateTexture(const GPUTextureDesc& desc)
+	{
+		return CreateTexture(ToDX12TextureDesc(desc, false));
+	}
+
+	Ptr<GPURenderTexture> DX12GPUResourceManager::CreateRenderTexture(const GPUTextureDesc& desc)
+	{
+		return CreateRenderTexture(ToDX12TextureDesc(desc, false));
+	}
+
+	Ptr<GPUDepthTexture> DX12GPUResourceManager::CreateDepthTexture(const GPUTextureDesc& desc)
+	{
+		return CreateDepthTexture(ToDX12TextureDesc(desc, true));
 	}
 
 	Ptr<DX12Texture> DX12GPUResourceManager::CreateTexture(const DX12TextureDesc& desc)

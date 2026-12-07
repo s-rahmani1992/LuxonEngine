@@ -165,6 +165,9 @@
     <ClInclude Include="Core\DX12GPUResourceManager.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\DX12ResourceTypes.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\DX12MaterialResourceManager.h">
       <Filter>Core</Filter>
     </ClInclude>

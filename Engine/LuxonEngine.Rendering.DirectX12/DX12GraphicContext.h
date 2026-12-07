@@ -5,6 +5,8 @@
 #include <vector>
 #include <map>
 #include "DX12LightManager.h"
+#include "Core/DX12Buffer.h"
+#include "Rendering/GPUResourceFactory.h"
 
 #define GLOBAL_HIT_GROUP_NAME L"GlobalHit"
 
@@ -41,8 +43,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	struct DX12EntityGPUData {
 	public:
 		ref<GameEntity> gameEntity;
-		ComPtr<ID3D12Resource2> transformResource;
-		ComPtr<ID3D12DescriptorHeap> transformHeap;
+		Ptr<DX12Buffer> transformBuffer;
 	};
 
 	struct TransformGPU {
@@ -64,9 +65,9 @@ namespace LuxonEngine::Rendering::DX12 {
 	protected:
 		bool InitializeCommandObjects(const ComPtr<ID3D12Device10>& device);
 		bool InitializeSwapChain(const ComPtr<IDXGIFactory7>& factory);
-		bool InitializeCamera(const ref<Camera>& camera);
-		bool InitializeLight(const SceneLightData& lights);
-		void InitializeEntityGPUData(const std::vector<ref<GameEntity>>& gameEntities);
+		bool InitializeCamera(const ref<Camera>& camera, GPUResourceFactory& resourceFactory);
+		bool InitializeLight(const SceneLightData& lights, GPUResourceFactory& resourceFactory);
+		void InitializeEntityGPUData(const std::vector<ref<GameEntity>>& gameEntities, GPUResourceFactory& resourceFactory);
 		void UploadTexturesAndMeshes(const ref<Scene>& scene);
 		void UpdateDataHeaps();
 
@@ -91,8 +92,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		// Camera
 		ref<Camera> m_camera;
 		CameraGPU m_camData;
-		ComPtr<ID3D12Resource2> m_cameraBuffer;
-		ComPtr<ID3D12DescriptorHeap> m_cameraHeap;
+		Ptr<DX12Buffer> m_cameraBuffer;
 		D3D12_GPU_DESCRIPTOR_HANDLE m_cameraHandle;
 
 		// Light

@@ -35,7 +35,7 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 		void DestroyOutputImage();
 		bool BuildPassSequence();
 
-		std::vector<EntityTransformBuffer> m_transformBuffers;
+		std::vector<Ptr<GPUBuffer>> m_transformBuffers;
 		std::vector<VkBuffer> m_meshStorageBuffers;
 		TransformGPU m_transformData;
 

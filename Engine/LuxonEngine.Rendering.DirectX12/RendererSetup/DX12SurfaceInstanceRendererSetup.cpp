@@ -53,7 +53,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			surfaceInstanceMap[surfaceInstanceRenderer->GetMaterial()].push_back(SurfaceInstanceData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformHeap->GetCPUDescriptorHandleForHeapStart(),
+				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
 				.maskTexture = maskTexture,
 				.surfaceInstanceRenderer = surfaceInstanceRenderer,
 				});

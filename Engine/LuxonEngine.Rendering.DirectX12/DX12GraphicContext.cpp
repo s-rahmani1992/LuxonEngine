@@ -142,77 +142,39 @@ bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeSwapChain(const
 	return true;
 }
 
-bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeCamera(const ref<Camera>& camera)
+bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeCamera(const ref<Camera>& camera, GPUResourceFactory& resourceFactory)
 {
 	m_camera = camera;
 	m_camData.projectionMatrix = camera->ProjectionMatrix();
 	m_camData.inverseProjectionMatrix = camera->InverseProjectionMatrix();
 
-	auto cameraResourceDesc = ResourceUtilities::GetCommonBufferResourceDesc(CONSTANT_BUFFER_ALIGHT(sizeof(CameraGPU)), D3D12_RESOURCE_FLAG_NONE);
+	Ptr<GPUBuffer> buffer = resourceFactory.CreateConstantBuffer<CameraGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload });
 
-	if (FAILED(m_device->CreateCommittedResource(&DescriptorUtilities::CommonUploadHeapProps, D3D12_HEAP_FLAG_NONE,
-		&cameraResourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&m_cameraBuffer))))
-	{
+	if (buffer == nullptr)
 		return false;
-	}
 
-	D3D12_DESCRIPTOR_HEAP_DESC heapDesc{
-		.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
-		.NumDescriptors = 1,
-		.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-	};
-
-	if (FAILED(m_device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_cameraHeap)))) {
-		return false;
-	}
-
-	D3D12_CONSTANT_BUFFER_VIEW_DESC transformViewDesc;
-	transformViewDesc.BufferLocation = m_cameraBuffer->GetGPUVirtualAddress();
-	transformViewDesc.SizeInBytes = cameraResourceDesc.Width;
-
-	m_device->CreateConstantBufferView(&transformViewDesc, m_cameraHeap->GetCPUDescriptorHandleForHeapStart());
-
+	m_cameraBuffer.reset(static_cast<DX12Buffer*>(buffer.release()));
 	return true;
 }
 
-bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeLight(const SceneLightData& lights)
+bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeLight(const SceneLightData& lights, GPUResourceFactory& resourceFactory)
 {
-	return m_lightManager.Initialize(lights, m_device);
+	return m_lightManager.Initialize(lights, resourceFactory);
 }
 
-void LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeEntityGPUData(const std::vector<ref<GameEntity>>& gameEntities)
+void LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeEntityGPUData(const std::vector<ref<GameEntity>>& gameEntities, GPUResourceFactory& resourceFactory)
 {
-	auto transformResourceDesc = ResourceUtilities::GetCommonBufferResourceDesc(CONSTANT_BUFFER_ALIGHT(sizeof(TransformGPU)), D3D12_RESOURCE_FLAG_NONE);
-	// Create Transform Resources and Rasterization Heap 
 	for (auto& gameEntity : gameEntities) {
-		auto gpuData = DX12EntityGPUData{
+		Ptr<GPUBuffer> buffer = resourceFactory.CreateConstantBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload });
+		if (buffer == nullptr)
+			continue;
+
+		DX12EntityGPUData gpuData{
 			.gameEntity = gameEntity,
+			.transformBuffer = Ptr<DX12Buffer>(static_cast<DX12Buffer*>(buffer.release())),
 		};
 
-		if (FAILED(m_device->CreateCommittedResource(&DescriptorUtilities::CommonUploadHeapProps, D3D12_HEAP_FLAG_NONE,
-			&transformResourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&gpuData.transformResource))))
-		{
-			continue;
-		}
-
-		D3D12_DESCRIPTOR_HEAP_DESC heapDesc{
-			.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
-			.NumDescriptors = 1,
-			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-			.NodeMask = 0,
-		};
-
-		if (FAILED(m_device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&gpuData.transformHeap))))
-			continue;
-
-		D3D12_CONSTANT_BUFFER_VIEW_DESC transformViewDesc{
-			.BufferLocation = gpuData.transformResource->GetGPUVirtualAddress(),
-			.SizeInBytes = (UINT)transformResourceDesc.Width,
-		};
-
-		m_device->CreateConstantBufferView(&transformViewDesc, gpuData.transformHeap->GetCPUDescriptorHandleForHeapStart());
-
-		m_entityGPUData.push_back(gpuData);
+		m_entityGPUData.push_back(std::move(gpuData));
 	}
 }
 
@@ -245,18 +207,16 @@ void LuxonEngine::Rendering::DX12::DX12GraphicContext::UpdateDataHeaps()
 	m_camData.viewMatrix = m_camera->ViewMatrix();
 	m_camData.position = m_camera->GetTransform()->Position();
 
-	void* camData;
-	m_cameraBuffer->Map(0, nullptr, &camData);
+	void* camData = m_cameraBuffer->Map();
 	std::memcpy(camData, &m_camData, sizeof(CameraGPU));
-	m_cameraBuffer->Unmap(0, nullptr);
+	m_cameraBuffer->Unmap();
 
 	for (auto& entity : m_entityGPUData) {
 		m_transformData.modelMatrix = entity.gameEntity->GetTransform()->Matrix();
 		m_transformData.modelViewMatrix = m_camData.viewMatrix * m_transformData.modelMatrix;
 		m_transformData.rotationMatrix = entity.gameEntity->GetTransform()->RotateMatrix();
-		void* data;
-		entity.transformResource->Map(0, nullptr, &data);
+		void* data = entity.transformBuffer->Map();
 		std::memcpy(data, &m_transformData, sizeof(TransformGPU));
-		entity.transformResource->Unmap(0, nullptr);
+		entity.transformBuffer->Unmap();
 	}
 }

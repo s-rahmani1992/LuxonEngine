@@ -1,5 +1,7 @@
 #pragma once
 #include "vulkan-pch.h"
+#include "VulkanResourceTypes.h"
+#include "Rendering/GPUTexture.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
 	struct VulkanTextureDesc
@@ -11,7 +13,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkImageUsageFlags usage = 0;
 	};
 
-	class VulkanTexture
+	class VulkanTexture : public virtual GPUTexture
 	{
 	public:
 		VulkanTexture(VkDevice device, VkImage image, VkDeviceMemory memory, VkImageView view, UInt32 width, UInt32 height, VkFormat format)
@@ -26,9 +28,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		inline VkImage GetImage() const { return m_image; }
 		inline VkDeviceMemory GetMemory() const { return m_memory; }
 		inline VkImageView GetView() const { return m_view; }
-		inline UInt32 GetWidth() const { return m_width; }
-		inline UInt32 GetHeight() const { return m_height; }
+		UInt32 GetWidth() const override { return m_width; }
+		UInt32 GetHeight() const override { return m_height; }
 		inline VkFormat GetFormat() const { return m_format; }
+		GPUFormat GetGPUFormat() const override { return ToGPUFormat(m_format); }
 
 		// Layout as last recorded by the user of this texture. The texture never issues barriers itself.
 		inline VkImageLayout GetLayout() const { return m_layout; }

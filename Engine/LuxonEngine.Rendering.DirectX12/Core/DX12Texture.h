@@ -1,6 +1,8 @@
 #pragma once
 #include "pch.h"
 #include "BasicTypes.h"
+#include "DX12ResourceTypes.h"
+#include "Rendering/GPUTexture.h"
 #include <optional>
 #include <string>
 
@@ -19,7 +21,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		std::wstring name;
 	};
 
-	class DX12Texture
+	class DX12Texture : public virtual GPUTexture
 	{
 	public:
 		DX12Texture(ComPtr<ID3D12Resource2> resource, UInt32 width, UInt32 height, DXGI_FORMAT format,
@@ -34,9 +36,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		virtual void Release();
 
 		inline ID3D12Resource2* GetResource() const { return m_resource.Get(); }
-		inline UInt32 GetWidth() const { return m_width; }
-		inline UInt32 GetHeight() const { return m_height; }
+		UInt32 GetWidth() const override { return m_width; }
+		UInt32 GetHeight() const override { return m_height; }
 		inline DXGI_FORMAT GetFormat() const { return m_format; }
+		GPUFormat GetGPUFormat() const override { return ToGPUFormat(m_format); }
 		inline D3D12_CPU_DESCRIPTOR_HANDLE GetSrvHandle() const { return m_cpuSrvHandle; }
 		inline D3D12_CPU_DESCRIPTOR_HANDLE GetUavHandle() const { return m_cpuUavHandle; }
 

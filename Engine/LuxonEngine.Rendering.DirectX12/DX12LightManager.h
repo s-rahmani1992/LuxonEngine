@@ -1,18 +1,15 @@
 #pragma once
-#include <vector>
 #include <Core/Light/Lights.h>
+#include "Core/DX12Buffer.h"
+#include "Rendering/GPUResourceFactory.h"
 
 namespace LuxonEngine::Rendering::DX12 {
-	using namespace Microsoft::WRL;
-
 	class DX12LightManager
 	{
 	public:
-		bool Initialize(const SceneLightData& lights, const ComPtr<ID3D12Device10>& device);
-		inline ComPtr<ID3D12DescriptorHeap> GetDescriptor() { return m_lightHeap; }
-		inline ComPtr<ID3D12Resource2> GetResource() { return m_lightBuffer; }
+		bool Initialize(const SceneLightData& lights, GPUResourceFactory& resourceFactory);
+		inline D3D12_CPU_DESCRIPTOR_HANDLE GetDescriptor() const { return m_lightBuffer->GetReadHandle(); }
 	private:
-		ComPtr<ID3D12Resource2> m_lightBuffer;
-		ComPtr<ID3D12DescriptorHeap> m_lightHeap;
+		Ptr<DX12Buffer> m_lightBuffer;
 	};
 }

@@ -44,10 +44,10 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::Initialize(const ComPtr<ID
 
 bool LuxonEngine::Rendering::DX12::DX12HybridContext::PrepareScene(const ref<Scene>& scene)
 {
-	if (InitializeCamera(scene->mainCamera) == false)
+	if (InitializeCamera(scene->mainCamera, *m_resourceManager) == false)
 		return false;
 
-	if (InitializeLight(scene->lightData) == false)
+	if (InitializeLight(scene->lightData, *m_resourceManager) == false)
 		return false;
 
 	auto colorArray = scene->hybridBackgroundColor.GetColorArray();
@@ -60,7 +60,7 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::PrepareScene(const ref<Sce
 		return false;
 
 	UploadTexturesAndMeshes(scene);
-	InitializeEntityGPUData(scene->entities);
+	InitializeEntityGPUData(scene->entities, *m_resourceManager);
 	InitializePipelines();
 
 	return CompilePassSequence();
@@ -85,16 +85,13 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::Render()
 
 bool LuxonEngine::Rendering::DX12::DX12HybridContext::InitializeDepthBuffer()
 {
-	m_depthTexture = m_resourceManager->CreateDepthTexture(DX12TextureDesc{
+	Ptr<GPUDepthTexture> depthTexture = m_resourceManager->CreateDepthTexture(GPUTextureDesc{
 		.width = m_window->GetWidth(),
 		.height = m_window->GetHeight(),
-		.format = m_depthFormat,
-		.initialState = D3D12_RESOURCE_STATE_DEPTH_WRITE,
-		.clearValue = D3D12_CLEAR_VALUE{
-			.Format = m_depthFormat,
-			.DepthStencil = D3D12_DEPTH_STENCIL_VALUE{ .Depth = 1.0f, .Stencil = 0 } },
+		.format = ToGPUFormat(m_depthFormat),
 		.name = L"Main Depth Texture",
 		});
+	m_depthTexture.reset(static_cast<DX12DepthTexture*>(depthTexture.release()));
 
 	return m_depthTexture != nullptr;
 }
@@ -148,8 +145,8 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::RunRendererSetups()
 	m_setupContext.depthFormat = m_depthFormat;
 	m_setupContext.backgroundColor = { m_hybridBackgroundColor[0], m_hybridBackgroundColor[1], m_hybridBackgroundColor[2], m_hybridBackgroundColor[3] };
 	m_setupContext.allEntities = std::span<DX12EntityGPUData>(m_entityGPUData);
-	m_setupContext.cameraDescriptor = m_cameraHeap->GetCPUDescriptorHandleForHeapStart();
-	m_setupContext.lightDescriptor = m_lightManager.GetDescriptor()->GetCPUDescriptorHandleForHeapStart();
+	m_setupContext.cameraDescriptor = m_cameraBuffer->GetReadHandle();
+	m_setupContext.lightDescriptor = m_lightManager.GetDescriptor();
 	m_setupContext.computePass = m_computePass.get();
 	m_setupContext.mainRenderPass = m_mainRenderPass.get();
 

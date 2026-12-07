@@ -448,3 +448,8 @@ bool LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CheckDeviceSwapChainSu
 	vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &presentModeCount, nullptr);
 	return formatCount > 0 && presentModeCount > 0;
 }
+
+LuxonEngine::Rendering::GPUResourceFactory* LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::GetResourceFactory()
+{
+	return m_bufferFactory.get();
+}

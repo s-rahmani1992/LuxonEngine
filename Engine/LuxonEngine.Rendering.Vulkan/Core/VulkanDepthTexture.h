@@ -2,7 +2,9 @@
 #include "VulkanTexture.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
-	class VulkanDepthTexture : public VulkanTexture
+#pragma warning(push)
+#pragma warning(disable: 4250)
+	class VulkanDepthTexture : public VulkanTexture, public GPUDepthTexture
 	{
 	public:
 		VulkanDepthTexture(VkDevice device, VkImage image, VkDeviceMemory memory, VkImageView view, UInt32 width, UInt32 height, VkFormat format, VkImageView attachmentView)
@@ -23,4 +25,5 @@ namespace LuxonEngine::Rendering::Vulkan {
 	private:
 		VkImageView m_attachmentView;
 	};
+#pragma warning(pop)
 }

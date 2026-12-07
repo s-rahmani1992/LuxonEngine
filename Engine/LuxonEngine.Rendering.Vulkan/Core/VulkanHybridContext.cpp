@@ -42,7 +42,7 @@ LuxonEngine::Rendering::Vulkan::VulkanHybridContext::~VulkanHybridContext()
 	m_setupRegistry.Teardown();
 	DestroyMeshStorageBuffers();
 
-	DestroyEntityTransformBuffers(m_transformBuffers);
+	m_transformBuffers.clear();
 }
 
 bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Initialize()
@@ -213,7 +213,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::RunRendererSetups()
 		m_rendererEntities.push_back(VulkanRendererEntity{
 			.entity = entityGPU.gameEntity.get(),
 			.renderer = entityGPU.gameEntity->GetRenderer().get(),
-			.transformBuffer = m_transformBuffers[entityGPU.index].buffer,
+			.transformBuffer = GetVkBuffer(m_transformBuffers[entityGPU.index]),
 		});
 	}
 
@@ -228,9 +228,9 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::RunRendererSetups()
 	m_setupContext.backgroundColor = { m_clearColor.color.float32[0], m_clearColor.color.float32[1], m_clearColor.color.float32[2], m_clearColor.color.float32[3] };
 	m_setupContext.sceneEntities = &m_sceneEntities;
 	m_setupContext.allEntities = std::span<const VulkanRendererEntity>(m_rendererEntities);
-	m_setupContext.cameraBuffer = m_cameraBuffer;
+	m_setupContext.cameraBuffer = GetVkBuffer(m_cameraBuffer);
 	m_setupContext.cameraStride = m_cameraStride;
-	m_setupContext.lightBuffer = m_lightBuffer;
+	m_setupContext.lightBuffer = GetVkBuffer(m_lightBuffer);
 	m_setupContext.lightStride = m_lightStride;
 	m_setupContext.meshStorageBuffers = &m_meshStorageBuffers;
 	m_setupContext.computePass = m_computePass.get();
@@ -280,11 +280,12 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::UploadMeshesToGPU(cons
 
 bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializeDepthBuffer()
 {
-	m_depthTexture = m_bufferFactory->CreateDepthTexture(VulkanTextureDesc{
+	Ptr<GPUDepthTexture> depthTexture = m_bufferFactory->CreateDepthTexture(GPUTextureDesc{
 		.width = m_swapChainCapability.currentExtent.width,
 		.height = m_swapChainCapability.currentExtent.height,
-		.format = m_depthFormat,
+		.format = ToGPUFormat(m_depthFormat),
 	});
+	m_depthTexture.reset(static_cast<VulkanDepthTexture*>(depthTexture.release()));
 
 	return m_depthTexture != nullptr;
 }
@@ -314,7 +315,11 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::UpdateEntityTransforms
 		m_transformData.modelViewMatrix = m_cameraGPU.viewMatrix * m_transformData.modelMatrix;
 		m_transformData.rotationMatrix = entityGPU.gameEntity->GetTransform()->RotateMatrix();
 
-		std::memcpy(m_transformBuffers[entityGPU.index].mapped, &m_transformData, sizeof(TransformGPU));
+		void* transformData = m_transformBuffers[entityGPU.index]->Map();
+
+		std::memcpy(transformData, &m_transformData, sizeof(TransformGPU));
+
+		m_transformBuffers[entityGPU.index]->Unmap();
 	}
 }
 

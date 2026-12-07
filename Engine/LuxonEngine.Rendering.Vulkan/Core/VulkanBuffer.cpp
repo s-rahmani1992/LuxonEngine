@@ -18,3 +18,16 @@ void LuxonEngine::Rendering::Vulkan::VulkanBuffer::Release()
 		m_memory = VK_NULL_HANDLE;
 	}
 }
+
+void* LuxonEngine::Rendering::Vulkan::VulkanBuffer::Map()
+{
+	void* data = nullptr;
+	if (vkMapMemory(m_device, m_memory, 0, VK_WHOLE_SIZE, 0, &data) != VK_SUCCESS)
+		return nullptr;
+	return data;
+}
+
+void LuxonEngine::Rendering::Vulkan::VulkanBuffer::Unmap()
+{
+	vkUnmapMemory(m_device, m_memory);
+}

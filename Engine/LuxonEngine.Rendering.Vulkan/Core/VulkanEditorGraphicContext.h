@@ -43,7 +43,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void DestroyMeshStorageBuffers();
 
 	private:
-		std::vector<EntityTransformBuffer> m_transformBuffers;
+		std::vector<Ptr<GPUBuffer>> m_transformBuffers;
 		TransformGPU m_transformData;
 
 		Ptr<VulkanRenderPass> m_mainPass;

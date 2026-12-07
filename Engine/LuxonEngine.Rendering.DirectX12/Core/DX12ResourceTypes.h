@@ -1,0 +1,41 @@
+#pragma once
+#include "pch.h"
+#include "Rendering/GPUTexture.h"
+
+namespace LuxonEngine::Rendering::DX12 {
+	inline DXGI_FORMAT ToDXGIFormat(GPUFormat format)
+	{
+		switch (format) {
+		case GPUFormat::R8_UINT: return DXGI_FORMAT_R8_UINT;
+		case GPUFormat::R32_UINT: return DXGI_FORMAT_R32_UINT;
+		case GPUFormat::R8G8B8A8_UNORM: return DXGI_FORMAT_R8G8B8A8_UNORM;
+		case GPUFormat::R10G10B10A2_UNORM: return DXGI_FORMAT_R10G10B10A2_UNORM;
+		case GPUFormat::R16G16B16A16_FLOAT: return DXGI_FORMAT_R16G16B16A16_FLOAT;
+		case GPUFormat::R16G16B16A16_UNORM: return DXGI_FORMAT_R16G16B16A16_UNORM;
+		case GPUFormat::R32G32B32A32_FLOAT: return DXGI_FORMAT_R32G32B32A32_FLOAT;
+		case GPUFormat::D16_UNORM: return DXGI_FORMAT_D16_UNORM;
+		case GPUFormat::D24_UNORM_S8_UINT: return DXGI_FORMAT_D24_UNORM_S8_UINT;
+		case GPUFormat::D32_FLOAT: return DXGI_FORMAT_D32_FLOAT;
+		case GPUFormat::D32_FLOAT_S8X24_UINT: return DXGI_FORMAT_D32_FLOAT_S8X24_UINT;
+		default: return DXGI_FORMAT_UNKNOWN;
+		}
+	}
+
+	inline GPUFormat ToGPUFormat(DXGI_FORMAT format)
+	{
+		switch (format) {
+		case DXGI_FORMAT_R8_UINT: return GPUFormat::R8_UINT;
+		case DXGI_FORMAT_R32_UINT: return GPUFormat::R32_UINT;
+		case DXGI_FORMAT_R8G8B8A8_UNORM: return GPUFormat::R8G8B8A8_UNORM;
+		case DXGI_FORMAT_R10G10B10A2_UNORM: return GPUFormat::R10G10B10A2_UNORM;
+		case DXGI_FORMAT_R16G16B16A16_FLOAT: return GPUFormat::R16G16B16A16_FLOAT;
+		case DXGI_FORMAT_R16G16B16A16_UNORM: return GPUFormat::R16G16B16A16_UNORM;
+		case DXGI_FORMAT_R32G32B32A32_FLOAT: return GPUFormat::R32G32B32A32_FLOAT;
+		case DXGI_FORMAT_D16_UNORM: return GPUFormat::D16_UNORM;
+		case DXGI_FORMAT_D24_UNORM_S8_UINT: return GPUFormat::D24_UNORM_S8_UINT;
+		case DXGI_FORMAT_D32_FLOAT: return GPUFormat::D32_FLOAT;
+		case DXGI_FORMAT_D32_FLOAT_S8X24_UINT: return GPUFormat::D32_FLOAT_S8X24_UINT;
+		default: return GPUFormat::Unknown;
+		}
+	}
+}

@@ -9,6 +9,7 @@
 #include "DX12MaterialFactory.h"
 #include "DX12EditorGraphicContext.h"
 #include "DX12PipelineFactory.h"
+#include "Core/DX12GPUResourceManager.h"
 
 bool LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::Initialize()
 {
@@ -58,6 +59,7 @@ bool LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::Initialize()
 		return false;
 
 	m_pipelineFactory = std::make_shared<DX12PipelineFactory>(m_device.Get());
+	m_resourceManager = std::make_shared<DX12GPUResourceManager>(m_device.Get(), 2);
 
 	return true;
 }
@@ -141,4 +143,9 @@ ref<LuxonEngine::Rendering::DX12::DX12CommandExecuter> LuxonEngine::Rendering::D
 		return nullptr;
 
 	return std::make_shared<DX12CommandExecuter>(cmdqueue, fence);
+}
+
+LuxonEngine::Rendering::GPUResourceFactory* LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetResourceFactory()
+{
+	return m_resourceManager.get();
 }

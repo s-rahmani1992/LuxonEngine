@@ -28,7 +28,16 @@
     <ClInclude Include="Platform\CommonWin.h">
       <Filter>Platform</Filter>
     </ClInclude>
+    <ClInclude Include="Rendering\GPUBuffer.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
     <ClInclude Include="Rendering\GPUDeviceManager.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\GPUResourceFactory.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\GPUTexture.h">
       <Filter>Rendering</Filter>
     </ClInclude>
     <ClInclude Include="Rendering\GraphicContext.h">
