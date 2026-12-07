@@ -3,6 +3,8 @@
 #include "Core/DX12RenderPass.h"
 #include "Core/DX12RenderTexture.h"
 #include "Core/DX12DepthTexture.h"
+#include "Rendering/GPURasterizationPipeline.h"
+#include "Rendering/GPURenderPass.h"
 
 namespace LuxonEngine::Rendering {
 	class Material;
@@ -50,7 +52,8 @@ namespace LuxonEngine::Rendering::DX12 {
 		Ptr<DX12DepthTexture> m_depthTexture;
 		ref<Material> m_gBufferMaterial;
 		ref<Rasterization::DX12RasterizationPipelineModule> m_gBufferRasterization; // draws the renderers into the g buffer
-		Ptr<DX12RenderPass> m_gBufferRenderPass; // it points to the textures above
+		Ptr<GPURenderPass> m_gBufferRenderPass;
+		std::vector<Ptr<GPURasterizationPipeline>> m_shadingPipelines; // it points to the textures above
 
 		ref<Material> m_rayTracingMaterial; // the global material of the ray tracing pipeline, that points to it
 		Ptr<DX12Texture> m_rayTracingOutput; // written by the ray tracing phase, sampled by the third phase

@@ -2,6 +2,7 @@
 #include "pch.h"
 #include "BasicTypes.h"
 #include "DX12GraphicContext.h"
+#include "Rendering/GPUPassFactory.h"
 #include <array>
 #include <functional>
 #include <span>
@@ -21,8 +22,6 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12PipelineFactory;
 	class DX12GPUResourceManager;
 	class DX12AssetManager;
-	class DX12RenderPass;
-	class DX12ComputePass;
 
 	struct DX12RendererEntity {
 		GameEntity* entity = nullptr;
@@ -54,10 +53,12 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		std::vector<DX12NamedDescriptor> globalDescriptors;
 
-		DX12ComputePass* computePass = nullptr;
-		DX12RenderPass* mainRenderPass = nullptr;
+		GPUPassFactory* passFactory = nullptr;
 
-		DX12RenderPass* gBufferRenderPass = nullptr;
+		GPUComputePass* computePass = nullptr;
+		GPURenderPass* mainRenderPass = nullptr;
+
+		GPURenderPass* gBufferRenderPass = nullptr;
 	};
 
 	class IDX12RendererSetup {

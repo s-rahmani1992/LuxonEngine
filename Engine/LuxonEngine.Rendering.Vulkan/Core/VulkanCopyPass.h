@@ -1,12 +1,15 @@
 #pragma once
 #include "VulkanPass.h"
+#include "Rendering/GPUCopyPass.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanBuffer;
 	class VulkanTexture;
 
-	class VulkanCopyPass : public VulkanPass
+#pragma warning(push)
+#pragma warning(disable : 4250)
+	class VulkanCopyPass : public VulkanPass, public GPUCopyPass
 	{
 	public:
 		void Initialize(const std::vector<VkImage>& backBuffers, VkExtent2D extent);
@@ -14,6 +17,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void CopyTexture(VulkanTexture* source, VulkanTexture* destination);
 		void CopyBuffer(VulkanBuffer* source, VulkanBuffer* destination);
 		void CopyTextureToBackBuffer(VulkanTexture* source);
+
+		void CopyTexture(GPUTexture* source, GPUTexture* destination) override;
+		void CopyBuffer(GPUBuffer* source, GPUBuffer* destination) override;
+		void CopyTextureToBackBuffer(GPUTexture* source) override;
 
 		void SetImageIndex(UInt32 imageIndex);
 
@@ -42,4 +49,5 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkExtent2D m_backBufferExtent = {};
 		UInt32 m_imageIndex = 0;
 	};
+#pragma warning(pop)
 }

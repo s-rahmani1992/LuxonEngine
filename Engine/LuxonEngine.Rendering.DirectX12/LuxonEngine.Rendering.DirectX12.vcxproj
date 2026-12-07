@@ -213,6 +213,7 @@
     <ClInclude Include="Core\DX12GPUResourceManager.h" />
     <ClInclude Include="Core\DX12ResourceTypes.h" />
     <ClInclude Include="Core\DX12PipelineFactory.h" />
+    <ClInclude Include="Core\DX12PassFactory.h" />
     <ClInclude Include="Mesh\DX12MeshPipelineModule.h" />
     <ClInclude Include="Mesh\HLSLMeshProgram.h" />
     <ClInclude Include="Core\DX12MaterialResourceManager.h" />
@@ -265,6 +266,7 @@
     <ClCompile Include="Core\DX12RenderPass.cpp" />
     <ClCompile Include="Core\DX12GPUResourceManager.cpp" />
     <ClCompile Include="Core\DX12PipelineFactory.cpp" />
+    <ClCompile Include="Core\DX12PassFactory.cpp" />
     <ClCompile Include="Mesh\DX12MeshPipelineModule.cpp" />
     <ClCompile Include="Mesh\HLSLMeshProgram.cpp" />
     <ClCompile Include="Core\DX12MaterialResourceManager.cpp" />

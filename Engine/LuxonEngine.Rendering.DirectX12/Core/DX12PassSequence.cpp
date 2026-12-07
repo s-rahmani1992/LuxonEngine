@@ -2,6 +2,7 @@
 #include "DX12PassSequence.h"
 #include "DX12Buffer.h"
 #include "DX12Texture.h"
+#include "DX12SwapChain.h"
 #include "DX12ResourceState.h"
 #include <Core/Logger.h>
 #include <string>
@@ -118,6 +119,16 @@ namespace LuxonEngine::Rendering::DX12 {
 			m_passes.push_back(pass);
 
 		m_compiled = false;
+	}
+
+	void DX12PassSequence::AddPass(GPUPass* pass)
+	{
+		AddPass(dynamic_cast<DX12Pass*>(pass));
+	}
+
+	void DX12PassSequence::SetSwapChain(GPUSwapChain* swapChain)
+	{
+		SetSwapChain(swapChain != nullptr ? static_cast<DX12SwapChain*>(swapChain)->GetDXGISwapChain() : nullptr);
 	}
 
 	void DX12PassSequence::SetSwapChain(IDXGISwapChain3* swapChain)

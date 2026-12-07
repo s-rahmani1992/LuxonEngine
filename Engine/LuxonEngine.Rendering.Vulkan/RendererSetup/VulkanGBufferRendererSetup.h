@@ -43,7 +43,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		Ptr<VulkanRenderTexture> m_renderTextures[TargetCount];
 		Ptr<VulkanDepthTexture> m_depthTexture;
-		Ptr<VulkanRenderPass> m_gBufferPass;
+		Ptr<GPURenderPass> m_gBufferPass;
 		Ptr<GPURasterizationPipeline> m_gBufferRasterization;
 
 		ref<Material> m_rayTracingMaterial;

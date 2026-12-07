@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/DX12RendererSetup.h"
 #include "Core/DX12Buffer.h"
+#include "Rendering/GPURasterizationPipeline.h"
 
 namespace LuxonEngine::Rendering {
 	class SplineRenderer;
@@ -32,11 +33,12 @@ namespace LuxonEngine::Rendering::DX12 {
 			ref<SplineRenderer> renderer;
 			GameEntity* entity = nullptr;
 			Ptr<DX12Buffer> vertexBuffer;
-			ref<Rasterization::DX12RasterizationPipelineModule> rasterModule;
+			Rasterization::DX12RasterizationPipelineModule* rasterModule = nullptr;
 		};
 
 		DX12GPUResourceManager* m_resourceManager = nullptr;
 		std::vector<SplineGPUData> m_splines;
 		ref<Compute::DX12ComputePipelineModule> m_computeModule;
+		std::vector<Ptr<GPURasterizationPipeline>> m_pipelines;
 	};
 }

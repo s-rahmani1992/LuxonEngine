@@ -10,6 +10,7 @@ namespace LuxonEngine::Rendering {
 	class GPUAssetManager;
 	class GPUResourceFactory;
 	class GPUPipelineFactory;
+	class GPUPassFactory;
 	class ShaderCompiler;
 	class ShaderRegistery;
 	class MaterialFactory;
@@ -70,6 +71,12 @@ namespace LuxonEngine::Rendering {
 		/// </summary>
 		/// <returns></returns>
 		virtual GPUPipelineFactory* GetPipelineFactory() = 0;
+
+		/// <summary>
+		/// Returns the factory for creating passes and pass sequences. the device manager owns it
+		/// </summary>
+		/// <returns></returns>
+		virtual GPUPassFactory* GetPassFactory() = 0;
 
 		/// <summary>
 		/// Creates a swap chain presenting to the window of the description

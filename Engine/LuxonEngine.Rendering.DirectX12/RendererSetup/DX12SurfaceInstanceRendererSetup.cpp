@@ -77,7 +77,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			ref<MeshShading::DX12MeshPipelineModule> pipeline(static_cast<MeshShading::DX12MeshPipelineModule*>(abstractPipeline.release()));
+			auto* pipeline = static_cast<MeshShading::DX12MeshPipelineModule*>(abstractPipeline.get());
 
 			if (pipeline->Initialize((UInt32)surfaceInstanceList.size()) == false)
 				continue;
@@ -125,6 +125,12 @@ namespace LuxonEngine::Rendering::DX12 {
 			}
 
 			context.mainRenderPass->AddPipeline(pipeline);
+			m_pipelines.push_back(std::move(abstractPipeline));
 		}
+	}
+
+	void DX12SurfaceInstanceRendererSetup::Teardown()
+	{
+		m_pipelines.clear();
 	}
 }

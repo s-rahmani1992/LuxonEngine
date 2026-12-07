@@ -1,6 +1,7 @@
 #pragma once
 #include "VulkanGraphicContext.h"
 #include "VulkanHybridContext.h"
+#include "Rendering/GPUPassFactory.h"
 #include "Rendering/GPUSwapChain.h"
 
 namespace LuxonEngine {
@@ -22,7 +23,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	{
 	public:
 		VulkanEditorGraphicContext(UInt32 surfaceQueueFamilyIndex,
-			const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain);
+			const ref<VulkanPipelineFactory>& pipelineFactory, GPUPassFactory* passFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain);
 		~VulkanEditorGraphicContext();
 
 		bool Initialize();
@@ -48,9 +49,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		std::vector<Ptr<GPUBuffer>> m_transformBuffers;
 		TransformGPU m_transformData;
 
-		Ptr<VulkanRenderPass> m_mainPass;
-		Ptr<VulkanComputePass> m_computePass;
-		VulkanPassSequence m_passSequence;
+		Ptr<GPURenderPass> m_mainPass;
+		Ptr<GPUComputePass> m_computePass;
+		Ptr<GPUPassSequence> m_passSequence;
 
 		VkFormat m_depthFormat = VK_FORMAT_D32_SFLOAT;
 		Ptr<VulkanDepthTexture> m_depthTexture;
@@ -71,6 +72,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ShaderRegistery* m_shaderProgramRegistery;
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
+		GPUPassFactory* m_passFactory;
 		Ptr<GPUSwapChain> m_gpuSwapChain;
 		std::vector<VkBuffer> m_meshStorageBuffers;
 	};

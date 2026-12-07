@@ -14,6 +14,9 @@
     <ClInclude Include="Mesh\VulkanMeshPipelineModule.h">
       <Filter>Mesh</Filter>
     </ClInclude>
+    <ClInclude Include="Core\VulkanPassFactory.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\VulkanPipelineFactory.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -164,6 +167,9 @@
     </ClCompile>
     <ClCompile Include="Mesh\VulkanMeshPipelineModule.cpp">
       <Filter>Mesh</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\VulkanPassFactory.cpp">
+      <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\VulkanPipelineFactory.cpp">
       <Filter>Core</Filter>

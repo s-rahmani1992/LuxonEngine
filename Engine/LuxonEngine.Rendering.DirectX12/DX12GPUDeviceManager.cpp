@@ -9,6 +9,7 @@
 #include "DX12MaterialFactory.h"
 #include "DX12EditorGraphicContext.h"
 #include "DX12PipelineFactory.h"
+#include "DX12PassFactory.h"
 #include "Core/DX12SwapChain.h"
 #include "Core/DX12GPUResourceManager.h"
 
@@ -60,6 +61,7 @@ bool LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::Initialize()
 		return false;
 
 	m_pipelineFactory = std::make_shared<DX12PipelineFactory>(m_device.Get());
+	m_passFactory = std::make_unique<DX12PassFactory>();
 	m_resourceManager = std::make_shared<DX12GPUResourceManager>(m_device.Get(), 2);
 
 	return true;
@@ -69,7 +71,7 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GP
 {
 	ref<DX12CommandExecuter> cmdExecuter = CreateCommandExecuter();
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<DX12GraphicContext> context = std::make_shared< DX12HybridContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<DX12GraphicContext> context = std::make_shared< DX12HybridContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
 
 	if (context->Initialize(m_device.Get()))
 		return context;
@@ -81,7 +83,7 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GP
 {
 	ref<DX12CommandExecuter> cmdExecuter = CreateCommandExecuter();
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2, .usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferDestination };
-	ref<DX12GraphicContext> context = std::make_shared<DX12RayTracingContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, CreateSwapChain(swapChainDesc));
+	ref<DX12GraphicContext> context = std::make_shared<DX12RayTracingContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), CreateSwapChain(swapChainDesc));
 	context->RegisterShaderRegistery(m_shaderCompiler);
 
 	if (context->Initialize(m_device.Get()))
@@ -94,7 +96,7 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GP
 {
 	ref<DX12CommandExecuter> cmdExecuter = CreateCommandExecuter();
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<DX12GraphicContext> context = std::make_shared<DX12EditorGraphicContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<DX12GraphicContext> context = std::make_shared<DX12EditorGraphicContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
 
 	if(context->Initialize(m_device.Get()))
 		return context;
@@ -116,6 +118,8 @@ ref<LuxonEngine::Rendering::MaterialFactory> LuxonEngine::Rendering::DX12::DX12G
 {
 	return std::make_shared<DX12MaterialFactory>();
 }
+
+LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::DX12GPUDeviceManager() = default;
 
 LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::~DX12GPUDeviceManager()
 {
@@ -157,6 +161,11 @@ LuxonEngine::Rendering::GPUResourceFactory* LuxonEngine::Rendering::DX12::DX12GP
 LuxonEngine::Rendering::GPUPipelineFactory* LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetPipelineFactory()
 {
 	return m_pipelineFactory.get();
+}
+
+LuxonEngine::Rendering::GPUPassFactory* LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetPassFactory()
+{
+	return m_passFactory.get();
 }
 
 Ptr<LuxonEngine::Rendering::GPUSwapChain> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateSwapChain(const GPUSwapChainDesc& desc)

@@ -1,17 +1,21 @@
 #pragma once
 #include "VulkanPass.h"
+#include "Rendering/GPUPassSequence.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanTexture;
 
-	class VulkanPassSequence
+	class VulkanPassSequence : public GPUPassSequence
 	{
 	public:
 		void AddPass(VulkanPass* pass);
 		void SetBackBuffers(const std::vector<VkImage>& backBuffers);
-		void Clear();
-		bool Compile();
+
+		void AddPass(GPUPass* pass) override;
+		void SetSwapChain(GPUSwapChain* swapChain) override;
+		void Clear() override;
+		bool Compile() override;
 		void Execute(VkCommandBuffer commandBuffer, UInt32 backBufferIndex = 0);
 
 	private:

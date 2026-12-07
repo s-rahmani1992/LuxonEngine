@@ -12,12 +12,15 @@
 #include "Core/VulkanUtilities.h"
 #include "Core/VulkanPipelineFactory.h"
 #include "Core/VulkanSwapChain.h"
+#include "Core/VulkanPassSequence.h"
+#include "Core/VulkanCopyPass.h"
 #include "Core/Logger.h"
 
-LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::VulkanRayTracingContext(UInt32 surfaceQueueFamilyIndex, const ref<VulkanPipelineFactory>& pipelineFactory, Ptr<GPUSwapChain> swapChain)
+LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::VulkanRayTracingContext(UInt32 surfaceQueueFamilyIndex, const ref<VulkanPipelineFactory>& pipelineFactory, GPUPassFactory* passFactory, Ptr<GPUSwapChain> swapChain)
     : VulkanGraphicContext(surfaceQueueFamilyIndex),
     m_gpuSwapChain(std::move(swapChain)),
-    m_pipelineFactory(pipelineFactory)
+    m_pipelineFactory(pipelineFactory),
+    m_passFactory(passFactory)
 {
 }
 
@@ -32,8 +35,10 @@ LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::~VulkanRayT
 
 bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Initialize()
 {
-    if (m_gpuSwapChain == nullptr)
+    if (m_gpuSwapChain == nullptr || m_passFactory == nullptr)
         return false;
+
+    m_passSequence = m_passFactory->CreatePassSequence();
 
     if (InitializeCommandObjects() == false)
         return false;
@@ -113,8 +118,8 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Render
 
     vkBeginCommandBuffer(m_commandBuffer, &beginInfo);
 
-    m_copyPass->SetImageIndex(imageIndex);
-    m_passSequence.Execute(m_commandBuffer, imageIndex);
+    static_cast<VulkanCopyPass*>(m_copyPass.get())->SetImageIndex(imageIndex);
+    static_cast<VulkanPassSequence*>(m_passSequence.get())->Execute(m_commandBuffer, imageIndex);
 
     vkEndCommandBuffer(m_commandBuffer);
 
@@ -146,7 +151,7 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Render
 
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Detach()
 {
-    m_passSequence.Clear();
+    m_passSequence.reset();
     m_computePass.reset();
     m_copyPass.reset();
 
@@ -159,7 +164,7 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Resize
 {
     DestroyOutputImage();
 
-    m_passSequence.Clear();
+    m_passSequence->Clear();
     m_copyPass.reset();
     m_computePass.reset();
 
@@ -222,23 +227,20 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Destro
 
 bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::BuildPassSequence()
 {
-	m_passSequence.Clear();
+	m_passSequence->Clear();
 
-	m_computePass = std::make_unique<VulkanComputePass>();
-	m_computePass->AddPipeline(static_cast<VulkanRayTracingPipelineModule*>(m_rayTracingModule.get()));
-	m_computePass->Use(m_outputTexture.get(), VulkanStates::Storage(VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR));
+	m_computePass = m_passFactory->CreateComputePass();
+	m_computePass->AddPipeline(m_rayTracingModule.get());
+	m_computePass->Use(m_outputTexture.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::RayTracing);
 
-	m_copyPass = std::make_unique<VulkanCopyPass>();
-	std::vector<VkImage> backBuffers = static_cast<VulkanSwapChain*>(m_gpuSwapChain.get())->GetImages();
-
-	m_copyPass->Initialize(backBuffers, VkExtent2D{ m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight() });
+	m_copyPass = m_passFactory->CreateCopyPass(m_gpuSwapChain.get());
 	m_copyPass->CopyTextureToBackBuffer(m_outputTexture.get());
 
-	m_passSequence.SetBackBuffers(backBuffers);
-	m_passSequence.AddPass(m_computePass.get());
-	m_passSequence.AddPass(m_copyPass.get());
+	m_passSequence->SetSwapChain(m_gpuSwapChain.get());
+	m_passSequence->AddPass(m_computePass.get());
+	m_passSequence->AddPass(m_copyPass.get());
 
-	if (m_passSequence.Compile() == false) {
+	if (m_passSequence->Compile() == false) {
 		Logger::LogError("Failed to create the resource barriers of the ray tracing passes");
 		return false;
 	}

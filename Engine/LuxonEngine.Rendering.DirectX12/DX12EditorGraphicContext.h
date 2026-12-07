@@ -1,9 +1,7 @@
 #pragma once
 #include "DX12GraphicContext.h"
 #include "Core/DX12DepthTexture.h"
-#include "Core/DX12RenderPass.h"
-#include "Core/DX12ComputePass.h"
-#include "Core/DX12PassSequence.h"
+#include "Rendering/GPUPassFactory.h"
 #include "Core/DX12RendererSetupRegistry.h"
 #include "Rendering/GPUSwapChain.h"
 #include "RendererSetup/DX12EditorOverrideRendererSetup.h"
@@ -21,8 +19,8 @@ namespace LuxonEngine::Rendering::DX12 {
 	{
 	public:
 		DX12EditorGraphicContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager,
-			const ref<DX12PipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain)
-			: DX12GraphicContext(bufferCount, commandExecuter, window, assetManager), m_gpuSwapChain(std::move(swapChain)), m_pipelineFactory(pipelineFactory), m_shaderProgramRegistery(shaderRegistery) {
+			const ref<DX12PipelineFactory>& pipelineFactory, GPUPassFactory* passFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain)
+			: DX12GraphicContext(bufferCount, commandExecuter, window, assetManager), m_gpuSwapChain(std::move(swapChain)), m_pipelineFactory(pipelineFactory), m_passFactory(passFactory), m_shaderProgramRegistery(shaderRegistery) {
 		}
 
 		virtual bool Initialize(const ComPtr<ID3D12Device10>& device) override;
@@ -43,6 +41,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	private:
 		Ptr<GPUSwapChain> m_gpuSwapChain;
 		ref<DX12PipelineFactory> m_pipelineFactory;
+		GPUPassFactory* m_passFactory;
 		ref<DX12GPUResourceManager> m_resourceManager;
 		ShaderRegistery* m_shaderProgramRegistery;
 
@@ -56,10 +55,10 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		DX12PassSetupContext m_setupContext;
 
-		Ptr<DX12ComputePass> m_computePass;
-		Ptr<DX12RenderPass> m_mainRenderPass;
+		Ptr<GPUComputePass> m_computePass;
+		Ptr<GPURenderPass> m_mainRenderPass;
 
-		DX12PassSequence m_passSequence;
+		Ptr<GPUPassSequence> m_passSequence;
 
 		ref<Material> m_overrideMaterial;
 		ref<Scene> m_scene;

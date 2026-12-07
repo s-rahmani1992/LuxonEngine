@@ -12,6 +12,7 @@
 #include "DX12LightManager.h"
 #include "DX12PipelineFactory.h"
 #include "Core/DX12SwapChain.h"
+#include "Core/DX12PassSequence.h"
 #include "Core/DX12GPUResourceManager.h"
 #include <Rendering/ShaderInternalNames.h>
 #include <Core/Transform.h>
@@ -25,14 +26,18 @@ bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::Initialize(const ComPt
 
 	m_resourceManager = std::make_shared<DX12GPUResourceManager>(device.Get(), m_bufferCount);
 
-	return m_gpuSwapChain != nullptr;
+	if (m_gpuSwapChain == nullptr || m_passFactory == nullptr)
+		return false;
+
+	m_passSequence = m_passFactory->CreatePassSequence();
+	return true;
 }
 
 void LuxonEngine::Rendering::DX12::DX12RayTracingContext::Detach()
 {
 	DX12GraphicContext::Detach();
 
-	m_passSequence.Clear();
+	m_passSequence.reset();
 	m_computePass.reset();
 	m_copyPass.reset();
 	m_gpuSwapChain.reset();
@@ -67,7 +72,7 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::Render()
 	m_commandAllocator->Reset();
 	m_commandList->Reset(m_commandAllocator.Get(), nullptr);
 
-	m_passSequence.Execute(m_commandList.Get());
+	static_cast<DX12PassSequence*>(m_passSequence.get())->Execute(m_commandList.Get());
 
 	m_commandExecuter->ExecuteAndWait(m_commandList.Get());
 	m_gpuSwapChain->Present();
@@ -139,28 +144,26 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 
 bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::CompilePassSequence()
 {
-	m_passSequence.Clear();
+	m_passSequence->Clear();
 
-	m_computePass = std::make_unique<DX12ComputePass>();
-	m_computePass->AddPipeline(m_rayTracingPipeline);
-	m_computePass->Use(m_rtOutputTexture.get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+	m_computePass = m_passFactory->CreateComputePass();
+	m_computePass->AddPipeline(m_rayTracingPipeline.get());
+	m_computePass->Use(m_rtOutputTexture.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::RayTracing);
 
-	IDXGISwapChain4* dxgiSwapChain = static_cast<DX12SwapChain*>(m_gpuSwapChain.get())->GetDXGISwapChain();
+	m_copyPass = m_passFactory->CreateCopyPass(m_gpuSwapChain.get());
 
-	m_copyPass = std::make_unique<DX12CopyPass>();
-
-	if (m_copyPass->Initialize(dxgiSwapChain) == false) {
+	if (m_copyPass == nullptr) {
 		Logger::LogError("Failed to initialize the copy pass of the ray tracing context");
 		return false;
 	}
 
 	m_copyPass->CopyTextureToBackBuffer(m_rtOutputTexture.get());
 
-	m_passSequence.SetSwapChain(dxgiSwapChain);
-	m_passSequence.AddPass(m_computePass.get());
-	m_passSequence.AddPass(m_copyPass.get());
+	m_passSequence->SetSwapChain(m_gpuSwapChain.get());
+	m_passSequence->AddPass(m_computePass.get());
+	m_passSequence->AddPass(m_copyPass.get());
 
-	if (m_passSequence.Compile() == false) {
+	if (m_passSequence->Compile() == false) {
 		Logger::LogError("Failed to create the resource barriers of the ray tracing passes");
 		return false;
 	}

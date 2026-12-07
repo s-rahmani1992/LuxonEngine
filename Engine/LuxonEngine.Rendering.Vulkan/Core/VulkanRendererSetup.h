@@ -2,6 +2,7 @@
 #include "vulkan-pch.h"
 #include "BasicTypes.h"
 #include "Rendering/GPUTexture.h"
+#include "Rendering/GPUPassFactory.h"
 #include <array>
 #include <functional>
 #include <span>
@@ -21,8 +22,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanPipelineFactory;
 	class VulkanBufferFactory;
 	class VulkanAssetManager;
-	class VulkanRenderPass;
-	class VulkanComputePass;
 
 	struct VulkanRendererEntity {
 		GameEntity* entity = nullptr;
@@ -59,10 +58,12 @@ namespace LuxonEngine::Rendering::Vulkan {
 		std::vector<VkBuffer>* meshStorageBuffers = nullptr;
 		std::vector<VulkanNamedDescriptor> globalDescriptors;
 
-		VulkanComputePass* computePass = nullptr;
-		VulkanRenderPass* mainRenderPass = nullptr;
+		GPUPassFactory* passFactory = nullptr;
 
-		VulkanRenderPass* gBufferRenderPass = nullptr;
+		GPUComputePass* computePass = nullptr;
+		GPURenderPass* mainRenderPass = nullptr;
+
+		GPURenderPass* gBufferRenderPass = nullptr;
 	};
 
 	class IVulkanRendererSetup {

@@ -100,8 +100,8 @@ namespace LuxonEngine::Rendering::DX12 {
 			m_computeModule->SetEntityThreadGroupCount(spline.entity, (vertexCount + threadsPerGroup - 1) / threadsPerGroup);
 
 			// the vertices are generated every frame: written as a UAV, then read as a vertex buffer by the main render pass
-			context.computePass->Use(spline.vertexBuffer.get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-			context.mainRenderPass->Use(spline.vertexBuffer.get(), D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
+			context.computePass->Use(spline.vertexBuffer.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::Compute);
+			context.mainRenderPass->Use(spline.vertexBuffer.get(), GPUResourceUsage::VertexBuffer);
 
 			// the curve parameters are copied to the compute module on the first update
 			spline.renderer->SetDirty();
@@ -116,7 +116,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			return;
 		}
 
-		context.computePass->AddPipeline(m_computeModule);
+		context.computePass->AddPipeline(m_computeModule.get());
 
 		// the geometry shader turns every line of the strip into a quad, so the quads do not have a fixed winding
 		GPURasterizationPipelineProperties properties;
@@ -132,7 +132,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
+			auto* pipeline = static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.get());
 
 			if (pipeline->Initialize((UInt32)splineIndices.size()) == false)
 				continue;
@@ -151,6 +151,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			}
 
 			context.mainRenderPass->AddPipeline(pipeline);
+			m_pipelines.push_back(std::move(abstractPipeline));
 		}
 	}
 
@@ -186,6 +187,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		m_splines.clear();
+		m_pipelines.clear();
 		m_computeModule = nullptr;
 	}
 }

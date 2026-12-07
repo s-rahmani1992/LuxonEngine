@@ -5,6 +5,9 @@
 #include "DX12AssetManager.h"
 #include "DX12PipelineFactory.h"
 #include "Core/DX12SwapChain.h"
+#include "Core/DX12PassSequence.h"
+#include "Core/DX12ComputePass.h"
+#include "Core/DX12RenderPass.h"
 #include "Core/DX12GPUResourceManager.h"
 #include "RendererSetup/DX12GBufferRendererSetup.h"
 #include "RendererSetup/DX12MeshRendererSetup.h"
@@ -34,8 +37,10 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::Initialize(const ComPtr<ID
 	m_setupRegistry.Register<SpikeMeshRenderer, DX12SpikeMeshRendererSetup>();
 	m_setupRegistry.Register<SurfaceInstanceRenderer, DX12SurfaceInstanceRendererSetup>();
 
-	if (m_gpuSwapChain == nullptr)
+	if (m_gpuSwapChain == nullptr || m_passFactory == nullptr)
 		return false;
+
+	m_passSequence = m_passFactory->CreatePassSequence();
 
 	if (InitializeDepthBuffer() == false)
 		return false;
@@ -47,7 +52,7 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::Detach()
 {
 	DX12GraphicContext::Detach();
 
-	m_passSequence.Clear();
+	m_passSequence.reset();
 	m_computePass.reset();
 	m_mainRenderPass.reset();
 	m_gpuSwapChain.reset();
@@ -91,7 +96,7 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::Render()
 
 	m_setupRegistry.Update();
 
-	m_passSequence.Execute(m_commandList.Get());
+	static_cast<DX12PassSequence*>(m_passSequence.get())->Execute(m_commandList.Get());
 
 	m_commandExecuter->ExecuteAndWait(m_commandList.Get());
 	m_gpuSwapChain->Present();
@@ -112,15 +117,14 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::InitializeDepthBuffer()
 
 bool LuxonEngine::Rendering::DX12::DX12HybridContext::InitializeMainRenderPass()
 {
-	m_mainRenderPass = std::make_unique<DX12RenderPass>();
-
-	DX12RenderPassParams params;
+	GPURenderPassParams params;
 	params.depthTarget = m_depthTexture.get();
 	params.clearColors = { { m_hybridBackgroundColor[0], m_hybridBackgroundColor[1], m_hybridBackgroundColor[2], m_hybridBackgroundColor[3] } };
 
-	if (m_mainRenderPass->Initialize(static_cast<DX12SwapChain*>(m_gpuSwapChain.get())->GetDXGISwapChain(), params) == false) {
+	m_mainRenderPass = m_passFactory->CreateRenderPass(m_gpuSwapChain.get(), params);
+
+	if (m_mainRenderPass == nullptr) {
 		Logger::LogError("Failed to initialize the main render pass");
-		m_mainRenderPass = nullptr;
 		return false;
 	}
 
@@ -129,17 +133,17 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::InitializeMainRenderPass()
 
 bool LuxonEngine::Rendering::DX12::DX12HybridContext::CompilePassSequence()
 {
-	m_passSequence.Clear();
-	m_passSequence.SetSwapChain(static_cast<DX12SwapChain*>(m_gpuSwapChain.get())->GetDXGISwapChain());
+	m_passSequence->Clear();
+	m_passSequence->SetSwapChain(m_gpuSwapChain.get());
 
 	// which passes run is decided here, the barriers are created for exactly these
 	if (m_setupContext.gBufferRenderPass != nullptr)
-		m_passSequence.AddPass(m_setupContext.gBufferRenderPass);
+		m_passSequence->AddPass(m_setupContext.gBufferRenderPass);
 
-	m_passSequence.AddPass(m_computePass.get());
-	m_passSequence.AddPass(m_mainRenderPass.get());
+	m_passSequence->AddPass(m_computePass.get());
+	m_passSequence->AddPass(m_mainRenderPass.get());
 
-	if (m_passSequence.Compile() == false) {
+	if (m_passSequence->Compile() == false) {
 		Logger::LogError("Failed to create the resource barriers of the passes");
 		return false;
 	}
@@ -161,6 +165,7 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::RunRendererSetups()
 	m_setupContext.allEntities = std::span<DX12EntityGPUData>(m_entityGPUData);
 	m_setupContext.cameraDescriptor = m_cameraBuffer->GetReadHandle();
 	m_setupContext.lightDescriptor = m_lightManager.GetDescriptor();
+	m_setupContext.passFactory = m_passFactory;
 	m_setupContext.computePass = m_computePass.get();
 	m_setupContext.mainRenderPass = m_mainRenderPass.get();
 
@@ -182,7 +187,7 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::InitializePipelines()
 	m_setupRegistry.Teardown();
 
 	// the pass points to the resources and the pipelines that the setups create again below, so it is replaced first
-	m_computePass = std::make_unique<DX12ComputePass>();
+	m_computePass = m_passFactory->CreateComputePass();
 
 	RunRendererSetups();
 }

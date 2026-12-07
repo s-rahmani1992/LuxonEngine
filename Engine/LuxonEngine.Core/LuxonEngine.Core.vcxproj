@@ -157,6 +157,13 @@
     <ClInclude Include="Rendering\GPURayTracingPipeline.h" />
     <ClInclude Include="Rendering\GPUPipelineFactory.h" />
     <ClInclude Include="Rendering\GPUSwapChain.h" />
+    <ClInclude Include="Rendering\GPUPassTypes.h" />
+    <ClInclude Include="Rendering\GPUPass.h" />
+    <ClInclude Include="Rendering\GPURenderPass.h" />
+    <ClInclude Include="Rendering\GPUComputePass.h" />
+    <ClInclude Include="Rendering\GPUCopyPass.h" />
+    <ClInclude Include="Rendering\GPUPassSequence.h" />
+    <ClInclude Include="Rendering\GPUPassFactory.h" />
     <ClInclude Include="Rendering\GPUDeviceManager.h" />
     <ClInclude Include="Rendering\GPUResourceFactory.h" />
     <ClInclude Include="Rendering\GPUTexture.h" />

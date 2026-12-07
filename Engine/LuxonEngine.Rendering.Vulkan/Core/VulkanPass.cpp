@@ -23,6 +23,51 @@ namespace LuxonEngine::Rendering::Vulkan {
 				return VK_IMAGE_ASPECT_COLOR_BIT;
 			}
 		}
+
+		VkPipelineStageFlags ToStages(GPUShaderStage stages)
+		{
+			if (stages == GPUShaderStage::None)
+				return VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+
+			VkPipelineStageFlags result = 0;
+			if (HasFlag(stages, GPUShaderStage::Fragment))
+				result |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+			if (HasFlag(stages, GPUShaderStage::Compute))
+				result |= VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+			if (HasFlag(stages, GPUShaderStage::RayTracing))
+				result |= VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR;
+
+			return result;
+		}
+
+		VulkanResourceState ToResourceState(GPUResourceUsage usage, GPUShaderStage stages)
+		{
+			switch (usage) {
+			case GPUResourceUsage::RenderTarget: return VulkanStates::ColorAttachment();
+			case GPUResourceUsage::DepthTarget: return VulkanStates::DepthAttachment();
+			case GPUResourceUsage::ShaderResource: return VulkanStates::Sampled(ToStages(stages));
+			case GPUResourceUsage::UnorderedAccess: return VulkanStates::Storage(ToStages(stages));
+			case GPUResourceUsage::VertexBuffer: return VulkanStates::VertexInput();
+			case GPUResourceUsage::CopySource: return { VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT };
+			case GPUResourceUsage::CopyDestination: return { VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT };
+			default: return { VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0 };
+			}
+		}
+	}
+
+	void VulkanPass::Use(GPUTexture* texture, GPUResourceUsage usage, GPUShaderStage stages)
+	{
+		Use(dynamic_cast<VulkanTexture*>(texture), ToResourceState(usage, stages));
+	}
+
+	void VulkanPass::Use(GPUBuffer* buffer, GPUResourceUsage usage, GPUShaderStage stages)
+	{
+		Use(static_cast<VulkanBuffer*>(buffer), ToResourceState(usage, stages));
+	}
+
+	void VulkanPass::UseBackBuffer(GPUResourceUsage usage, GPUShaderStage stages)
+	{
+		UseBackBuffer(ToResourceState(usage, stages));
 	}
 
 	void VulkanPass::Use(VulkanTexture* texture, const VulkanResourceState& state)

@@ -24,6 +24,21 @@ namespace LuxonEngine::Rendering::Vulkan {
 		m_backBufferExtent = extent;
 	}
 
+	void VulkanCopyPass::CopyTexture(GPUTexture* source, GPUTexture* destination)
+	{
+		CopyTexture(dynamic_cast<VulkanTexture*>(source), dynamic_cast<VulkanTexture*>(destination));
+	}
+
+	void VulkanCopyPass::CopyBuffer(GPUBuffer* source, GPUBuffer* destination)
+	{
+		CopyBuffer(static_cast<VulkanBuffer*>(source), static_cast<VulkanBuffer*>(destination));
+	}
+
+	void VulkanCopyPass::CopyTextureToBackBuffer(GPUTexture* source)
+	{
+		CopyTextureToBackBuffer(dynamic_cast<VulkanTexture*>(source));
+	}
+
 	void VulkanCopyPass::CopyTexture(VulkanTexture* source, VulkanTexture* destination)
 	{
 		if (source == nullptr || destination == nullptr || source->GetImage() == VK_NULL_HANDLE || destination->GetImage() == VK_NULL_HANDLE)

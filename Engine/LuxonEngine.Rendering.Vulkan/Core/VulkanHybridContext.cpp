@@ -18,6 +18,7 @@
 #include "VulkanSwapChain.h"
 #include "VulkanRenderPass.h"
 #include "VulkanComputePass.h"
+#include "VulkanPassSequence.h"
 #include "VulkanDepthTexture.h"
 #include "RendererSetup/VulkanGBufferRendererSetup.h"
 #include "RendererSetup/VulkanMeshRendererSetup.h"
@@ -28,14 +29,14 @@
 #include <set>
 
 LuxonEngine::Rendering::Vulkan::VulkanHybridContext::VulkanHybridContext(UInt32 surfaceQueueFamilyIndex,
-	const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain)
-	:VulkanGraphicContext(surfaceQueueFamilyIndex), m_shaderProgramRegistery(shaderRegistery), m_pipelineFactory(pipelineFactory), m_gpuSwapChain(std::move(swapChain))
+	const ref<VulkanPipelineFactory>& pipelineFactory, GPUPassFactory* passFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain)
+	:VulkanGraphicContext(surfaceQueueFamilyIndex), m_shaderProgramRegistery(shaderRegistery), m_pipelineFactory(pipelineFactory), m_passFactory(passFactory), m_gpuSwapChain(std::move(swapChain))
 {
 }
 
 LuxonEngine::Rendering::Vulkan::VulkanHybridContext::~VulkanHybridContext()
 {
-	m_passSequence.Clear();
+	m_passSequence.reset();
 	m_computePass.reset();
 	m_mainPass.reset();
 
@@ -53,8 +54,10 @@ bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Initialize()
 	m_setupRegistry.Register<SpikeMeshRenderer, VulkanSpikeMeshRendererSetup>();
 	m_setupRegistry.Register<SurfaceInstanceRenderer, VulkanSurfaceInstanceRendererSetup>();
 
-	if (m_gpuSwapChain == nullptr)
+	if (m_gpuSwapChain == nullptr || m_passFactory == nullptr)
 		return false;
+
+	m_passSequence = m_passFactory->CreatePassSequence();
 
 	if (InitializeDepthBuffer() == false)
 		return false;
@@ -128,8 +131,8 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Render()
 
 	m_setupRegistry.Update();
 
-	m_mainPass->SetImageIndex(imageIndex);
-	m_passSequence.Execute(m_commandBuffer, imageIndex);
+	static_cast<VulkanSwapChainRenderPass*>(m_mainPass.get())->SetImageIndex(imageIndex);
+	static_cast<VulkanPassSequence*>(m_passSequence.get())->Execute(m_commandBuffer, imageIndex);
 	vkEndCommandBuffer(m_commandBuffer);
 
 	VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -160,7 +163,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Render()
 
 void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Detach()
 {
-	m_passSequence.Clear();
+	m_passSequence.reset();
 	m_computePass.reset();
 	m_mainPass.reset();
 	m_setupRegistry.Teardown();
@@ -173,7 +176,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Detach()
 
 void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Resize(UInt32 width, UInt32 height)
 {
-	m_passSequence.Clear();
+	m_passSequence->Clear();
 	m_computePass.reset();
 	m_mainPass.reset();
 	m_setupRegistry.Teardown();
@@ -189,7 +192,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Resize(UInt32 width, U
 
 bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializePasses()
 {
-	m_passSequence.Clear();
+	m_passSequence->Clear();
 	m_computePass.reset();
 	m_mainPass.reset();
 	m_setupRegistry.Teardown();
@@ -198,7 +201,7 @@ bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializePasses()
 	if (InitializeRenderPass() == false)
 		return false;
 
-	m_computePass = std::make_unique<VulkanComputePass>();
+	m_computePass = m_passFactory->CreateComputePass();
 
 	RunRendererSetups();
 
@@ -234,6 +237,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::RunRendererSetups()
 	m_setupContext.lightBuffer = GetVkBuffer(m_lightBuffer);
 	m_setupContext.lightStride = m_lightStride;
 	m_setupContext.meshStorageBuffers = &m_meshStorageBuffers;
+	m_setupContext.passFactory = m_passFactory;
 	m_setupContext.computePass = m_computePass.get();
 	m_setupContext.mainRenderPass = m_mainPass.get();
 
@@ -242,16 +246,16 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::RunRendererSetups()
 
 bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::BuildPassSequence()
 {
-	m_passSequence.Clear();
-	m_passSequence.SetBackBuffers(static_cast<VulkanSwapChain*>(m_gpuSwapChain.get())->GetImages());
+	m_passSequence->Clear();
+	m_passSequence->SetSwapChain(m_gpuSwapChain.get());
 
 	if (m_setupContext.gBufferRenderPass != nullptr)
-		m_passSequence.AddPass(m_setupContext.gBufferRenderPass);
+		m_passSequence->AddPass(m_setupContext.gBufferRenderPass);
 
-	m_passSequence.AddPass(m_computePass.get());
-	m_passSequence.AddPass(m_mainPass.get());
+	m_passSequence->AddPass(m_computePass.get());
+	m_passSequence->AddPass(m_mainPass.get());
 
-	if (m_passSequence.Compile() == false) {
+	if (m_passSequence->Compile() == false) {
 		Logger::LogError("Failed to create the resource barriers of the passes");
 		return false;
 	}
@@ -293,18 +297,15 @@ bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializeDepthBuffer(
 
 bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializeRenderPass()
 {
-	m_mainPass = std::make_unique<VulkanRenderPass>();
-
-	VulkanRenderPassParams params;
+	GPURenderPassParams params;
 	params.clearColors = { { m_clearColor.color.float32[0], m_clearColor.color.float32[1], m_clearColor.color.float32[2], m_clearColor.color.float32[3] } };
 	params.depthTarget = m_depthTexture.get();
-	params.depthStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+	params.depthStoreOp = GPUStoreOp::DontCare;
 
-	auto* swapChain = static_cast<VulkanSwapChain*>(m_gpuSwapChain.get());
+	m_mainPass = m_passFactory->CreateRenderPass(m_gpuSwapChain.get(), params);
 
-	if (m_mainPass->Initialize(m_logicDevice, swapChain->GetVkFormat(), VkExtent2D{ swapChain->GetWidth(), swapChain->GetHeight() }, swapChain->GetImageViews(), params) == false) {
+	if (m_mainPass == nullptr) {
 		Logger::LogError("Failed to initialize the main render pass");
-		m_mainPass.reset();
 		return false;
 	}
 

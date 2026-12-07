@@ -73,7 +73,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			return;
 		}
 
-		ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
+		auto* pipeline = static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.get());
 
 		if (pipeline->Initialize((UInt32)entityList.size()) == false)
 			return;
@@ -88,5 +88,11 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		context.mainRenderPass->AddPipeline(pipeline);
+		m_pipeline = std::move(abstractPipeline);
+	}
+
+	void DX12EditorOverrideRendererSetup::Teardown()
+	{
+		m_pipeline = nullptr;
 	}
 }

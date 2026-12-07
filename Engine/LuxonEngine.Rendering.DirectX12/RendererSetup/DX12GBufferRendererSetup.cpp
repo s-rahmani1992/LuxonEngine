@@ -43,6 +43,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		// the passes and the pipelines point to the textures
 		m_gBufferRenderPass = nullptr;
 		m_gBufferRasterization = nullptr;
+		m_shadingPipelines.clear();
 		m_gBufferMaterial = nullptr;
 		m_rayTracingPipeline = nullptr;
 		m_rayTracingMaterial = nullptr;
@@ -110,8 +111,8 @@ namespace LuxonEngine::Rendering::DX12 {
 			return false;
 
 		// phase 1: the renderers are drawn into the g buffer textures
-		std::vector<DX12RenderTexture*> gBufferTargets;
-		DX12RenderPassParams gBufferPassParams;
+		std::vector<GPURenderTexture*> gBufferTargets;
+		GPURenderPassParams gBufferPassParams;
 		gBufferPassParams.depthTarget = m_depthTexture.get();
 
 		for (UInt32 i = 0; i < TargetCount; i++) {
@@ -119,12 +120,11 @@ namespace LuxonEngine::Rendering::DX12 {
 			gBufferPassParams.clearColors.push_back({ m_clearColors[i][0], m_clearColors[i][1], m_clearColors[i][2], m_clearColors[i][3] });
 		}
 
-		m_gBufferRenderPass = std::make_unique<DX12RenderPass>();
-		if (m_gBufferRenderPass->Initialize(gBufferTargets, gBufferPassParams) == false) {
-			m_gBufferRenderPass = nullptr;
+		m_gBufferRenderPass = context.passFactory->CreateRenderPass(gBufferTargets, gBufferPassParams);
+		if (m_gBufferRenderPass == nullptr)
 			return false;
-		}
-		m_gBufferRenderPass->AddPipeline(m_gBufferRasterization);
+
+		m_gBufferRenderPass->AddPipeline(m_gBufferRasterization.get());
 
 		// the camera view of the base context is in a non shader visible heap, so it can be the source of a descriptor copy
 		m_gBufferRasterization->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
@@ -146,7 +146,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		// the third phase pipelines of the main render pass sample the g buffer textures
 		for (auto& renderTexture : m_renderTextures)
-			context.mainRenderPass->Use(renderTexture.get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+			context.mainRenderPass->Use(renderTexture.get(), GPUResourceUsage::ShaderResource, GPUShaderStage::Fragment);
 
 		return true;
 	}
@@ -220,15 +220,13 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		// the compute pass writes the output and reads the g buffer, the third phase of the main render pass samples the output
-		constexpr D3D12_RESOURCE_STATES gBufferReadState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
-
-		context.computePass->Use(m_rayTracingOutput.get(), D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-		context.mainRenderPass->Use(m_rayTracingOutput.get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		context.computePass->Use(m_rayTracingOutput.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::RayTracing);
+		context.mainRenderPass->Use(m_rayTracingOutput.get(), GPUResourceUsage::ShaderResource, GPUShaderStage::Fragment);
 
 		for (auto& renderTexture : m_renderTextures)
-			context.computePass->Use(renderTexture.get(), gBufferReadState);
+			context.computePass->Use(renderTexture.get(), GPUResourceUsage::ShaderResource, GPUShaderStage::Fragment | GPUShaderStage::Compute);
 
-		context.computePass->AddPipeline(m_rayTracingPipeline);
+		context.computePass->AddPipeline(m_rayTracingPipeline.get());
 
 		context.globalDescriptors.push_back({ INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetSrvHandle() });
 	}
@@ -281,7 +279,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
+			auto* pipeline = static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.get());
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false)
 				continue;
@@ -300,6 +298,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			}
 
 			context.mainRenderPass->AddPipeline(pipeline);
+			m_shadingPipelines.push_back(std::move(abstractPipeline));
 		}
 	}
 }

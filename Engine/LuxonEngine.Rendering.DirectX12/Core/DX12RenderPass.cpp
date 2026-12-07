@@ -48,18 +48,26 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_renderTargetDescs.clear();
 		m_depthDesc = {};
 		m_hasDepth = false;
-		m_swapChain = nullptr;
-		m_device = nullptr;
-		m_rtvHeap.Reset();
 		m_renderTargetCount = 0;
-		m_currentBackBuffer = 0;
 		m_viewport = {};
 		m_scissor = {};
 		m_inRenderPass = false;
 		ClearUsages();
 	}
 
-	bool DX12RenderPass::Initialize(IDXGISwapChain3* swapChain, const DX12RenderPassParams& params)
+	void DX12SwapChainRenderPass::Reset()
+	{
+		DX12RenderPass::Reset();
+		m_swapChain = nullptr;
+		m_rtvHeap.Reset();
+	}
+
+	const D3D12_RENDER_PASS_RENDER_TARGET_DESC* DX12SwapChainRenderPass::GetRenderTargetDescs()
+	{
+		return &m_renderTargetDescs[m_swapChain->GetCurrentBackBufferIndex()];
+	}
+
+	bool DX12SwapChainRenderPass::Initialize(IDXGISwapChain3* swapChain, const DX12RenderPassParams& params)
 	{
 		Reset();
 		DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
@@ -68,8 +76,9 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		// the device that owns the back buffers
 		ComPtr<ID3D12Resource> firstBuffer;
+		ComPtr<ID3D12Device10> device;
 
-		if (FAILED(swapChain->GetBuffer(0, IID_PPV_ARGS(&firstBuffer))) || FAILED(firstBuffer->GetDevice(IID_PPV_ARGS(&m_device))))
+		if (FAILED(swapChain->GetBuffer(0, IID_PPV_ARGS(&firstBuffer))) || FAILED(firstBuffer->GetDevice(IID_PPV_ARGS(&device))))
 			return false;
 
 		D3D12_DESCRIPTOR_HEAP_DESC heapDesc{
@@ -78,13 +87,13 @@ namespace LuxonEngine::Rendering::DX12 {
 			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
 			.NodeMask = 0,
 		};
-		if (FAILED(m_device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_rtvHeap)))) {
+		if (FAILED(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_rtvHeap)))) {
 			Reset();
 			return false;
 		}
 
 		const D3D12_CPU_DESCRIPTOR_HANDLE heapStart = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
-		const UInt32 incrementSize = m_device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+		const UInt32 incrementSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 		D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{
 			.Format = swapChainDesc.Format,
 			.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D,
@@ -100,7 +109,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = heapStart;
 			rtvHandle.ptr += static_cast<SIZE_T>(i) * incrementSize;
-			m_device->CreateRenderTargetView(backBuffer.Get(), &rtvDesc, rtvHandle);
+			device->CreateRenderTargetView(backBuffer.Get(), &rtvDesc, rtvHandle);
 
 			// every back buffer is cleared with the first clear color
 			m_renderTargetDescs.push_back(BuildRenderTargetDesc(rtvHandle, swapChainDesc.Format, params, 0));
@@ -114,7 +123,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		return true;
 	}
 
-	bool DX12RenderPass::Initialize(const std::vector<DX12RenderTexture*>& renderTargets, const DX12RenderPassParams& params)
+	bool DX12TextureRenderPass::Initialize(const std::vector<DX12RenderTexture*>& renderTargets, const DX12RenderPassParams& params)
 	{
 		Reset();
 		for (DX12RenderTexture* target : renderTargets) {
@@ -182,28 +191,21 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_scissor = D3D12_RECT{ 0, 0, static_cast<LONG>(width), static_cast<LONG>(height) };
 	}
 
-	void DX12RenderPass::AddPipeline(const ref<Rasterization::DX12RasterizationPipelineModule>& pipeline)
+	void DX12RenderPass::AddPipeline(GPURasterizationPipeline* pipeline)
 	{
 		if (pipeline != nullptr)
-			m_pipelines.push_back(pipeline);
+			m_pipelines.push_back(static_cast<Rasterization::DX12RasterizationPipelineModule*>(pipeline));
 	}
 
-	void DX12RenderPass::AddPipeline(const ref<MeshShading::DX12MeshPipelineModule>& pipeline)
+	void DX12RenderPass::AddPipeline(GPUMeshPipeline* pipeline)
 	{
 		if (pipeline != nullptr)
-			m_meshPipelines.push_back(pipeline);
+			m_meshPipelines.push_back(static_cast<MeshShading::DX12MeshPipelineModule*>(pipeline));
 	}
 
 	void DX12RenderPass::BeginRenderPass(ID3D12GraphicsCommandList7* commandList)
 	{
-		const D3D12_RENDER_PASS_RENDER_TARGET_DESC* renderTargetDescs = m_renderTargetDescs.data();
-
-		if (m_swapChain != nullptr) {
-			m_currentBackBuffer = m_swapChain->GetCurrentBackBufferIndex();
-			renderTargetDescs = &m_renderTargetDescs[m_currentBackBuffer];
-		}
-
-		commandList->BeginRenderPass(m_renderTargetCount, renderTargetDescs,
+		commandList->BeginRenderPass(m_renderTargetCount, GetRenderTargetDescs(),
 			m_hasDepth ? &m_depthDesc : nullptr, D3D12_RENDER_PASS_FLAG_NONE);
 		m_inRenderPass = true;
 

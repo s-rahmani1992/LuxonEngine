@@ -61,8 +61,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		if (gBufferProgram == nullptr)
 			return false;
 
-		std::vector<VulkanRenderTexture*> gBufferTargets;
-		VulkanRenderPassParams gBufferPassParams;
+		std::vector<GPURenderTexture*> gBufferTargets;
+		GPURenderPassParams gBufferPassParams;
 
 		for (UInt32 i = 0; i < TargetCount; i++) {
 			Ptr<GPURenderTexture> renderTexture = context.bufferFactory->CreateRenderTexture(GPUTextureDesc{
@@ -92,11 +92,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return false;
 
 		gBufferPassParams.depthTarget = m_depthTexture.get();
-		gBufferPassParams.depthStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+		gBufferPassParams.depthStoreOp = GPUStoreOp::DontCare;
 
-		m_gBufferPass = std::make_unique<VulkanRenderPass>();
+		m_gBufferPass = context.passFactory->CreateRenderPass(gBufferTargets, gBufferPassParams);
 
-		if (m_gBufferPass->Initialize(context.device, gBufferTargets, gBufferPassParams) == false)
+		if (m_gBufferPass == nullptr)
 			return false;
 
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
@@ -142,7 +142,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		m_gBufferPass->AddPipeline(gBufferRasterization);
 
 		for (auto& renderTexture : m_renderTextures)
-			context.mainRenderPass->Use(renderTexture.get(), VulkanStates::Sampled(VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT));
+			context.mainRenderPass->Use(renderTexture.get(), GPUResourceUsage::ShaderResource, GPUShaderStage::Fragment);
 
 		return true;
 	}
@@ -218,13 +218,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 		rayTracingPipeline->SetImage("_MaskTexture", m_renderTextures[Mask]->GetView());
 		rayTracingPipeline->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetView());
 
-		constexpr VkPipelineStageFlags rayTracingStage = VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR;
-
-		context.computePass->Use(m_rayTracingOutput.get(), VulkanStates::Storage(rayTracingStage));
-		context.mainRenderPass->Use(m_rayTracingOutput.get(), VulkanStates::Sampled(VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT));
+		context.computePass->Use(m_rayTracingOutput.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::RayTracing);
+		context.mainRenderPass->Use(m_rayTracingOutput.get(), GPUResourceUsage::ShaderResource, GPUShaderStage::Fragment);
 
 		for (auto& renderTexture : m_renderTextures)
-			context.computePass->Use(renderTexture.get(), VulkanStates::Storage(rayTracingStage));
+			context.computePass->Use(renderTexture.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::RayTracing);
 
 		context.computePass->AddPipeline(rayTracingPipeline);
 

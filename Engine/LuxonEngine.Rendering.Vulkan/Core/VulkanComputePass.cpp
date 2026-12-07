@@ -16,6 +16,16 @@ namespace LuxonEngine::Rendering::Vulkan {
 			m_rayTracingSteps.push_back(pipeline);
 	}
 
+	void VulkanComputePass::AddPipeline(GPUComputePipeline* pipeline)
+	{
+		AddPipeline(static_cast<Compute::VulkanComputePipelineModule*>(pipeline));
+	}
+
+	void VulkanComputePass::AddPipeline(GPURayTracingPipeline* pipeline)
+	{
+		AddPipeline(static_cast<RayTracing::VulkanRayTracingPipelineModule*>(pipeline));
+	}
+
 	void VulkanComputePass::Execute(VkCommandBuffer commandBuffer)
 	{
 		for (auto* step : m_computeSteps)

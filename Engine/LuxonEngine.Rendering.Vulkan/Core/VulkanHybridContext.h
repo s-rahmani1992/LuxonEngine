@@ -1,7 +1,7 @@
 #pragma once
 #include "vulkan-pch.h"
 #include "VulkanGraphicContext.h"
-#include "VulkanPassSequence.h"
+#include "Rendering/GPUPassFactory.h"
 #include "VulkanRendererSetupRegistry.h"
 #include "Rendering/GPUSwapChain.h"
 #include <vector>
@@ -16,8 +16,6 @@ namespace LuxonEngine {
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanDepthTexture;
-	class VulkanRenderPass;
-	class VulkanComputePass;
 	class VulkanPipelineFactory;
 
 	struct VKEntityGPUData {
@@ -29,7 +27,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanHybridContext : public VulkanGraphicContext {
 	public:
 		VulkanHybridContext(UInt32 surfaceQueueFamilyIndex,
-			const ref<VulkanPipelineFactory>& pipelineFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain);
+			const ref<VulkanPipelineFactory>& pipelineFactory, GPUPassFactory* passFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain);
 		~VulkanHybridContext();
 		bool Initialize();
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
@@ -55,9 +53,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		std::vector<Ptr<GPUBuffer>> m_transformBuffers;
 		TransformGPU m_transformData;
 
-		Ptr<VulkanRenderPass> m_mainPass;
-		Ptr<VulkanComputePass> m_computePass;
-		VulkanPassSequence m_passSequence;
+		Ptr<GPURenderPass> m_mainPass;
+		Ptr<GPUComputePass> m_computePass;
+		Ptr<GPUPassSequence> m_passSequence;
 
 		VkFormat m_depthFormat = VK_FORMAT_D32_SFLOAT;
 		Ptr<VulkanDepthTexture> m_depthTexture;
@@ -72,6 +70,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkClearValue m_clearColor = {};
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
+		GPUPassFactory* m_passFactory;
 		Ptr<GPUSwapChain> m_gpuSwapChain;
 		std::vector<VkBuffer> m_meshStorageBuffers; // storage buffer views of the meshes, they share the memory of the mesh buffers
 	};

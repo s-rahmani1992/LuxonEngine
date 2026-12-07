@@ -5,6 +5,7 @@
 #include "RayTracing/VulkanRayTracingContext.h"
 #include "VulkanShaderCompiler.h"
 #include "VulkanPipelineFactory.h"
+#include "VulkanPassFactory.h"
 #include "VulkanSwapChain.h"
 #include "VulkanAssetManager.h"
 #include "VulkanMaterialFactory.h"
@@ -282,13 +283,14 @@ bool LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::Initialize()
 		return false;
 
 	m_pipelineFactory = std::make_shared<VulkanPipelineFactory>(m_graphicDevice);
+	m_passFactory = std::make_unique<VulkanPassFactory>(m_graphicDevice);
 
 	return true;
 }
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CreateHybridContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<VulkanHybridContext> context = std::make_shared<VulkanHybridContext>(m_surfaceQueueFamilyIndex, m_pipelineFactory, m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<VulkanHybridContext> context = std::make_shared<VulkanHybridContext>(m_surfaceQueueFamilyIndex, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
 
 	if(context->Initialize() == false)
 		return nullptr;
@@ -301,7 +303,7 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::Vulkan::Vulk
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CreateRayTracingContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2, .usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferDestination };
-	ref<RayTracing::VulkanRayTracingContext> context = std::make_shared<RayTracing::VulkanRayTracingContext>(m_surfaceQueueFamilyIndex, m_pipelineFactory, CreateSwapChain(swapChainDesc));
+	ref<RayTracing::VulkanRayTracingContext> context = std::make_shared<RayTracing::VulkanRayTracingContext>(m_surfaceQueueFamilyIndex, m_pipelineFactory, m_passFactory.get(), CreateSwapChain(swapChainDesc));
 
 	if (context->Initialize() == false)
 		return nullptr;
@@ -315,7 +317,7 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::Vulkan::Vulk
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CreateEditorContext(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<VulkanEditorGraphicContext> context = std::make_shared<VulkanEditorGraphicContext>(m_surfaceQueueFamilyIndex, m_pipelineFactory, m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<VulkanEditorGraphicContext> context = std::make_shared<VulkanEditorGraphicContext>(m_surfaceQueueFamilyIndex, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
 	if (context->Initialize() == false)
 		return nullptr;
 
@@ -340,6 +342,8 @@ ref<LuxonEngine::Rendering::MaterialFactory> LuxonEngine::Rendering::Vulkan::Vul
 	ref<VulkanMaterialFactory> materialFactory = std::make_shared<VulkanMaterialFactory>();
 	return materialFactory;
 }
+
+LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::VulkanDeviceManager() = default;
 
 LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::~VulkanDeviceManager()
 {
@@ -462,6 +466,11 @@ LuxonEngine::Rendering::GPUResourceFactory* LuxonEngine::Rendering::Vulkan::Vulk
 LuxonEngine::Rendering::GPUPipelineFactory* LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::GetPipelineFactory()
 {
 	return m_pipelineFactory.get();
+}
+
+LuxonEngine::Rendering::GPUPassFactory* LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::GetPassFactory()
+{
+	return m_passFactory.get();
 }
 
 Ptr<LuxonEngine::Rendering::GPUSwapChain> LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CreateSwapChain(const GPUSwapChainDesc& desc)

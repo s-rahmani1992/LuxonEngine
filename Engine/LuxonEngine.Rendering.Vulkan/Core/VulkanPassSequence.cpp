@@ -1,6 +1,7 @@
 #include "vulkan-pch.h"
 #include "VulkanPassSequence.h"
 #include "VulkanTexture.h"
+#include "VulkanSwapChain.h"
 #include <Core/Logger.h>
 #include <unordered_map>
 
@@ -129,6 +130,16 @@ namespace LuxonEngine::Rendering::Vulkan {
 			m_passes.push_back(pass);
 
 		m_compiled = false;
+	}
+
+	void VulkanPassSequence::AddPass(GPUPass* pass)
+	{
+		AddPass(dynamic_cast<VulkanPass*>(pass));
+	}
+
+	void VulkanPassSequence::SetSwapChain(GPUSwapChain* swapChain)
+	{
+		SetBackBuffers(swapChain != nullptr ? static_cast<VulkanSwapChain*>(swapChain)->GetImages() : std::vector<VkImage>{});
 	}
 
 	void VulkanPassSequence::SetBackBuffers(const std::vector<VkImage>& backBuffers)

@@ -1,5 +1,6 @@
 #pragma once
 #include "VulkanPass.h"
+#include "Rendering/GPURenderPass.h"
 #include <array>
 #include <vector>
 
@@ -28,7 +29,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		UInt8 clearStencil = 0;
 	};
 
-	class VulkanRenderPass : public VulkanPass
+#pragma warning(push)
+#pragma warning(disable : 4250)
+	class VulkanRenderPass : public VulkanPass, public GPURenderPass
 	{
 	public:
 		VulkanRenderPass() = default;
@@ -37,19 +40,17 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VulkanRenderPass(const VulkanRenderPass&) = delete;
 		VulkanRenderPass& operator=(const VulkanRenderPass&) = delete;
 
-		bool Initialize(VkDevice device, VkFormat format, VkExtent2D extent, const std::vector<VkImageView>& imageViews, const VulkanRenderPassParams& params = {});
-		bool Initialize(VkDevice device, const std::vector<VulkanRenderTexture*>& renderTargets, const VulkanRenderPassParams& params = {});
-
 		void AddPipeline(Rasterization::VulkanRasterizationPipelineModule* pipeline);
 		void AddPipeline(MeshShading::VulkanMeshPipelineModule* pipeline);
 
-		void SetImageIndex(UInt32 imageIndex);
+		void AddPipeline(GPURasterizationPipeline* pipeline) override;
+		void AddPipeline(GPUMeshPipeline* pipeline) override;
 
 		inline VkRenderPass GetRenderPass() const { return m_renderPass; }
 
 		virtual void Execute(VkCommandBuffer commandBuffer) override;
 
-	private:
+	protected:
 		void Reset();
 
 		bool CreateRenderPass(const std::vector<VkFormat>& colorFormats, const VulkanRenderPassParams& params);
@@ -63,7 +64,23 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkExtent2D m_extent = {};
 		UInt32 m_imageIndex = 0;
 
+	private:
 		std::vector<Rasterization::VulkanRasterizationPipelineModule*> m_pipelines;
 		std::vector<MeshShading::VulkanMeshPipelineModule*> m_meshPipelines;
 	};
+
+	class VulkanSwapChainRenderPass : public VulkanRenderPass
+	{
+	public:
+		bool Initialize(VkDevice device, VkFormat format, VkExtent2D extent, const std::vector<VkImageView>& imageViews, const VulkanRenderPassParams& params = {});
+
+		void SetImageIndex(UInt32 imageIndex);
+	};
+
+	class VulkanTextureRenderPass : public VulkanRenderPass
+	{
+	public:
+		bool Initialize(VkDevice device, const std::vector<VulkanRenderTexture*>& renderTargets, const VulkanRenderPassParams& params = {});
+	};
+#pragma warning(pop)
 }

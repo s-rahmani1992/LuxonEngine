@@ -18,6 +18,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanAssetManager;
 	class VulkanShaderCompiler;
 	class VulkanPipelineFactory;
+	class VulkanPassFactory;
 
 	class VulkanDeviceManager : public GPUDeviceManager
 	{
@@ -31,7 +32,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		virtual ref<MaterialFactory> CreateMaterialFactory() override;
 		virtual GPUResourceFactory* GetResourceFactory() override;
 		virtual GPUPipelineFactory* GetPipelineFactory() override;
+		virtual GPUPassFactory* GetPassFactory() override;
 		virtual Ptr<GPUSwapChain> CreateSwapChain(const GPUSwapChainDesc& desc) override;
+		VulkanDeviceManager();
 		~VulkanDeviceManager();
 		ref<VulkanBufferFactory> GetBufferFactory() const { return m_bufferFactory; }
 		VkInstance GetVKInstance() const { return m_instance; }
@@ -72,5 +75,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ref<VulkanShaderCompiler> m_shaderCompiler;
 		ref<VulkanAssetManager> m_assetManager;
 		ref<VulkanPipelineFactory> m_pipelineFactory;
+		Ptr<VulkanPassFactory> m_passFactory;
 	};
 }

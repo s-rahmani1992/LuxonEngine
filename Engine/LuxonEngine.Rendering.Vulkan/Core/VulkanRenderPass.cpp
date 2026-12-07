@@ -35,7 +35,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ClearUsages();
 	}
 
-	bool VulkanRenderPass::Initialize(VkDevice device, VkFormat format, VkExtent2D extent, const std::vector<VkImageView>& imageViews, const VulkanRenderPassParams& params)
+	bool VulkanSwapChainRenderPass::Initialize(VkDevice device, VkFormat format, VkExtent2D extent, const std::vector<VkImageView>& imageViews, const VulkanRenderPassParams& params)
 	{
 		Reset();
 		if (device == VK_NULL_HANDLE || imageViews.empty())
@@ -63,7 +63,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		return true;
 	}
 
-	bool VulkanRenderPass::Initialize(VkDevice device, const std::vector<VulkanRenderTexture*>& renderTargets, const VulkanRenderPassParams& params)
+	bool VulkanTextureRenderPass::Initialize(VkDevice device, const std::vector<VulkanRenderTexture*>& renderTargets, const VulkanRenderPassParams& params)
 	{
 		Reset();
 		if (device == VK_NULL_HANDLE)
@@ -227,7 +227,17 @@ namespace LuxonEngine::Rendering::Vulkan {
 			m_meshPipelines.push_back(pipeline);
 	}
 
-	void VulkanRenderPass::SetImageIndex(UInt32 imageIndex)
+	void VulkanRenderPass::AddPipeline(GPURasterizationPipeline* pipeline)
+	{
+		AddPipeline(static_cast<Rasterization::VulkanRasterizationPipelineModule*>(pipeline));
+	}
+
+	void VulkanRenderPass::AddPipeline(GPUMeshPipeline* pipeline)
+	{
+		AddPipeline(static_cast<MeshShading::VulkanMeshPipelineModule*>(pipeline));
+	}
+
+	void VulkanSwapChainRenderPass::SetImageIndex(UInt32 imageIndex)
 	{
 		m_imageIndex = imageIndex;
 	}

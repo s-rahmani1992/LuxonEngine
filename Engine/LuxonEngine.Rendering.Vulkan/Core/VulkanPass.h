@@ -1,6 +1,7 @@
 #pragma once
 #include "vulkan-pch.h"
 #include "VulkanResourceState.h"
+#include "Rendering/GPUPass.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::Vulkan {
@@ -16,7 +17,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VulkanResourceState state;
 	};
 
-	class VulkanPass
+	class VulkanPass : public virtual GPUPass
 	{
 	public:
 		virtual ~VulkanPass() = default;
@@ -25,6 +26,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void Use(VulkanBuffer* buffer, const VulkanResourceState& state);
 
 		void UseBackBuffer(const VulkanResourceState& state);
+
+		void Use(GPUTexture* texture, GPUResourceUsage usage, GPUShaderStage stages) override;
+		void Use(GPUBuffer* buffer, GPUResourceUsage usage, GPUShaderStage stages) override;
+		void UseBackBuffer(GPUResourceUsage usage, GPUShaderStage stages) override;
 
 		inline const std::vector<VulkanResourceUsage>& GetUsages() const { return m_usages; }
 		inline bool UsesBackBuffer() const { return m_usesBackBuffer; }

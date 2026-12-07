@@ -91,8 +91,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 			computeModule->SetEntityDescriptor(spline.entity, INTERNAL_VERTEX_BUFFER_NAME, spline.vertexBuffer->GetBuffer());
 			computeModule->SetEntityThreadGroupCount(spline.entity, (spline.vertexCount + threadsPerGroup - 1) / threadsPerGroup);
 
-			context.computePass->Use(spline.vertexBuffer.get(), VulkanStates::Storage(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT));
-			context.mainRenderPass->Use(spline.vertexBuffer.get(), VulkanStates::VertexInput());
+			context.computePass->Use(spline.vertexBuffer.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::Compute);
+			context.mainRenderPass->Use(spline.vertexBuffer.get(), GPUResourceUsage::VertexBuffer);
 
 			spline.renderer->SetDirty();
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 #include "BasicTypes.h"
+#include "Rendering/GPUPass.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::DX12 {
@@ -16,7 +17,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		D3D12_RESOURCE_STATES state = D3D12_RESOURCE_STATE_COMMON;
 	};
 
-	class DX12Pass
+	class DX12Pass : public virtual GPUPass
 	{
 	public:
 		virtual ~DX12Pass() = default;
@@ -25,6 +26,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		void Use(DX12Buffer* buffer, D3D12_RESOURCE_STATES state);
 
 		void UseBackBuffer(D3D12_RESOURCE_STATES state);
+
+		void Use(GPUTexture* texture, GPUResourceUsage usage, GPUShaderStage stages) override;
+		void Use(GPUBuffer* buffer, GPUResourceUsage usage, GPUShaderStage stages) override;
+		void UseBackBuffer(GPUResourceUsage usage, GPUShaderStage stages) override;
 
 		inline const std::vector<DX12ResourceUsage>& GetUsages() const { return m_usages; }
 		inline bool UsesBackBuffer() const { return m_usesBackBuffer; }

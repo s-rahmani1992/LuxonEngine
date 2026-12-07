@@ -1,9 +1,7 @@
 #pragma once
 #include "vulkan-pch.h"
 #include "Core/VulkanGraphicContext.h"
-#include "Core/VulkanComputePass.h"
-#include "Core/VulkanCopyPass.h"
-#include "Core/VulkanPassSequence.h"
+#include "Rendering/GPUPassFactory.h"
 #include "Rendering/GPURayTracingPipeline.h"
 #include "Rendering/GPUSwapChain.h"
 
@@ -18,7 +16,7 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 
 	class VulkanRayTracingContext : public VulkanGraphicContext {
 	public:
-		VulkanRayTracingContext(UInt32 surfaceQueueFamilyIndex, const ref<VulkanPipelineFactory>& pipelineFactory, Ptr<GPUSwapChain> swapChain);
+		VulkanRayTracingContext(UInt32 surfaceQueueFamilyIndex, const ref<VulkanPipelineFactory>& pipelineFactory, GPUPassFactory* passFactory, Ptr<GPUSwapChain> swapChain);
 		virtual ~VulkanRayTracingContext();
 		bool Initialize();
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
@@ -49,10 +47,11 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 		Ptr<GPUSwapChain> m_gpuSwapChain;
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
+		GPUPassFactory* m_passFactory;
 		Ptr<GPURayTracingPipeline> m_rayTracingModule;
 
-		Ptr<VulkanComputePass> m_computePass;
-		Ptr<VulkanCopyPass> m_copyPass;
-		VulkanPassSequence m_passSequence;
+		Ptr<GPUComputePass> m_computePass;
+		Ptr<GPUCopyPass> m_copyPass;
+		Ptr<GPUPassSequence> m_passSequence;
 	};
 }

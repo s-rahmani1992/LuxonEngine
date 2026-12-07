@@ -62,7 +62,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
+			auto* pipeline = static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.get());
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false)
 				continue;
@@ -80,6 +80,12 @@ namespace LuxonEngine::Rendering::DX12 {
 			}
 
 			context.mainRenderPass->AddPipeline(pipeline);
+			m_pipelines.push_back(std::move(abstractPipeline));
 		}
+	}
+
+	void DX12MeshRendererSetup::Teardown()
+	{
+		m_pipelines.clear();
 	}
 }

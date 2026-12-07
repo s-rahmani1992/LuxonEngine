@@ -1,18 +1,22 @@
 #pragma once
 #include "DX12Pass.h"
+#include "Rendering/GPUPassSequence.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::DX12 {
 	class DX12Buffer;
 	class DX12Texture;
 
-	class DX12PassSequence
+	class DX12PassSequence : public GPUPassSequence
 	{
 	public:
 		void AddPass(DX12Pass* pass);
 		void SetSwapChain(IDXGISwapChain3* swapChain);
-		void Clear();
-		bool Compile();
+
+		void AddPass(GPUPass* pass) override;
+		void SetSwapChain(GPUSwapChain* swapChain) override;
+		void Clear() override;
+		bool Compile() override;
 		void Execute(ID3D12GraphicsCommandList7* commandList);
 
 

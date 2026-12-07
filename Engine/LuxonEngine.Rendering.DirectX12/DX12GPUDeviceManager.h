@@ -24,6 +24,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12ShaderCompiler;
 	class DX12AssetManager;
 	class DX12PipelineFactory;
+	class DX12PassFactory;
 	class DX12GPUResourceManager;
 
 	class DX12GPUDeviceManager : public GPUDeviceManager
@@ -38,7 +39,9 @@ namespace LuxonEngine::Rendering::DX12 {
 		virtual ref<MaterialFactory> CreateMaterialFactory() override;
 		virtual GPUResourceFactory* GetResourceFactory() override;
 		virtual GPUPipelineFactory* GetPipelineFactory() override;
+		virtual GPUPassFactory* GetPassFactory() override;
 		virtual Ptr<GPUSwapChain> CreateSwapChain(const GPUSwapChainDesc& desc) override;
+		DX12GPUDeviceManager();
 		~DX12GPUDeviceManager();
 		ref<DX12CommandExecuter> CreateCommandExecuter();
 	private:
@@ -49,6 +52,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		ref<DX12ShaderCompiler> m_shaderCompiler;
 		ref<DX12AssetManager> m_assetManager;
 		ref<DX12PipelineFactory> m_pipelineFactory;
+		Ptr<DX12PassFactory> m_passFactory;
 		ref<DX12GPUResourceManager> m_resourceManager;
 
 #ifdef _DEBUG

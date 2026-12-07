@@ -212,6 +212,7 @@
     <ClInclude Include="RendererSetup\VulkanEditorOverrideRendererSetup.h" />
     <ClInclude Include="RendererSetup\VulkanEditorSurfaceInstanceRendererSetup.h" />
     <ClInclude Include="Core\VulkanPipelineFactory.h" />
+    <ClInclude Include="Core\VulkanPassFactory.h" />
     <ClInclude Include="Core\VulkanShaderCompiler.h" />
     <ClInclude Include="Core\VulkanTexture2DController.h" />
     <ClInclude Include="Core\VulkanUtilities.h" />
@@ -252,6 +253,7 @@
     <ClCompile Include="Core\VulkanMaterialResourceManager.cpp" />
     <ClCompile Include="Core\VulkanMeshController.cpp" />
     <ClCompile Include="Core\VulkanPipelineFactory.cpp" />
+    <ClCompile Include="Core\VulkanPassFactory.cpp" />
     <ClCompile Include="Core\VulkanComputePass.cpp" />
     <ClCompile Include="Core\VulkanCopyPass.cpp" />
     <ClCompile Include="Core\VulkanPass.cpp" />

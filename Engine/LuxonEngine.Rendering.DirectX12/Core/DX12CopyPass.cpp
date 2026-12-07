@@ -29,6 +29,21 @@ namespace LuxonEngine::Rendering::DX12 {
 		return true;
 	}
 
+	void DX12CopyPass::CopyTexture(GPUTexture* source, GPUTexture* destination)
+	{
+		CopyTexture(dynamic_cast<DX12Texture*>(source), dynamic_cast<DX12Texture*>(destination));
+	}
+
+	void DX12CopyPass::CopyBuffer(GPUBuffer* source, GPUBuffer* destination)
+	{
+		CopyBuffer(static_cast<DX12Buffer*>(source), static_cast<DX12Buffer*>(destination));
+	}
+
+	void DX12CopyPass::CopyTextureToBackBuffer(GPUTexture* source)
+	{
+		CopyTextureToBackBuffer(dynamic_cast<DX12Texture*>(source));
+	}
+
 	void DX12CopyPass::CopyTexture(DX12Texture* source, DX12Texture* destination)
 	{
 		if (source == nullptr || destination == nullptr || source->GetResource() == nullptr || destination->GetResource() == nullptr)

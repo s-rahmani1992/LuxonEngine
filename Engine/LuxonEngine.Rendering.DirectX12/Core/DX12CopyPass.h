@@ -1,12 +1,15 @@
 #pragma once
 #include "DX12Pass.h"
+#include "Rendering/GPUCopyPass.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::DX12 {
 	class DX12Buffer;
 	class DX12Texture;
 
-	class DX12CopyPass : public DX12Pass
+#pragma warning(push)
+#pragma warning(disable : 4250)
+	class DX12CopyPass : public DX12Pass, public GPUCopyPass
 	{
 	public:
 		bool Initialize(IDXGISwapChain3* swapChain);
@@ -14,6 +17,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		void CopyTexture(DX12Texture* source, DX12Texture* destination);
 		void CopyBuffer(DX12Buffer* source, DX12Buffer* destination);
 		void CopyTextureToBackBuffer(DX12Texture* source);
+
+		void CopyTexture(GPUTexture* source, GPUTexture* destination) override;
+		void CopyBuffer(GPUBuffer* source, GPUBuffer* destination) override;
+		void CopyTextureToBackBuffer(GPUTexture* source) override;
 
 		virtual void Execute(ID3D12GraphicsCommandList7* commandList) override;
 
@@ -29,4 +36,5 @@ namespace LuxonEngine::Rendering::DX12 {
 		IDXGISwapChain3* m_swapChain = nullptr;
 		std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> m_backBuffers;
 	};
+#pragma warning(pop)
 }
