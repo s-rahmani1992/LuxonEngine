@@ -20,6 +20,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		bool Initialize(const ref<VulkanBufferFactory>& bufferFactory);
 		inline VkBuffer GetVertexBuffer() { return m_vertexBuffer; }
 		inline VkBuffer GetIndexBuffer() { return m_indexBuffer; }
+		inline ref<Mesh> GetMesh() { return m_mesh; }
 		void CopyCommand(VkCommandBuffer commandBuffer, VkBuffer stageBuffer, UInt32 offset);
 		void GetBLASBuildInfo(RayTracing::VulkanBLASBuildInfo* blasBuildInfo);
 		VkBuffer CreateVertexStorageBuffer();

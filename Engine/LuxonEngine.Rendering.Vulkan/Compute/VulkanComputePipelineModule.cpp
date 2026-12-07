@@ -105,4 +105,31 @@ namespace LuxonEngine::Rendering::Vulkan::Compute {
 		for (UInt32 slot = 0; slot < m_resourceManager->GetEntitySlotCount(); slot++)
 			DispatchSlot(commandBuffer, slot);
 	}
+
+	bool VulkanComputePipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetBuffer(name, *static_cast<VulkanBuffer*>(buffer));
+	}
+
+	bool VulkanComputePipelineModule::SetTexture(const char* name, GPUTexture* texture)
+	{
+		auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+		return vulkanTexture != nullptr && m_resourceManager->SetTexture(name, *vulkanTexture);
+	}
+
+	bool VulkanComputePipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetEntityBuffer(entity, name, *static_cast<VulkanBuffer*>(buffer));
+	}
+
+	bool VulkanComputePipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+	{
+		auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+		return vulkanTexture != nullptr && m_resourceManager->SetEntityTexture(entity, name, *vulkanTexture);
+	}
+
+	bool VulkanComputePipelineModule::SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size)
+	{
+		return m_resourceManager->SetEntityConstantData(entity, name, data, size);
+	}
 }

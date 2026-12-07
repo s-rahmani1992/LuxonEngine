@@ -82,22 +82,21 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 	}
 
 	// the pipeline is created with all the entities at once
-	std::vector<RayTracing::RayTracingEntityDesc> entityDescs;
+	std::vector<ref<GameEntity>> sceneEntities;
 
-	for (auto& entity : m_entityGPUData) {
-		auto rtComponent = entity.gameEntity->GetRayTracingComponent();
+	for (auto& entity : m_entityGPUData)
+		sceneEntities.push_back(entity.gameEntity);
 
-		if (rtComponent != nullptr)
-			entityDescs.push_back(RayTracing::RayTracingEntityDesc{ rtComponent.get(), entity.gameEntity.get() });
-	}
-
+	GPUPipelineFactory* pipelineFactory = m_pipelineFactory.get();
 	std::string error;
-	m_rayTracingPipeline = m_pipelineFactory->CreateRayTracingPipeline(RayTracing::RayTracingPipelineProperties{}, m_rtGlobalMaterial.get(), entityDescs, error);
+	auto abstractPipeline = pipelineFactory->CreateRayTracingPipeline(GPURayTracingPipelineProperties{}, m_rtGlobalMaterial.get(), sceneEntities, error);
 
-	if (m_rayTracingPipeline == nullptr) {
+	if (abstractPipeline == nullptr) {
 		Logger::LogError("Failed to create the ray tracing pipeline: " + error);
 		return;
 	}
+
+	m_rayTracingPipeline.reset(static_cast<RayTracing::DX12RayTracingPipelineModule*>(abstractPipeline.release()));
 
 	m_rayTracingPipeline->SetDimensions(m_window->GetWidth(), m_window->GetHeight());
 

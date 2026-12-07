@@ -1,6 +1,7 @@
 #pragma once
 #include "vulkan-pch.h"
 #include "BasicTypes.h"
+#include "Rendering/GPUTexture.h"
 #include <array>
 #include <functional>
 #include <span>
@@ -44,6 +45,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		VkExtent2D renderExtent = {};
 		VkFormat depthFormat = VK_FORMAT_D32_SFLOAT;
+		GPUFormat mainRenderTargetFormat = GPUFormat::Unknown;
 		std::array<float, 4> backgroundColor = {};
 
 		const std::vector<ref<GameEntity>>* sceneEntities = nullptr;

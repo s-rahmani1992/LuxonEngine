@@ -63,13 +63,17 @@ namespace LuxonEngine::Rendering::DX12 {
 			return;
 
 		std::string error;
-		Rasterization::RasterizationPipelineProperties properties;
-		auto pipeline = context.pipelineFactory->CreateRasterizationPipeline(m_overrideMaterial, properties, error);
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
+		properties.cullMode = GPUCullMode::Front;
+		auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(m_overrideMaterial, properties, error);
 
-		if (pipeline == nullptr) {
+		if (abstractPipeline == nullptr) {
 			Logger::LogError("Failed to create the override pipeline: " + error);
 			return;
 		}
+
+		ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
 
 		if (pipeline->Initialize((UInt32)entityList.size()) == false)
 			return;

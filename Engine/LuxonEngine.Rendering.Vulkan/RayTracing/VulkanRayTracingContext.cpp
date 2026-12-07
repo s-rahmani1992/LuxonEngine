@@ -70,18 +70,20 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Prepar
     }
 
 	std::string error;
-	m_rayTracingModule = m_pipelineFactory->CreateRayTracingPipeline(scene->rtGlobalMaterial, scene->entities, error);
+	GPUPipelineFactory* pipelineFactory = m_pipelineFactory.get();
+	m_rayTracingModule = pipelineFactory->CreateRayTracingPipeline(GPURayTracingPipelineProperties{}, scene->rtGlobalMaterial.get(), scene->entities, error);
 
 	if (m_rayTracingModule == nullptr) {
 		Logger::LogError("Failed to create the ray tracing pipeline: " + error);
 		return false;
 	}
 
-	m_rayTracingModule->SetExtent(m_swapChainCapability.currentExtent);
+	auto* rayTracingModule = static_cast<VulkanRayTracingPipelineModule*>(m_rayTracingModule.get());
+	rayTracingModule->SetExtent(m_swapChainCapability.currentExtent);
 
-	BindRayTracingBuffers(*m_rayTracingModule, scene->entities, m_transformBuffers, m_meshStorageBuffers);
+	BindRayTracingBuffers(*rayTracingModule, scene->entities, m_transformBuffers, m_meshStorageBuffers);
 
-	m_rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
+	rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
 
 	return BuildPassSequence();
 }
@@ -162,8 +164,9 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Resize
     CreateOutputImage();
 
     if (m_rayTracingModule != nullptr) {
-        m_rayTracingModule->SetExtent(m_swapChainCapability.currentExtent);
-        m_rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
+        auto* rayTracingModule = static_cast<VulkanRayTracingPipelineModule*>(m_rayTracingModule.get());
+        rayTracingModule->SetExtent(m_swapChainCapability.currentExtent);
+        rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
         BuildPassSequence();
     }
 }
@@ -218,7 +221,7 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::BuildP
 	m_passSequence.Clear();
 
 	m_computePass = std::make_unique<VulkanComputePass>();
-	m_computePass->AddPipeline(m_rayTracingModule.get());
+	m_computePass->AddPipeline(static_cast<VulkanRayTracingPipelineModule*>(m_rayTracingModule.get()));
 	m_computePass->Use(m_outputTexture.get(), VulkanStates::Storage(VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR));
 
 	m_copyPass = std::make_unique<VulkanCopyPass>();

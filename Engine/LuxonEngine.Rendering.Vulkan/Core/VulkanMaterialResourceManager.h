@@ -2,6 +2,8 @@
 #include "vulkan-pch.h"
 #include "BasicTypes.h"
 #include "Rendering/ShaderReflection.h"
+#include "VulkanBuffer.h"
+#include "VulkanTexture.h"
 #include <map>
 #include <string_view>
 #include <vector>
@@ -39,6 +41,14 @@ namespace LuxonEngine::Rendering::Vulkan {
 		bool SetEntityDescriptor(GameEntity* entity, const char* name, VkBuffer buffer, VkDeviceSize offset = 0, VkDeviceSize range = VK_WHOLE_SIZE);
 
 		bool SetEntityDescriptor(GameEntity* entity, const char* name, VkImageView imageView, VkImageLayout imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
+		bool SetBuffer(const char* name, const VulkanBuffer& buffer);
+
+		bool SetTexture(const char* name, const VulkanTexture& texture);
+
+		bool SetEntityBuffer(GameEntity* entity, const char* name, const VulkanBuffer& buffer);
+
+		bool SetEntityTexture(GameEntity* entity, const char* name, const VulkanTexture& texture);
 
 		template<typename T>
 		bool SetEntityConstant(GameEntity* entity, const char* name, const T& value) {

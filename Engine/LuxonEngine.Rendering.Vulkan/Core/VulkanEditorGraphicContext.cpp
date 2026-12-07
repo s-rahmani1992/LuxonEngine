@@ -311,6 +311,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::RunRendererSetu
 	m_setupContext.getInternalProgram = [this](const std::string& identifier) { return GetInternalProgram(identifier); };
 	m_setupContext.renderExtent = m_swapChainCapability.currentExtent;
 	m_setupContext.depthFormat = m_depthFormat;
+	m_setupContext.mainRenderTargetFormat = ToGPUFormat(m_swapChainFormat.format);
 	m_setupContext.backgroundColor = { m_clearColor.color.float32[0], m_clearColor.color.float32[1], m_clearColor.color.float32[2], m_clearColor.color.float32[3] };
 	m_setupContext.sceneEntities = &m_sceneEntities;
 	m_setupContext.allEntities = std::span<const VulkanRendererEntity>(m_rendererEntities);

@@ -114,6 +114,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				m_entityDataTemplate.resources.push_back(HeapData{
 					.rootParamIndex = m_rootParameterLayout.GetRootParameterIndex(resourceVariable.name),
 					.name = resourceVariable.name.c_str(),
+					.kind = resourceVariable.kind,
 					.descriptorCount = resourceVariable.count,
 					.cpuHandle = 0,
 					.gpuHandle = 0,
@@ -125,6 +126,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			HeapData heapData{
 				.rootParamIndex = m_rootParameterLayout.GetRootParameterIndex(resourceVariable.name),
 				.name = resourceVariable.name.c_str(),
+				.kind = resourceVariable.kind,
 				.descriptorCount = resourceVariable.count,
 				.heapOffset = m_globalDescriptorCount,
 				.cpuHandle = 0,
@@ -286,6 +288,74 @@ namespace LuxonEngine::Rendering::DX12 {
 		auto& heapData = entityData->resources[layoutIT->second];
 		m_device->CopyDescriptorsSimple(heapData.descriptorCount, heapData.cpuHandle, sourceHandle, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 		return true;
+	}
+
+	bool DX12MaterialResourceManager::FindGlobalKind(const char* name, ShaderResourceKind& kind) const
+	{
+		auto it = std::find_if(m_heapValues.begin(), m_heapValues.end(), [name](const HeapData& heapData) {
+			return strcmp(heapData.name, name) == 0;
+			});
+
+		if (it == m_heapValues.end())
+			return false;
+
+		kind = it->kind;
+		return true;
+	}
+
+	bool DX12MaterialResourceManager::FindEntityKind(const char* name, ShaderResourceKind& kind) const
+	{
+		auto layoutIT = m_entityHeapLayout.find(name);
+
+		if (layoutIT == m_entityHeapLayout.end())
+			return false;
+
+		kind = m_entityDataTemplate.resources[layoutIT->second].kind;
+		return true;
+	}
+
+	bool DX12MaterialResourceManager::SetBuffer(const char* name, const DX12Buffer& buffer)
+	{
+		ShaderResourceKind kind;
+
+		if (FindGlobalKind(name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(buffer, kind);
+		return handle.ptr != 0 && SetDescriptor(name, handle);
+	}
+
+	bool DX12MaterialResourceManager::SetTexture(const char* name, const DX12Texture& texture)
+	{
+		ShaderResourceKind kind;
+
+		if (FindGlobalKind(name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(texture, kind);
+		return handle.ptr != 0 && SetDescriptor(name, handle);
+	}
+
+	bool DX12MaterialResourceManager::SetEntityBuffer(GameEntity* entity, const char* name, const DX12Buffer& buffer)
+	{
+		ShaderResourceKind kind;
+
+		if (FindEntityKind(name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(buffer, kind);
+		return handle.ptr != 0 && SetEntityDescriptor(entity, name, handle);
+	}
+
+	bool DX12MaterialResourceManager::SetEntityTexture(GameEntity* entity, const char* name, const DX12Texture& texture)
+	{
+		ShaderResourceKind kind;
+
+		if (FindEntityKind(name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(texture, kind);
+		return handle.ptr != 0 && SetEntityDescriptor(entity, name, handle);
 	}
 
 	bool DX12MaterialResourceManager::SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size)

@@ -149,6 +149,13 @@
     <ClInclude Include="Rendering\GBufferRTReflectionRenderer.h" />
     <ClInclude Include="Rendering\GPUAssetManager.h" />
     <ClInclude Include="Rendering\GPUBuffer.h" />
+    <ClInclude Include="Rendering\GPUPipelineTypes.h" />
+    <ClInclude Include="Rendering\GPUPipelineModule.h" />
+    <ClInclude Include="Rendering\GPURasterizationPipeline.h" />
+    <ClInclude Include="Rendering\GPUMeshPipeline.h" />
+    <ClInclude Include="Rendering\GPUComputePipeline.h" />
+    <ClInclude Include="Rendering\GPURayTracingPipeline.h" />
+    <ClInclude Include="Rendering\GPUPipelineFactory.h" />
     <ClInclude Include="Rendering\GPUDeviceManager.h" />
     <ClInclude Include="Rendering\GPUResourceFactory.h" />
     <ClInclude Include="Rendering\GPUTexture.h" />

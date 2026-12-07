@@ -99,23 +99,29 @@ namespace LuxonEngine::Rendering::Vulkan {
 		if (m_gBufferPass->Initialize(context.device, gBufferTargets, gBufferPassParams) == false)
 			return false;
 
-		Rasterization::RasterizationPipelineProperties properties;
-		properties.renderTargetFormats.assign(std::begin(s_formats), std::end(s_formats));
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
+		properties.depthFormat = ToGPUFormat(context.depthFormat);
+
+		for (VkFormat format : s_formats)
+			properties.renderTargetFormats.push_back(ToGPUFormat(format));
 
 		std::string error;
-		m_gBufferRasterization = context.pipelineFactory->CreateRasterizationPipeline(gBufferProgram, m_gBufferPass->GetRenderPass(), properties, error);
+		m_gBufferRasterization = pipelineFactory->CreateRasterizationPipeline(gBufferProgram, properties, error);
 
 		if (m_gBufferRasterization == nullptr) {
 			Logger::LogError("Failed to create the g buffer pipeline: " + error);
 			return false;
 		}
 
-		if (m_gBufferRasterization->Initialize((UInt32)entities.size()) == false) {
+		auto* gBufferRasterization = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(m_gBufferRasterization.get());
+
+		if (gBufferRasterization->Initialize((UInt32)entities.size()) == false) {
 			Logger::LogError("Failed to create the descriptors of the g buffer pipeline");
 			return false;
 		}
 
-		m_gBufferRasterization->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
+		gBufferRasterization->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
 
 		for (auto& rendererEntity : entities) {
 			auto* renderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity.renderer);
@@ -129,11 +135,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 			if (meshController == nullptr)
 				continue;
 
-			m_gBufferRasterization->SetEntityDescriptor(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
-			m_gBufferRasterization->SetEntityGeometry(rendererEntity.entity, meshController->GetVertexBuffer(), meshController->GetIndexBuffer(), mesh->GetIndexCount());
+			gBufferRasterization->SetEntityDescriptor(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
+			gBufferRasterization->SetEntityGeometry(rendererEntity.entity, meshController->GetVertexBuffer(), meshController->GetIndexBuffer(), mesh->GetIndexCount());
 		}
 
-		m_gBufferPass->AddPipeline(m_gBufferRasterization.get());
+		m_gBufferPass->AddPipeline(gBufferRasterization);
 
 		for (auto& renderTexture : m_renderTextures)
 			context.mainRenderPass->Use(renderTexture.get(), VulkanStates::Sampled(VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT));
@@ -171,7 +177,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		m_rayTracingMaterial->SetValue("missColor", context.backgroundColor.data(), (UInt32)(context.backgroundColor.size() * sizeof(Float)));
 
 		std::string error;
-		m_rayTracingPipeline = context.pipelineFactory->CreateRayTracingPipeline(m_rayTracingMaterial, *context.sceneEntities, error);
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		m_rayTracingPipeline = pipelineFactory->CreateRayTracingPipeline(GPURayTracingPipelineProperties{}, m_rayTracingMaterial.get(), *context.sceneEntities, error);
 
 		if (m_rayTracingPipeline == nullptr) {
 			Logger::LogError("Failed to create the ray tracing pipeline: " + error);
@@ -180,9 +187,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return;
 		}
 
-		m_rayTracingPipeline->SetExtent(context.renderExtent);
-		m_rayTracingPipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
-		m_rayTracingPipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
+		auto* rayTracingPipeline = static_cast<RayTracing::VulkanRayTracingPipelineModule*>(m_rayTracingPipeline.get());
+		rayTracingPipeline->SetExtent(context.renderExtent);
+		rayTracingPipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+		rayTracingPipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 		for (auto& rendererEntity : context.allEntities) {
 			auto rtComponent = rendererEntity.entity->GetRayTracingComponent();
@@ -200,15 +208,15 @@ namespace LuxonEngine::Rendering::Vulkan {
 			context.meshStorageBuffers->push_back(vertexStorageBuffer);
 			context.meshStorageBuffers->push_back(indexStorageBuffer);
 
-			m_rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
-			m_rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);
-			m_rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_INDEX_BUFFER_NAME, indexStorageBuffer);
+			rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
+			rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);
+			rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_INDEX_BUFFER_NAME, indexStorageBuffer);
 		}
 
-		m_rayTracingPipeline->SetImage("_PositionTexture", m_renderTextures[Position]->GetView());
-		m_rayTracingPipeline->SetImage("_NormalTexture", m_renderTextures[Normal]->GetView());
-		m_rayTracingPipeline->SetImage("_MaskTexture", m_renderTextures[Mask]->GetView());
-		m_rayTracingPipeline->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetView());
+		rayTracingPipeline->SetImage("_PositionTexture", m_renderTextures[Position]->GetView());
+		rayTracingPipeline->SetImage("_NormalTexture", m_renderTextures[Normal]->GetView());
+		rayTracingPipeline->SetImage("_MaskTexture", m_renderTextures[Mask]->GetView());
+		rayTracingPipeline->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetView());
 
 		constexpr VkPipelineStageFlags rayTracingStage = VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR;
 
@@ -218,7 +226,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		for (auto& renderTexture : m_renderTextures)
 			context.computePass->Use(renderTexture.get(), VulkanStates::Storage(rayTracingStage));
 
-		context.computePass->AddPipeline(m_rayTracingPipeline.get());
+		context.computePass->AddPipeline(rayTracingPipeline);
 
 		context.globalDescriptors.push_back({ INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetView() });
 	}
@@ -262,15 +270,18 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 
 		std::string error;
-		Rasterization::RasterizationPipelineProperties properties;
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
 
 		for (auto& [material, entityList] : materialMap) {
-			auto pipeline = context.pipelineFactory->CreateRasterizationPipeline(material, context.mainRenderPass->GetRenderPass(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(material, properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the rasterization pipeline: " + error);
 				continue;
 			}
+
+			auto* pipeline = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(abstractPipeline.get());
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false) {
 				Logger::LogError("Failed to create the descriptors of the rasterization pipeline");
@@ -288,8 +299,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 				pipeline->SetEntityGeometry(entityData.entity, entityData.meshController->GetVertexBuffer(), entityData.meshController->GetIndexBuffer(), entityData.indexCount);
 			}
 
-			context.mainRenderPass->AddPipeline(pipeline.get());
-			m_pipelines.push_back(pipeline);
+			context.mainRenderPass->AddPipeline(pipeline);
+			m_pipelines.push_back(std::move(abstractPipeline));
 		}
 	}
 }

@@ -9,6 +9,8 @@
 #include "RayTracing/VulkanRayTracingPipelineModule.h"
 #include "RayTracing/SPIRVRayTracingProgram.h"
 #include "Rendering/Material.h"
+#include "Core/VulkanResourceTypes.h"
+#include "Core/GameEntity.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::Vulkan {
@@ -18,7 +20,92 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	}
 
-	ref<RayTracing::VulkanRayTracingPipelineModule> VulkanPipelineFactory::CreateRayTracingPipeline(const ref<Material>& globalMaterial, const std::vector<ref<GameEntity>>& entities, std::string& error)
+	VulkanPipelineFactory::~VulkanPipelineFactory()
+	{
+		for (auto& [formats, renderPass] : m_renderPasses)
+			vkDestroyRenderPass(m_device, renderPass, nullptr);
+	}
+
+	VkRenderPass VulkanPipelineFactory::GetCompatibleRenderPass(const std::vector<VkFormat>& colorFormats, VkFormat depthFormat)
+	{
+		std::vector<VkFormat> key = colorFormats;
+		key.push_back(depthFormat);
+
+		auto it = m_renderPasses.find(key);
+
+		if (it != m_renderPasses.end())
+			return it->second;
+
+		std::vector<VkAttachmentDescription> attachments;
+		std::vector<VkAttachmentReference> colorRefs;
+
+		for (VkFormat format : colorFormats) {
+			colorRefs.push_back(VkAttachmentReference{ .attachment = (UInt32)attachments.size(), .layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL });
+
+			attachments.push_back(VkAttachmentDescription{
+				.format = format,
+				.samples = VK_SAMPLE_COUNT_1_BIT,
+				.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+				.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+				.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+				.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+				.initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+				.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			});
+		}
+
+		VkAttachmentReference depthRef{ .attachment = (UInt32)attachments.size(), .layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
+
+		if (depthFormat != VK_FORMAT_UNDEFINED) {
+			attachments.push_back(VkAttachmentDescription{
+				.format = depthFormat,
+				.samples = VK_SAMPLE_COUNT_1_BIT,
+				.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+				.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+				.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+				.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+				.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+				.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			});
+		}
+
+		VkSubpassDescription subpass{
+			.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS,
+			.colorAttachmentCount = (UInt32)colorRefs.size(),
+			.pColorAttachments = colorRefs.data(),
+			.pDepthStencilAttachment = depthFormat != VK_FORMAT_UNDEFINED ? &depthRef : nullptr,
+		};
+
+		VkSubpassDependency dependency{
+			.srcSubpass = VK_SUBPASS_EXTERNAL,
+			.dstSubpass = 0,
+			.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,
+			.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,
+			.srcAccessMask = 0,
+			.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+		};
+
+		VkRenderPassCreateInfo renderPassInfo{
+			.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
+			.attachmentCount = (UInt32)attachments.size(),
+			.pAttachments = attachments.data(),
+			.subpassCount = 1,
+			.pSubpasses = &subpass,
+			.dependencyCount = 1,
+			.pDependencies = &dependency,
+		};
+
+		VkRenderPass renderPass = VK_NULL_HANDLE;
+
+		if (vkCreateRenderPass(m_device, &renderPassInfo, nullptr, &renderPass) != VK_SUCCESS)
+			return VK_NULL_HANDLE;
+
+		m_renderPasses[key] = renderPass;
+		return renderPass;
+	}
+
+	Ptr<RayTracing::VulkanRayTracingPipelineModule> VulkanPipelineFactory::CreateRayTracingModule(const ref<Material>& globalMaterial, const std::vector<ref<GameEntity>>& entities, std::string& error)
 	{
 		if (globalMaterial == nullptr) {
 			error = "Material is null";
@@ -32,7 +119,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return nullptr;
 		}
 
-		auto rayTracingPipeline = std::make_shared<RayTracing::VulkanRayTracingPipelineModule>();
+		auto rayTracingPipeline = std::make_unique<RayTracing::VulkanRayTracingPipelineModule>();
 
 		if (rayTracingPipeline->Initialize(entities, globalMaterial) == false) {
 			error = "Failed to initialize the ray tracing pipeline";
@@ -42,22 +129,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		return rayTracingPipeline;
 	}
 
-	ref<Compute::VulkanComputePipelineModule> VulkanPipelineFactory::CreateComputePipeline(Material* material, std::string& error)
-	{
-		if (material == nullptr) {
-			error = "Material is null";
-			return nullptr;
-		}
-
-		return CreateComputePipeline(material->GetProgram().get(), material, error);
-	}
-
-	ref<Compute::VulkanComputePipelineModule> VulkanPipelineFactory::CreateComputePipeline(const ShaderProgram* program, std::string& error)
-	{
-		return CreateComputePipeline(program, nullptr, error);
-	}
-
-	ref<Compute::VulkanComputePipelineModule> VulkanPipelineFactory::CreateComputePipeline(const ShaderProgram* program, Material* material, std::string& error)
+	Ptr<Compute::VulkanComputePipelineModule> VulkanPipelineFactory::CreateComputeModule(const ShaderProgram* program, Material* material, std::string& error)
 	{
 		auto computeProgram = dynamic_cast<const Compute::SPIRVComputeProgram*>(program);
 
@@ -88,25 +160,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return nullptr;
 		}
 
-		return std::make_shared<Compute::VulkanComputePipelineModule>(m_device, pipeline, computeProgram, material);
+		return std::make_unique<Compute::VulkanComputePipelineModule>(m_device, pipeline, computeProgram, material);
 	}
 
-	ref<Rasterization::VulkanRasterizationPipelineModule> VulkanPipelineFactory::CreateRasterizationPipeline(Material* material, VkRenderPass renderPass, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
-	{
-		if (material == nullptr) {
-			error = "Material is null";
-			return nullptr;
-		}
-
-		return CreateRasterizationPipeline(material->GetProgram().get(), material, renderPass, properties, error);
-	}
-
-	ref<Rasterization::VulkanRasterizationPipelineModule> VulkanPipelineFactory::CreateRasterizationPipeline(const ShaderProgram* program, VkRenderPass renderPass, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
-	{
-		return CreateRasterizationPipeline(program, nullptr, renderPass, properties, error);
-	}
-
-	ref<Rasterization::VulkanRasterizationPipelineModule> VulkanPipelineFactory::CreateRasterizationPipeline(const ShaderProgram* program, Material* material, VkRenderPass renderPass, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
+	Ptr<Rasterization::VulkanRasterizationPipelineModule> VulkanPipelineFactory::CreateRasterizationModule(const ShaderProgram* program, Material* material, VkRenderPass renderPass, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
 	{
 		auto rasterizationProgram = dynamic_cast<const Rasterization::SPIRVRasterizationProgram*>(program);
 
@@ -179,7 +236,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		if (pipeline == VK_NULL_HANDLE)
 			return nullptr;
 
-		return std::make_shared<Rasterization::VulkanRasterizationPipelineModule>(m_device, pipeline, rasterizationProgram, material);
+		return std::make_unique<Rasterization::VulkanRasterizationPipelineModule>(m_device, pipeline, rasterizationProgram, material);
 	}
 
 	VkPipeline VulkanPipelineFactory::CreateGraphicsPipeline(const GraphicsPipelineState& state, std::string& error)
@@ -303,22 +360,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		return pipeline;
 	}
 
-	ref<MeshShading::VulkanMeshPipelineModule> VulkanPipelineFactory::CreateMeshPipeline(Material* material, VkRenderPass renderPass, const MeshShading::MeshPipelineProperties& properties, std::string& error)
-	{
-		if (material == nullptr) {
-			error = "Material is null";
-			return nullptr;
-		}
-
-		return CreateMeshPipeline(material->GetProgram().get(), material, renderPass, properties, error);
-	}
-
-	ref<MeshShading::VulkanMeshPipelineModule> VulkanPipelineFactory::CreateMeshPipeline(const ShaderProgram* program, VkRenderPass renderPass, const MeshShading::MeshPipelineProperties& properties, std::string& error)
-	{
-		return CreateMeshPipeline(program, nullptr, renderPass, properties, error);
-	}
-
-	ref<MeshShading::VulkanMeshPipelineModule> VulkanPipelineFactory::CreateMeshPipeline(const ShaderProgram* program, Material* material, VkRenderPass renderPass, const MeshShading::MeshPipelineProperties& properties, std::string& error)
+	Ptr<MeshShading::VulkanMeshPipelineModule> VulkanPipelineFactory::CreateMeshModule(const ShaderProgram* program, Material* material, VkRenderPass renderPass, const MeshShading::MeshPipelineProperties& properties, std::string& error)
 	{
 		auto meshProgram = dynamic_cast<const MeshShading::SPIRVMeshProgram*>(program);
 
@@ -348,6 +390,129 @@ namespace LuxonEngine::Rendering::Vulkan {
 		if (pipeline == VK_NULL_HANDLE)
 			return nullptr;
 
-		return std::make_shared<MeshShading::VulkanMeshPipelineModule>(m_device, pipeline, meshProgram, material);
+		return std::make_unique<MeshShading::VulkanMeshPipelineModule>(m_device, pipeline, meshProgram, material);
+	}
+
+	namespace {
+		VkPrimitiveTopology ToVkTopology(GPUPrimitiveTopology topology, bool strip)
+		{
+			switch (topology) {
+			case GPUPrimitiveTopology::Point: return VK_PRIMITIVE_TOPOLOGY_POINT_LIST;
+			case GPUPrimitiveTopology::Line: return strip ? VK_PRIMITIVE_TOPOLOGY_LINE_STRIP : VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+			default: return strip ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+			}
+		}
+
+		VkCullModeFlags ToVkCullMode(GPUCullMode cullMode)
+		{
+			switch (cullMode) {
+			case GPUCullMode::Front: return VK_CULL_MODE_FRONT_BIT;
+			case GPUCullMode::Back: return VK_CULL_MODE_BACK_BIT;
+			default: return VK_CULL_MODE_NONE;
+			}
+		}
+
+		std::vector<VkFormat> ToVkFormats(const std::vector<GPUFormat>& formats)
+		{
+			std::vector<VkFormat> result;
+			for (GPUFormat format : formats)
+				result.push_back(ToVkFormat(format));
+			return result;
+		}
+	}
+
+	Ptr<GPURasterizationPipeline> VulkanPipelineFactory::CreateRasterizationPipeline(const ShaderProgram* program, Material* material, const GPURasterizationPipelineProperties& properties, std::string& error)
+	{
+		auto rasterizationProgram = dynamic_cast<const Rasterization::SPIRVRasterizationProgram*>(program);
+
+		if (rasterizationProgram == nullptr) {
+			error = "Program is not a rasterization shader program";
+			return nullptr;
+		}
+
+		Rasterization::RasterizationPipelineProperties vulkanProperties{
+			.enableDepthTest = properties.enableDepthTest,
+			.topology = ToVkTopology(properties.topology, properties.stripTopology),
+			.cullMode = ToVkCullMode(properties.cullMode),
+			.renderTargetFormats = ToVkFormats(properties.renderTargetFormats),
+		};
+
+		const std::vector<VkFormat>& colorFormats = vulkanProperties.renderTargetFormats.empty() ? rasterizationProgram->GetRenderTargetReflection().formats : vulkanProperties.renderTargetFormats;
+		VkRenderPass renderPass = GetCompatibleRenderPass(colorFormats, ToVkFormat(properties.depthFormat));
+
+		if (renderPass == VK_NULL_HANDLE) {
+			error = "Failed to create the render pass of the rasterization pipeline";
+			return nullptr;
+		}
+
+		return CreateRasterizationModule(program, material, renderPass, vulkanProperties, error);
+	}
+
+	Ptr<GPUMeshPipeline> VulkanPipelineFactory::CreateMeshPipeline(const ShaderProgram* program, Material* material, const GPUMeshPipelineProperties& properties, std::string& error)
+	{
+		if (properties.renderTargetFormats.empty()) {
+			error = "The render target formats are required to create a mesh pipeline";
+			return nullptr;
+		}
+
+		VkRenderPass renderPass = GetCompatibleRenderPass(ToVkFormats(properties.renderTargetFormats), ToVkFormat(properties.depthFormat));
+
+		if (renderPass == VK_NULL_HANDLE) {
+			error = "Failed to create the render pass of the mesh pipeline";
+			return nullptr;
+		}
+
+		return CreateMeshModule(program, material, renderPass, MeshShading::MeshPipelineProperties{ .enableDepthTest = properties.enableDepthTest }, error);
+	}
+
+	Ptr<GPURasterizationPipeline> VulkanPipelineFactory::CreateRasterizationPipeline(Material* material, const GPURasterizationPipelineProperties& properties, std::string& error)
+	{
+		if (material == nullptr) {
+			error = "Material is null";
+			return nullptr;
+		}
+
+		return CreateRasterizationPipeline(material->GetProgram().get(), material, properties, error);
+	}
+
+	Ptr<GPURasterizationPipeline> VulkanPipelineFactory::CreateRasterizationPipeline(const ShaderProgram* program, const GPURasterizationPipelineProperties& properties, std::string& error)
+	{
+		return CreateRasterizationPipeline(program, nullptr, properties, error);
+	}
+
+	Ptr<GPUMeshPipeline> VulkanPipelineFactory::CreateMeshPipeline(Material* material, const GPUMeshPipelineProperties& properties, std::string& error)
+	{
+		if (material == nullptr) {
+			error = "Material is null";
+			return nullptr;
+		}
+
+		return CreateMeshPipeline(material->GetProgram().get(), material, properties, error);
+	}
+
+	Ptr<GPUMeshPipeline> VulkanPipelineFactory::CreateMeshPipeline(const ShaderProgram* program, const GPUMeshPipelineProperties& properties, std::string& error)
+	{
+		return CreateMeshPipeline(program, nullptr, properties, error);
+	}
+
+	Ptr<GPUComputePipeline> VulkanPipelineFactory::CreateComputePipeline(Material* material, std::string& error)
+	{
+		if (material == nullptr) {
+			error = "Material is null";
+			return nullptr;
+		}
+
+		return CreateComputeModule(material->GetProgram().get(), material, error);
+	}
+
+	Ptr<GPUComputePipeline> VulkanPipelineFactory::CreateComputePipeline(const ShaderProgram* program, std::string& error)
+	{
+		return CreateComputeModule(program, nullptr, error);
+	}
+
+	Ptr<GPURayTracingPipeline> VulkanPipelineFactory::CreateRayTracingPipeline(const GPURayTracingPipelineProperties& properties, Material* globalMaterial,
+		const std::vector<ref<GameEntity>>& entities, std::string& error)
+	{
+		return CreateRayTracingModule(ref<Material>(globalMaterial, [](Material*) {}), entities, error);
 	}
 }

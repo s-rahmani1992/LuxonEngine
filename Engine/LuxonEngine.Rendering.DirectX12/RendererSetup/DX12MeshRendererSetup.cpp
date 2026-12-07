@@ -50,15 +50,19 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		std::string error;
-		Rasterization::RasterizationPipelineProperties properties;
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
+		properties.cullMode = GPUCullMode::Front;
 
 		for (auto& [material, entityList] : materialMap) {
-			auto pipeline = context.pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the rasterization pipeline: " + error);
 				continue;
 			}
+
+			ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false)
 				continue;

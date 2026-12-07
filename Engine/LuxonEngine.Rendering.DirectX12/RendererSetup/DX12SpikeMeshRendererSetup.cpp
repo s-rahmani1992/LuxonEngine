@@ -45,16 +45,19 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		// the pyramid shader handles 32 mesh groups of 32 triangles in each task group
 		constexpr UInt32 trianglesPerTaskGroup = 32 * 32;
-		MeshShading::MeshPipelineProperties properties;
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPUMeshPipelineProperties properties;
 		std::string error;
 
 		for (auto& [material, spikeList] : spikeMap) {
-			ref<MeshShading::DX12MeshPipelineModule> pipeline = context.pipelineFactory->CreateMeshPipeline(material.get(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateMeshPipeline(material.get(), properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the spike mesh pipeline: " + error);
 				continue;
 			}
+
+			ref<MeshShading::DX12MeshPipelineModule> pipeline(static_cast<MeshShading::DX12MeshPipelineModule*>(abstractPipeline.release()));
 
 			if (pipeline->Initialize((UInt32)spikeList.size()) == false)
 				continue;

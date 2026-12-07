@@ -92,4 +92,31 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 		for (UInt32 slot = 0; slot < m_resourceManager->GetEntitySlotCount(); slot++)
 			DispatchSlot(commandList, slot);
 	}
+
+	bool DX12ComputePipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetBuffer(name, *static_cast<DX12Buffer*>(buffer));
+	}
+
+	bool DX12ComputePipelineModule::SetTexture(const char* name, GPUTexture* texture)
+	{
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+		return dx12Texture != nullptr && m_resourceManager->SetTexture(name, *dx12Texture);
+	}
+
+	bool DX12ComputePipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetEntityBuffer(entity, name, *static_cast<DX12Buffer*>(buffer));
+	}
+
+	bool DX12ComputePipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+	{
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+		return dx12Texture != nullptr && m_resourceManager->SetEntityTexture(entity, name, *dx12Texture);
+	}
+
+	bool DX12ComputePipelineModule::SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size)
+	{
+		return m_resourceManager->SetEntityConstantData(entity, name, data, size);
+	}
 }

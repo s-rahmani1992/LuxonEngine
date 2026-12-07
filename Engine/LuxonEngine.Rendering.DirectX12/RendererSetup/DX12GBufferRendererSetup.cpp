@@ -88,16 +88,23 @@ namespace LuxonEngine::Rendering::DX12 {
 			return false;
 
 		// the rasterization pipeline that draws into the g buffer. the formats of the pixel shader reflection do not describe the g buffer targets
-		Rasterization::RasterizationPipelineProperties properties;
-		properties.renderTargetFormats.assign(std::begin(m_formats), std::end(m_formats));
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
+		properties.cullMode = GPUCullMode::Front;
+		properties.depthFormat = ToGPUFormat(context.depthFormat);
+
+		for (DXGI_FORMAT format : m_formats)
+			properties.renderTargetFormats.push_back(ToGPUFormat(format));
 
 		std::string error;
-		m_gBufferRasterization = context.pipelineFactory->CreateRasterizationPipeline(m_gBufferMaterial.get(), properties, error);
+		auto gBufferPipeline = pipelineFactory->CreateRasterizationPipeline(m_gBufferMaterial.get(), properties, error);
 
-		if (m_gBufferRasterization == nullptr) {
+		if (gBufferPipeline == nullptr) {
 			Logger::LogError("Failed to create the g buffer pipeline: " + error);
 			return false;
 		}
+
+		m_gBufferRasterization.reset(static_cast<Rasterization::DX12RasterizationPipelineModule*>(gBufferPipeline.release()));
 
 		if (m_gBufferRasterization->Initialize((UInt32)entities.size()) == false)
 			return false;
@@ -168,23 +175,22 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_rayTracingMaterial->SetValue("missColor", missColor, sizeof(missColor));
 
 		// the pipeline is created with all the entities that have a ray tracing component at once
-		std::vector<RayTracing::RayTracingEntityDesc> entityDescs;
+		std::vector<ref<GameEntity>> sceneEntities;
 
-		for (auto& entity : context.allEntities) {
-			auto rtComponent = entity.gameEntity->GetRayTracingComponent();
+		for (auto& entity : context.allEntities)
+			sceneEntities.push_back(entity.gameEntity);
 
-			if (rtComponent != nullptr)
-				entityDescs.push_back(RayTracing::RayTracingEntityDesc{ rtComponent.get(), entity.gameEntity.get() });
-		}
-
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		std::string error;
-		m_rayTracingPipeline = context.pipelineFactory->CreateRayTracingPipeline(RayTracing::RayTracingPipelineProperties{}, m_rayTracingMaterial.get(), entityDescs, error);
+		auto rayTracingPipeline = pipelineFactory->CreateRayTracingPipeline(GPURayTracingPipelineProperties{}, m_rayTracingMaterial.get(), sceneEntities, error);
 
-		if (m_rayTracingPipeline == nullptr) {
+		if (rayTracingPipeline == nullptr) {
 			Logger::LogError("Failed to create the ray tracing pipeline: " + error);
 			m_resourceManager->Destroy(m_rayTracingOutput);
 			return;
 		}
+
+		m_rayTracingPipeline.reset(static_cast<RayTracing::DX12RayTracingPipelineModule*>(rayTracingPipeline.release()));
 
 		m_rayTracingPipeline->SetDimensions(context.renderWidth, context.renderHeight);
 
@@ -263,15 +269,19 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		std::string error;
-		Rasterization::RasterizationPipelineProperties properties;
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
+		properties.cullMode = GPUCullMode::Front;
 
 		for (auto& [material, entityList] : materialMap) {
-			auto pipeline = context.pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the rasterization pipeline: " + error);
 				continue;
 			}
+
+			ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false)
 				continue;

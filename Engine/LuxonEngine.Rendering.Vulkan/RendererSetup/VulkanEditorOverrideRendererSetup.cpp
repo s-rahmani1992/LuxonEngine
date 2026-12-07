@@ -72,13 +72,16 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return;
 
 		std::string error;
-		Rasterization::RasterizationPipelineProperties properties;
-		auto pipeline = context.pipelineFactory->CreateRasterizationPipeline(m_overrideMaterial, context.mainRenderPass->GetRenderPass(), properties, error);
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
+		auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(m_overrideMaterial, properties, error);
 
-		if (pipeline == nullptr) {
+		if (abstractPipeline == nullptr) {
 			Logger::LogError("Failed to create the override pipeline: " + error);
 			return;
 		}
+
+		auto* pipeline = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(abstractPipeline.get());
 
 		if (pipeline->Initialize((UInt32)entityList.size()) == false) {
 			Logger::LogError("Failed to create the descriptors of the override pipeline");
@@ -93,8 +96,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 			pipeline->SetEntityGeometry(entityData.entity, entityData.meshController->GetVertexBuffer(), entityData.meshController->GetIndexBuffer(), entityData.indexCount);
 		}
 
-		context.mainRenderPass->AddPipeline(pipeline.get());
-		m_pipelines.push_back(pipeline);
+		context.mainRenderPass->AddPipeline(pipeline);
+		m_pipelines.push_back(std::move(abstractPipeline));
 	}
 
 	void VulkanEditorOverrideRendererSetup::Teardown()

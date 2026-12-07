@@ -4,6 +4,7 @@
 #include "Core/VulkanComputePass.h"
 #include "Core/VulkanCopyPass.h"
 #include "Core/VulkanPassSequence.h"
+#include "Rendering/GPURayTracingPipeline.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanTexture;
@@ -44,7 +45,7 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 		std::vector<VKEntityGPUData> m_entityGPUList;
 
 		ref<VulkanPipelineFactory> m_pipelineFactory;
-		ref<RayTracing::VulkanRayTracingPipelineModule> m_rayTracingModule;
+		Ptr<GPURayTracingPipeline> m_rayTracingModule;
 
 		Ptr<VulkanComputePass> m_computePass;
 		Ptr<VulkanCopyPass> m_copyPass;

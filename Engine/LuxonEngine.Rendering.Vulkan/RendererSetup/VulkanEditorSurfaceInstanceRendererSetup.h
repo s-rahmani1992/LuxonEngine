@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/VulkanRendererSetup.h"
+#include "Rendering/GPUMeshPipeline.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering::Vulkan {
@@ -14,6 +15,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		virtual void Teardown() override;
 
 	private:
-		std::vector<ref<MeshShading::VulkanMeshPipelineModule>> m_pipelines;
+		std::vector<Ptr<GPUMeshPipeline>> m_pipelines;
 	};
 }

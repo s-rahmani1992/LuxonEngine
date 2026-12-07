@@ -30,6 +30,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		virtual ref<ShaderCompiler> GetShaderCompiler() override;
 		virtual ref<MaterialFactory> CreateMaterialFactory() override;
 		virtual GPUResourceFactory* GetResourceFactory() override;
+		virtual GPUPipelineFactory* GetPipelineFactory() override;
 		~VulkanDeviceManager();
 		ref<VulkanBufferFactory> GetBufferFactory() const { return m_bufferFactory; }
 		VkInstance GetVKInstance() const { return m_instance; }

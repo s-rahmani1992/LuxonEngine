@@ -48,15 +48,19 @@ namespace LuxonEngine::Rendering::Vulkan {
 		constexpr UInt32 trianglesPerTaskGroup = 32 * 32;
 
 		std::string error;
-		MeshShading::MeshPipelineProperties properties;
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPUMeshPipelineProperties properties;
+		properties.renderTargetFormats = { context.mainRenderTargetFormat };
 
 		for (auto& [material, spikeList] : spikeMap) {
-			auto pipeline = context.pipelineFactory->CreateMeshPipeline(material, context.mainRenderPass->GetRenderPass(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateMeshPipeline(material, properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the spike mesh pipeline: " + error);
 				continue;
 			}
+
+			auto* pipeline = static_cast<MeshShading::VulkanMeshPipelineModule*>(abstractPipeline.get());
 
 			if (pipeline->Initialize((UInt32)spikeList.size()) == false) {
 				Logger::LogError("Failed to create the descriptors of the spike mesh pipeline");
@@ -82,8 +86,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 				pipeline->SetEntityThreadGroupCount(spikeData.entity, (triangleCount + trianglesPerTaskGroup - 1) / trianglesPerTaskGroup);
 			}
 
-			context.mainRenderPass->AddPipeline(pipeline.get());
-			m_pipelines.push_back(pipeline);
+			context.mainRenderPass->AddPipeline(pipeline);
+			m_pipelines.push_back(std::move(abstractPipeline));
 		}
 	}
 

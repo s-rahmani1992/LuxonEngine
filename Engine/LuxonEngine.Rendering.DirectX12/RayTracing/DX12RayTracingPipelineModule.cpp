@@ -173,4 +173,50 @@ namespace LuxonEngine::Rendering::DX12::RayTracing {
 		commandList->DispatchRays(&m_dispatchDesc);
 		return true;
 	}
+
+	bool DX12RayTracingPipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+	{
+		ShaderResourceKind kind;
+
+		if (buffer == nullptr || m_resourceTable == nullptr || m_resourceTable->GetGlobalKind(name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(*static_cast<DX12Buffer*>(buffer), kind);
+		return handle.ptr != 0 && SetDescriptor(name, handle);
+	}
+
+	bool DX12RayTracingPipelineModule::SetTexture(const char* name, GPUTexture* texture)
+	{
+		ShaderResourceKind kind;
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+
+		if (dx12Texture == nullptr || m_resourceTable == nullptr || m_resourceTable->GetGlobalKind(name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(*dx12Texture, kind);
+		return handle.ptr != 0 && SetDescriptor(name, handle);
+	}
+
+	bool DX12RayTracingPipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+	{
+		ShaderResourceKind kind;
+
+		if (buffer == nullptr || m_resourceTable == nullptr || m_resourceTable->GetEntityKind(entity, name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(*static_cast<DX12Buffer*>(buffer), kind);
+		return handle.ptr != 0 && SetEntityDescriptor(entity, name, handle);
+	}
+
+	bool DX12RayTracingPipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+	{
+		ShaderResourceKind kind;
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+
+		if (dx12Texture == nullptr || m_resourceTable == nullptr || m_resourceTable->GetEntityKind(entity, name, kind) == false)
+			return false;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE handle = GetBindingHandle(*dx12Texture, kind);
+		return handle.ptr != 0 && SetEntityDescriptor(entity, name, handle);
+	}
 }

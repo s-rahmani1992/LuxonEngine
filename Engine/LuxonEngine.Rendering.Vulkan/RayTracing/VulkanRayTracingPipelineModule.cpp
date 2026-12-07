@@ -9,6 +9,8 @@
 #include "Rendering/GPUMeshController.h"
 #include "Core/Mesh.h"
 #include "Core/VulkanBufferFactory.h"
+#include "Core/VulkanBuffer.h"
+#include "Core/VulkanTexture.h"
 #include "RayTracing/VulkanBLAS.h"
 #include "Core/VulkanUtilities.h"
 #include "SPIRVRayTracingProgram.h"
@@ -672,4 +674,44 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingPipelineModule:
 
 	std::memcpy(constantIT->second.location, data, size);
 	return true;
+}
+
+void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingPipelineModule::SetDimensions(UInt32 width, UInt32 height)
+{
+	SetExtent(VkExtent2D{ width, height });
+}
+
+bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingPipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+{
+	return buffer != nullptr && SetBuffer(name, static_cast<VulkanBuffer*>(buffer)->GetBuffer());
+}
+
+bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingPipelineModule::SetTexture(const char* name, GPUTexture* texture)
+{
+	auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+	auto descriptorData = m_reflection.GetDescriptorData(name);
+
+	if (vulkanTexture == nullptr || descriptorData == nullptr)
+		return false;
+
+	const VkImageLayout layout = descriptorData->descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	return SetImage(name, vulkanTexture->GetView(), layout);
+}
+
+bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingPipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+{
+	return buffer != nullptr && SetEntityBuffer(entity, name, static_cast<VulkanBuffer*>(buffer)->GetBuffer());
+}
+
+bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingPipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+{
+	auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+	UInt32 instanceIndex = 0;
+	auto descriptorData = FindEntityDescriptor(entity, name, instanceIndex);
+
+	if (vulkanTexture == nullptr || descriptorData == nullptr)
+		return false;
+
+	const VkImageLayout layout = descriptorData->descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	return SetEntityImage(entity, name, vulkanTexture->GetView(), layout);
 }

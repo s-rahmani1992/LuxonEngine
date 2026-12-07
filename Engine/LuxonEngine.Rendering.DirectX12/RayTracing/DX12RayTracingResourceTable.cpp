@@ -84,6 +84,7 @@ namespace LuxonEngine::Rendering::DX12::RayTracing {
 			HeapData heapData{
 				.rootParamIndex = rootParameterLayout.GetRootParameterIndex(resource.name),
 				.name = resource.name.c_str(),
+				.kind = resource.kind,
 				.descriptorCount = resource.count,
 			};
 
@@ -228,6 +229,35 @@ namespace LuxonEngine::Rendering::DX12::RayTracing {
 
 		auto& heapData = m_globalHeapValues[layoutIt->second];
 		m_device->CopyDescriptorsSimple(heapData.descriptorCount, heapData.cpuHandle, sourceHandle, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+		return true;
+	}
+
+	bool DX12RayTracingResourceTable::GetGlobalKind(const char* name, ShaderResourceKind& kind) const
+	{
+		auto layoutIt = m_globalLayout.find(name);
+
+		if (layoutIt == m_globalLayout.end())
+			return false;
+
+		kind = m_globalHeapValues[layoutIt->second].kind;
+		return true;
+	}
+
+	bool DX12RayTracingResourceTable::GetEntityKind(GameEntity* entity, const char* name, ShaderResourceKind& kind) const
+	{
+		auto entityIt = m_entityIndices.find(entity);
+
+		if (entityIt == m_entityIndices.end())
+			return false;
+
+		auto& entityData = m_entityDataList[entityIt->second];
+		auto& layout = m_blocks[entityData.block].entityLayout;
+		auto layoutIt = layout.find(name);
+
+		if (layoutIt == layout.end())
+			return false;
+
+		kind = entityData.resources[layoutIt->second].kind;
 		return true;
 	}
 

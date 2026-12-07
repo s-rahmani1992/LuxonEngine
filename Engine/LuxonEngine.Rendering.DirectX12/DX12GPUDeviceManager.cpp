@@ -149,3 +149,8 @@ LuxonEngine::Rendering::GPUResourceFactory* LuxonEngine::Rendering::DX12::DX12GP
 {
 	return m_resourceManager.get();
 }
+
+LuxonEngine::Rendering::GPUPipelineFactory* LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetPipelineFactory()
+{
+	return m_pipelineFactory.get();
+}

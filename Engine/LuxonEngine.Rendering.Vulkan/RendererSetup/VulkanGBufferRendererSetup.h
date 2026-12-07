@@ -1,5 +1,7 @@
 #pragma once
 #include "Core/VulkanRendererSetup.h"
+#include "Rendering/GPURasterizationPipeline.h"
+#include "Rendering/GPURayTracingPipeline.h"
 #include "Core/VulkanRenderPass.h"
 #include "Core/VulkanRenderTexture.h"
 #include "Core/VulkanDepthTexture.h"
@@ -42,12 +44,12 @@ namespace LuxonEngine::Rendering::Vulkan {
 		Ptr<VulkanRenderTexture> m_renderTextures[TargetCount];
 		Ptr<VulkanDepthTexture> m_depthTexture;
 		Ptr<VulkanRenderPass> m_gBufferPass;
-		ref<Rasterization::VulkanRasterizationPipelineModule> m_gBufferRasterization;
+		Ptr<GPURasterizationPipeline> m_gBufferRasterization;
 
 		ref<Material> m_rayTracingMaterial;
 		Ptr<VulkanTexture> m_rayTracingOutput;
-		ref<RayTracing::VulkanRayTracingPipelineModule> m_rayTracingPipeline;
+		Ptr<GPURayTracingPipeline> m_rayTracingPipeline;
 
-		std::vector<ref<Rasterization::VulkanRasterizationPipelineModule>> m_pipelines;
+		std::vector<Ptr<GPURasterizationPipeline>> m_pipelines;
 	};
 }

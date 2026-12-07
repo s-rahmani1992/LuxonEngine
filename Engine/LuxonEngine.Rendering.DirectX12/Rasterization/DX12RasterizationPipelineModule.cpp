@@ -2,6 +2,8 @@
 #include "DX12RasterizationPipelineModule.h"
 #include "HLSLRasterizationProgram.h"
 #include "Rendering/Material.h"
+#include "DX12MeshController.h"
+#include "Core/Mesh.h"
 
 namespace LuxonEngine::Rendering::DX12::Rasterization {
 	DX12RasterizationPipelineModule::DX12RasterizationPipelineModule(ID3D12Device10* device, const ComPtr<ID3D12PipelineState>& pipelineState, ID3D12RootSignature* rootSignature, const HLSLRasterizationProgram* program, Material* material, D3D12_PRIMITIVE_TOPOLOGY_TYPE topologyType, bool stripTopology)
@@ -127,5 +129,50 @@ namespace LuxonEngine::Rendering::DX12::Rasterization {
 		// every registered entity is drawn with its own geometry
 		for (UInt32 slot = 0; slot < m_resourceManager->GetEntitySlotCount(); slot++)
 			DrawSlot(commandList, slot);
+	}
+
+	bool DX12RasterizationPipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetBuffer(name, *static_cast<DX12Buffer*>(buffer));
+	}
+
+	bool DX12RasterizationPipelineModule::SetTexture(const char* name, GPUTexture* texture)
+	{
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+		return dx12Texture != nullptr && m_resourceManager->SetTexture(name, *dx12Texture);
+	}
+
+	bool DX12RasterizationPipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetEntityBuffer(entity, name, *static_cast<DX12Buffer*>(buffer));
+	}
+
+	bool DX12RasterizationPipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+	{
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+		return dx12Texture != nullptr && m_resourceManager->SetEntityTexture(entity, name, *dx12Texture);
+	}
+
+	bool DX12RasterizationPipelineModule::SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size)
+	{
+		return m_resourceManager->SetEntityConstantData(entity, name, data, size);
+	}
+
+	bool DX12RasterizationPipelineModule::SetEntityGeometry(GameEntity* entity, GPUMeshController* meshController)
+	{
+		auto* dx12MeshController = dynamic_cast<DX12MeshController*>(meshController);
+
+		if (dx12MeshController == nullptr)
+			return false;
+
+		return SetEntityGeometry(entity, *dx12MeshController->GetVertexView(), *dx12MeshController->GetIndexView(), dx12MeshController->GetMesh()->GetIndexCount());
+	}
+
+	bool DX12RasterizationPipelineModule::SetEntityGeometry(GameEntity* entity, GPUBuffer* vertexBuffer, UInt32 vertexCount)
+	{
+		if (vertexBuffer == nullptr)
+			return false;
+
+		return SetEntityGeometry(entity, static_cast<DX12Buffer*>(vertexBuffer)->GetVertexBufferView(), vertexCount);
 	}
 }

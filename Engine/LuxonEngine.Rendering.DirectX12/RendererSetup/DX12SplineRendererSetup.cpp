@@ -58,7 +58,9 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		std::string error;
-		m_computeModule = context.pipelineFactory->CreateComputePipeline(computeProgram.get(), error);
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		auto abstractCompute = pipelineFactory->CreateComputePipeline(computeProgram.get(), error);
+		m_computeModule.reset(static_cast<Compute::DX12ComputePipelineModule*>(abstractCompute.release()));
 
 		if (m_computeModule == nullptr) {
 			Logger::LogError("Failed to create the spline compute pipeline: " + error);
@@ -117,18 +119,20 @@ namespace LuxonEngine::Rendering::DX12 {
 		context.computePass->AddPipeline(m_computeModule);
 
 		// the geometry shader turns every line of the strip into a quad, so the quads do not have a fixed winding
-		Rasterization::RasterizationPipelineProperties properties;
-		properties.topologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
+		GPURasterizationPipelineProperties properties;
+		properties.topology = GPUPrimitiveTopology::Line;
 		properties.stripTopology = true;
-		properties.cullMode = D3D12_CULL_MODE_NONE;
+		properties.cullMode = GPUCullMode::None;
 
 		for (auto& [material, splineIndices] : materialMap) {
-			auto pipeline = context.pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the spline rasterization pipeline: " + error);
 				continue;
 			}
+
+			ref<Rasterization::DX12RasterizationPipelineModule> pipeline(static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.release()));
 
 			if (pipeline->Initialize((UInt32)splineIndices.size()) == false)
 				continue;

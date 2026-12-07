@@ -344,6 +344,7 @@ LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::~VulkanDeviceManager()
 	func(m_instance, m_debugMessenger, nullptr);
 #endif
 
+	m_pipelineFactory.reset();
 	vkDestroyDevice(m_graphicDevice, nullptr);
 	vkDestroyInstance(m_instance, nullptr);
 }
@@ -452,4 +453,9 @@ bool LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CheckDeviceSwapChainSu
 LuxonEngine::Rendering::GPUResourceFactory* LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::GetResourceFactory()
 {
 	return m_bufferFactory.get();
+}
+
+LuxonEngine::Rendering::GPUPipelineFactory* LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::GetPipelineFactory()
+{
+	return m_pipelineFactory.get();
 }

@@ -69,4 +69,31 @@ namespace LuxonEngine::Rendering::DX12::MeshShading {
 		m_threadGroupCounts[slot] = { x, y, z };
 		return true;
 	}
+
+	bool DX12MeshPipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetBuffer(name, *static_cast<DX12Buffer*>(buffer));
+	}
+
+	bool DX12MeshPipelineModule::SetTexture(const char* name, GPUTexture* texture)
+	{
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+		return dx12Texture != nullptr && m_resourceManager->SetTexture(name, *dx12Texture);
+	}
+
+	bool DX12MeshPipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetEntityBuffer(entity, name, *static_cast<DX12Buffer*>(buffer));
+	}
+
+	bool DX12MeshPipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+	{
+		auto* dx12Texture = dynamic_cast<DX12Texture*>(texture);
+		return dx12Texture != nullptr && m_resourceManager->SetEntityTexture(entity, name, *dx12Texture);
+	}
+
+	bool DX12MeshPipelineModule::SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size)
+	{
+		return m_resourceManager->SetEntityConstantData(entity, name, data, size);
+	}
 }

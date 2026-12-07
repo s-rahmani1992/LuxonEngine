@@ -37,6 +37,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		virtual ref<ShaderCompiler> GetShaderCompiler() override;
 		virtual ref<MaterialFactory> CreateMaterialFactory() override;
 		virtual GPUResourceFactory* GetResourceFactory() override;
+		virtual GPUPipelineFactory* GetPipelineFactory() override;
 		~DX12GPUDeviceManager();
 		ref<DX12CommandExecuter> CreateCommandExecuter();
 	private:

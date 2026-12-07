@@ -2,6 +2,7 @@
 #include "vulkan-pch.h"
 #include "Core/SPIRVReflection.h"
 #include "VulkanRayTracingPipelineBuilder.h"
+#include "Rendering/GPURayTracingPipeline.h"
 #include <map>
 
 namespace LuxonEngine {
@@ -23,7 +24,7 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 	class SPIRVRayTracingProgram;
 	class SPIRVRayTracingProgramVariant;
 
-	class VulkanRayTracingPipelineModule {
+	class VulkanRayTracingPipelineModule : public GPURayTracingPipeline {
 	public:
 		VulkanRayTracingPipelineModule();
 		~VulkanRayTracingPipelineModule();
@@ -36,6 +37,11 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 		bool SetEntityBuffer(GameEntity* entity, const char* name, VkBuffer buffer, VkDeviceSize offset = 0, VkDeviceSize range = VK_WHOLE_SIZE);
 		bool SetEntityImage(GameEntity* entity, const char* name, VkImageView imageView, VkImageLayout imageLayout = VK_IMAGE_LAYOUT_GENERAL);
 		void SetExtent(const VkExtent2D& extent);
+		void SetDimensions(UInt32 width, UInt32 height) override;
+		bool SetBuffer(const char* name, GPUBuffer* buffer) override;
+		bool SetTexture(const char* name, GPUTexture* texture) override;
+		bool SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer) override;
+		bool SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture) override;
 		bool SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size);
 
 		template<typename T>

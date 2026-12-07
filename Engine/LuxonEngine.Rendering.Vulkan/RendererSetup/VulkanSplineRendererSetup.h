@@ -1,6 +1,8 @@
 #pragma once
 #include "Core/VulkanRendererSetup.h"
 #include "Core/VulkanBuffer.h"
+#include "Rendering/GPURasterizationPipeline.h"
+#include "Rendering/GPUComputePipeline.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering {
@@ -34,7 +36,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		};
 
 		std::vector<SplineGPUData> m_splines;
-		ref<Compute::VulkanComputePipelineModule> m_computeModule;
-		std::vector<ref<Rasterization::VulkanRasterizationPipelineModule>> m_pipelines;
+		Ptr<GPUComputePipeline> m_computeModule;
+		std::vector<Ptr<GPURasterizationPipeline>> m_pipelines;
 	};
 }

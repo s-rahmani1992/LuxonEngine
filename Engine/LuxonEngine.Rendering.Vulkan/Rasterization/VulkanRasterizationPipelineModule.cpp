@@ -1,4 +1,6 @@
 #include "vulkan-pch.h"
+#include "Core/VulkanMeshController.h"
+#include "Core/Mesh.h"
 #include "VulkanRasterizationPipelineModule.h"
 #include "SPIRVRasterizationProgram.h"
 
@@ -129,5 +131,50 @@ namespace LuxonEngine::Rendering::Vulkan::Rasterization {
 
 		for (UInt32 slot = 0; slot < m_resourceManager->GetEntitySlotCount(); slot++)
 			DrawSlot(commandBuffer, slot);
+	}
+
+	bool VulkanRasterizationPipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetBuffer(name, *static_cast<VulkanBuffer*>(buffer));
+	}
+
+	bool VulkanRasterizationPipelineModule::SetTexture(const char* name, GPUTexture* texture)
+	{
+		auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+		return vulkanTexture != nullptr && m_resourceManager->SetTexture(name, *vulkanTexture);
+	}
+
+	bool VulkanRasterizationPipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetEntityBuffer(entity, name, *static_cast<VulkanBuffer*>(buffer));
+	}
+
+	bool VulkanRasterizationPipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+	{
+		auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+		return vulkanTexture != nullptr && m_resourceManager->SetEntityTexture(entity, name, *vulkanTexture);
+	}
+
+	bool VulkanRasterizationPipelineModule::SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size)
+	{
+		return m_resourceManager->SetEntityConstantData(entity, name, data, size);
+	}
+
+	bool VulkanRasterizationPipelineModule::SetEntityGeometry(GameEntity* entity, GPUMeshController* meshController)
+	{
+		auto* vulkanMeshController = dynamic_cast<VulkanMeshController*>(meshController);
+
+		if (vulkanMeshController == nullptr)
+			return false;
+
+		return SetEntityGeometry(entity, vulkanMeshController->GetVertexBuffer(), vulkanMeshController->GetIndexBuffer(), vulkanMeshController->GetMesh()->GetIndexCount());
+	}
+
+	bool VulkanRasterizationPipelineModule::SetEntityGeometry(GameEntity* entity, GPUBuffer* vertexBuffer, UInt32 vertexCount)
+	{
+		if (vertexBuffer == nullptr)
+			return false;
+
+		return SetEntityGeometry(entity, static_cast<VulkanBuffer*>(vertexBuffer)->GetBuffer(), vertexCount);
 	}
 }

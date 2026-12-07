@@ -43,6 +43,10 @@ namespace LuxonEngine::Rendering::DX12::RayTracing {
 
 		bool SetEntityDescriptor(GameEntity* entity, const char* name, D3D12_CPU_DESCRIPTOR_HANDLE sourceHandle);
 
+		bool GetGlobalKind(const char* name, ShaderResourceKind& kind) const;
+
+		bool GetEntityKind(GameEntity* entity, const char* name, ShaderResourceKind& kind) const;
+
 		void UpdateModifiedTextures();
 
 		void UpdateModifiedValues();
@@ -63,6 +67,7 @@ namespace LuxonEngine::Rendering::DX12::RayTracing {
 		struct HeapData {
 			UInt32 rootParamIndex;
 			const char* name; // points into the reflection of the program
+			ShaderResourceKind kind = ShaderResourceKind::ConstantBuffer;
 			UInt32 descriptorCount = 1;
 			D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = D3D12_CPU_DESCRIPTOR_HANDLE{ .ptr = 0 };
 			D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = D3D12_GPU_DESCRIPTOR_HANDLE{ .ptr = 0 };

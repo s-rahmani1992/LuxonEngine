@@ -2,6 +2,7 @@
 #include "vulkan-pch.h"
 #include "BasicTypes.h"
 #include "Core/VulkanMaterialResourceManager.h"
+#include "Rendering/GPUMeshPipeline.h"
 #include <memory>
 #include <vector>
 
@@ -16,7 +17,7 @@ namespace LuxonEngine::Rendering {
 namespace LuxonEngine::Rendering::Vulkan::MeshShading {
 	class SPIRVMeshProgram;
 
-	class VulkanMeshPipelineModule {
+	class VulkanMeshPipelineModule : public GPUMeshPipeline {
 	public:
 		VulkanMeshPipelineModule(VkDevice device, VkPipeline pipeline, const SPIRVMeshProgram* program, Material* material);
 
@@ -25,13 +26,13 @@ namespace LuxonEngine::Rendering::Vulkan::MeshShading {
 		VulkanMeshPipelineModule(const VulkanMeshPipelineModule&) = delete;
 		VulkanMeshPipelineModule& operator=(const VulkanMeshPipelineModule&) = delete;
 
-		bool Initialize(UInt32 entityCount = 0);
+		bool Initialize(UInt32 entityCount = 0) override;
 
-		void UpdateModifiedTextures();
+		void UpdateModifiedTextures() override;
 
 		void Dispatch(VkCommandBuffer commandBuffer);
 
-		bool SetEntityThreadGroupCount(GameEntity* entity, UInt32 x, UInt32 y = 1, UInt32 z = 1);
+		bool SetEntityThreadGroupCount(GameEntity* entity, UInt32 x, UInt32 y = 1, UInt32 z = 1) override;
 
 		bool SetDescriptor(const char* name, VkBuffer buffer, VkDeviceSize offset = 0, VkDeviceSize range = VK_WHOLE_SIZE);
 
@@ -49,6 +50,17 @@ namespace LuxonEngine::Rendering::Vulkan::MeshShading {
 		inline VkPipeline GetPipeline() const { return m_pipeline; }
 		inline const SPIRVMeshProgram* GetProgram() const { return m_meshProgram; }
 		inline Material* GetMaterial() const { return m_material; }
+
+		bool SetBuffer(const char* name, GPUBuffer* buffer) override;
+
+		bool SetTexture(const char* name, GPUTexture* texture) override;
+
+		bool SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer) override;
+
+		bool SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture) override;
+
+	protected:
+		bool SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size) override;
 
 	private:
 		struct ThreadGroupCount {

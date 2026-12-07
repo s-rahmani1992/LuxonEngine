@@ -54,15 +54,18 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 
 		std::string error;
-		Rasterization::RasterizationPipelineProperties properties;
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPURasterizationPipelineProperties properties;
 
 		for (auto& [material, entityList] : materialMap) {
-			auto pipeline = context.pipelineFactory->CreateRasterizationPipeline(material, context.mainRenderPass->GetRenderPass(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(material, properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the rasterization pipeline: " + error);
 				continue;
 			}
+
+			auto* pipeline = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(abstractPipeline.get());
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false) {
 				Logger::LogError("Failed to create the descriptors of the rasterization pipeline");
@@ -80,8 +83,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 				pipeline->SetEntityGeometry(entityData.entity, entityData.meshController->GetVertexBuffer(), entityData.meshController->GetIndexBuffer(), entityData.indexCount);
 			}
 
-			context.mainRenderPass->AddPipeline(pipeline.get());
-			m_pipelines.push_back(pipeline);
+			context.mainRenderPass->AddPipeline(pipeline);
+			m_pipelines.push_back(std::move(abstractPipeline));
 		}
 	}
 

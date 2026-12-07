@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 #include "BasicTypes.h"
+#include "Rendering/GPUPipelineFactory.h"
 #include <string>
 #include <vector>
 
@@ -21,6 +22,8 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		struct MeshPipelineProperties {
 			bool enableDepthTest = true;
+			std::vector<DXGI_FORMAT> renderTargetFormats; // overrides the formats of the pixel shader reflection when it is not empty. at most 8 render targets
+			DXGI_FORMAT depthFormat = DXGI_FORMAT_D32_FLOAT;
 		};
 	}
 
@@ -35,6 +38,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			bool stripTopology = false; // draws line or triangle strips instead of lists. points have no strip
 			D3D12_CULL_MODE cullMode = D3D12_CULL_MODE_FRONT;
 			std::vector<DXGI_FORMAT> renderTargetFormats; // overrides the formats of the pixel shader reflection when it is not empty. at most 8 render targets
+			DXGI_FORMAT depthFormat = DXGI_FORMAT_D32_FLOAT;
 		};
 	}
 
@@ -58,28 +62,31 @@ namespace LuxonEngine::Rendering::DX12 {
 		};
 	}
 
-	class DX12PipelineFactory {
+	class DX12PipelineFactory : public GPUPipelineFactory {
 	public:
 		DX12PipelineFactory(ID3D12Device10* device);
 
-		ref<MeshShading::DX12MeshPipelineModule> CreateMeshPipeline(Material* material, const MeshShading::MeshPipelineProperties& properties, std::string& error);
-		ref<MeshShading::DX12MeshPipelineModule> CreateMeshPipeline(const ShaderProgram* program, const MeshShading::MeshPipelineProperties& properties, std::string& error);
+		Ptr<GPURasterizationPipeline> CreateRasterizationPipeline(Material* material, const GPURasterizationPipelineProperties& properties, std::string& error) override;
+		Ptr<GPURasterizationPipeline> CreateRasterizationPipeline(const ShaderProgram* program, const GPURasterizationPipelineProperties& properties, std::string& error) override;
 
-		ref<Rasterization::DX12RasterizationPipelineModule> CreateRasterizationPipeline(Material* material, const Rasterization::RasterizationPipelineProperties& properties, std::string& error);
-		ref<Rasterization::DX12RasterizationPipelineModule> CreateRasterizationPipeline(const ShaderProgram* program, const Rasterization::RasterizationPipelineProperties& properties, std::string& error);
+		Ptr<GPUMeshPipeline> CreateMeshPipeline(Material* material, const GPUMeshPipelineProperties& properties, std::string& error) override;
+		Ptr<GPUMeshPipeline> CreateMeshPipeline(const ShaderProgram* program, const GPUMeshPipelineProperties& properties, std::string& error) override;
 
-		ref<Compute::DX12ComputePipelineModule> CreateComputePipeline(Material* material, std::string& error);
-		ref<Compute::DX12ComputePipelineModule> CreateComputePipeline(const ShaderProgram* program, std::string& error);
+		Ptr<GPUComputePipeline> CreateComputePipeline(Material* material, std::string& error) override;
+		Ptr<GPUComputePipeline> CreateComputePipeline(const ShaderProgram* program, std::string& error) override;
 
-		ref<RayTracing::DX12RayTracingPipelineModule> CreateRayTracingPipeline(const RayTracing::RayTracingPipelineProperties& properties, Material* globalMaterial,
-			const std::vector<RayTracing::RayTracingEntityDesc>& entities, std::string& error);
+		Ptr<GPURayTracingPipeline> CreateRayTracingPipeline(const GPURayTracingPipelineProperties& properties, Material* globalMaterial,
+			const std::vector<ref<GameEntity>>& entities, std::string& error) override;
 
 	private:
-		ref<Compute::DX12ComputePipelineModule> CreateComputePipeline(const ShaderProgram* program, Material* material, std::string& error);
+		Ptr<Compute::DX12ComputePipelineModule> CreateComputeModule(const ShaderProgram* program, Material* material, std::string& error);
 
-		ref<MeshShading::DX12MeshPipelineModule> CreateMeshPipeline(const ShaderProgram* program, Material* material, const MeshShading::MeshPipelineProperties& properties, std::string& error);
+		Ptr<MeshShading::DX12MeshPipelineModule> CreateMeshModule(const ShaderProgram* program, Material* material, const MeshShading::MeshPipelineProperties& properties, std::string& error);
 
-		ref<Rasterization::DX12RasterizationPipelineModule> CreateRasterizationPipeline(const ShaderProgram* program, Material* material, const Rasterization::RasterizationPipelineProperties& properties, std::string& error);
+		Ptr<Rasterization::DX12RasterizationPipelineModule> CreateRasterizationModule(const ShaderProgram* program, Material* material, const Rasterization::RasterizationPipelineProperties& properties, std::string& error);
+
+		Ptr<RayTracing::DX12RayTracingPipelineModule> CreateRayTracingModule(const RayTracing::RayTracingPipelineProperties& properties, Material* globalMaterial,
+			const std::vector<RayTracing::RayTracingEntityDesc>& entities, std::string& error);
 
 		template <D3D12_PIPELINE_STATE_SUBOBJECT_TYPE Type, typename T>
 		struct alignas(void*) PsoSubobject

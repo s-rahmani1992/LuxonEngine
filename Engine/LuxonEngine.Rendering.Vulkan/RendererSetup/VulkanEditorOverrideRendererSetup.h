@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/VulkanRendererSetup.h"
+#include "Rendering/GPURasterizationPipeline.h"
 #include <vector>
 
 namespace LuxonEngine::Rendering {
@@ -21,6 +22,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	private:
 		Material* m_overrideMaterial = nullptr;
-		std::vector<ref<Rasterization::VulkanRasterizationPipelineModule>> m_pipelines;
+		std::vector<Ptr<GPURasterizationPipeline>> m_pipelines;
 	};
 }

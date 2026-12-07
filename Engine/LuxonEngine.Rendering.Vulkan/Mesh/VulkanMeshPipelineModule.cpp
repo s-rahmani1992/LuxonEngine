@@ -87,4 +87,31 @@ namespace LuxonEngine::Rendering::Vulkan::MeshShading {
 	{
 		return m_resourceManager->SetEntityDescriptor(entity, name, imageView, imageLayout);
 	}
+
+	bool VulkanMeshPipelineModule::SetBuffer(const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetBuffer(name, *static_cast<VulkanBuffer*>(buffer));
+	}
+
+	bool VulkanMeshPipelineModule::SetTexture(const char* name, GPUTexture* texture)
+	{
+		auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+		return vulkanTexture != nullptr && m_resourceManager->SetTexture(name, *vulkanTexture);
+	}
+
+	bool VulkanMeshPipelineModule::SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer)
+	{
+		return buffer != nullptr && m_resourceManager->SetEntityBuffer(entity, name, *static_cast<VulkanBuffer*>(buffer));
+	}
+
+	bool VulkanMeshPipelineModule::SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture)
+	{
+		auto* vulkanTexture = dynamic_cast<VulkanTexture*>(texture);
+		return vulkanTexture != nullptr && m_resourceManager->SetEntityTexture(entity, name, *vulkanTexture);
+	}
+
+	bool VulkanMeshPipelineModule::SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size)
+	{
+		return m_resourceManager->SetEntityConstantData(entity, name, data, size);
+	}
 }

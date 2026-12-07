@@ -17,6 +17,68 @@
 #include "../RayTracing/HLSLRayTracingProgram.h"
 #include "Rendering/RayTracingComponent.h"
 
+namespace {
+	using namespace LuxonEngine::Rendering;
+	using namespace LuxonEngine::Rendering::DX12;
+
+	D3D12_PRIMITIVE_TOPOLOGY_TYPE ToTopologyType(GPUPrimitiveTopology topology)
+	{
+		switch (topology) {
+		case GPUPrimitiveTopology::Point: return D3D12_PRIMITIVE_TOPOLOGY_TYPE_POINT;
+		case GPUPrimitiveTopology::Line: return D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
+		default: return D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+		}
+	}
+
+	D3D12_CULL_MODE ToCullMode(GPUCullMode cullMode)
+	{
+		switch (cullMode) {
+		case GPUCullMode::Front: return D3D12_CULL_MODE_FRONT;
+		case GPUCullMode::Back: return D3D12_CULL_MODE_BACK;
+		default: return D3D12_CULL_MODE_NONE;
+		}
+	}
+
+	std::vector<DXGI_FORMAT> ToDXGIFormats(const std::vector<GPUFormat>& formats)
+	{
+		std::vector<DXGI_FORMAT> result;
+		for (GPUFormat format : formats)
+			result.push_back(ToDXGIFormat(format));
+		return result;
+	}
+
+	Rasterization::RasterizationPipelineProperties ToDX12Properties(const GPURasterizationPipelineProperties& properties)
+	{
+		return Rasterization::RasterizationPipelineProperties{
+			.enableDepthTest = properties.enableDepthTest,
+			.indexBufferEnabled = properties.indexBufferEnabled,
+			.topologyType = ToTopologyType(properties.topology),
+			.stripTopology = properties.stripTopology,
+			.cullMode = ToCullMode(properties.cullMode),
+			.renderTargetFormats = ToDXGIFormats(properties.renderTargetFormats),
+			.depthFormat = ToDXGIFormat(properties.depthFormat),
+		};
+	}
+
+	MeshShading::MeshPipelineProperties ToDX12Properties(const GPUMeshPipelineProperties& properties)
+	{
+		return MeshShading::MeshPipelineProperties{
+			.enableDepthTest = properties.enableDepthTest,
+			.renderTargetFormats = ToDXGIFormats(properties.renderTargetFormats),
+			.depthFormat = ToDXGIFormat(properties.depthFormat),
+		};
+	}
+
+	RayTracing::RayTracingPipelineProperties ToDX12Properties(const GPURayTracingPipelineProperties& properties)
+	{
+		return RayTracing::RayTracingPipelineProperties{
+			.maxPayloadSize = properties.maxPayloadSize,
+			.maxAttributeSize = properties.maxAttributeSize,
+			.maxRecursionDepth = properties.maxRecursionDepth,
+		};
+	}
+}
+
 namespace LuxonEngine::Rendering::DX12 {
 	DX12PipelineFactory::DX12PipelineFactory(ID3D12Device10* device)
 		:m_device(device)
@@ -24,22 +86,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 	}
 
-	ref<MeshShading::DX12MeshPipelineModule> DX12PipelineFactory::CreateMeshPipeline(Material* material, const MeshShading::MeshPipelineProperties& properties, std::string& error)
-	{
-		if (material == nullptr) {
-			error = "Material is null";
-			return nullptr;
-		}
-
-		return CreateMeshPipeline(material->GetProgram().get(), material, properties, error);
-	}
-
-	ref<MeshShading::DX12MeshPipelineModule> DX12PipelineFactory::CreateMeshPipeline(const ShaderProgram* program, const MeshShading::MeshPipelineProperties& properties, std::string& error)
-	{
-		return CreateMeshPipeline(program, nullptr, properties, error);
-	}
-
-	ref<MeshShading::DX12MeshPipelineModule> DX12PipelineFactory::CreateMeshPipeline(const ShaderProgram* program, Material* material, const MeshShading::MeshPipelineProperties& properties, std::string& error)
+	Ptr<MeshShading::DX12MeshPipelineModule> DX12PipelineFactory::CreateMeshModule(const ShaderProgram* program, Material* material, const MeshShading::MeshPipelineProperties& properties, std::string& error)
 	{
 		auto meshProgram = dynamic_cast<const MeshShading::HLSLMeshProgram*>(program);
 
@@ -116,10 +163,19 @@ namespace LuxonEngine::Rendering::DX12 {
 		};
 
 		//RTVs, from the render target reflection of the pixel shader
-		stream.RTFormats.value = meshProgram->GetRenderTargetFormats();
+		if (properties.renderTargetFormats.empty() == false) {
+			stream.RTFormats.value = D3D12_RT_FORMAT_ARRAY{};
+			stream.RTFormats.value.NumRenderTargets = (UINT)properties.renderTargetFormats.size();
+
+			for (UINT i = 0; i < stream.RTFormats.value.NumRenderTargets; i++)
+				stream.RTFormats.value.RTFormats[i] = properties.renderTargetFormats[i];
+		}
+		else {
+			stream.RTFormats.value = meshProgram->GetRenderTargetFormats();
+		}
 
 		//DSV
-		stream.DSFormat.value = properties.enableDepthTest ? DXGI_FORMAT_D32_FLOAT : DXGI_FORMAT_UNKNOWN;
+		stream.DSFormat.value = properties.enableDepthTest ? properties.depthFormat : DXGI_FORMAT_UNKNOWN;
 
 		//Sampling
 		stream.SampleDesc.value = DXGI_SAMPLE_DESC{
@@ -139,27 +195,10 @@ namespace LuxonEngine::Rendering::DX12 {
 			return nullptr;
 		}
 
-		auto pipeline = std::make_shared<MeshShading::DX12MeshPipelineModule>(m_device, pipelineState, meshProgram->GetRootSignature().Get(), meshProgram, material);
-
-		return pipeline;
+		return std::make_unique<MeshShading::DX12MeshPipelineModule>(m_device, pipelineState, meshProgram->GetRootSignature().Get(), meshProgram, material);
 	}
 
-	ref<Rasterization::DX12RasterizationPipelineModule> DX12PipelineFactory::CreateRasterizationPipeline(Material* material, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
-	{
-		if (material == nullptr) {
-			error = "Material is null";
-			return nullptr;
-		}
-
-		return CreateRasterizationPipeline(material->GetProgram().get(), material, properties, error);
-	}
-
-	ref<Rasterization::DX12RasterizationPipelineModule> DX12PipelineFactory::CreateRasterizationPipeline(const ShaderProgram* program, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
-	{
-		return CreateRasterizationPipeline(program, nullptr, properties, error);
-	}
-
-	ref<Rasterization::DX12RasterizationPipelineModule> DX12PipelineFactory::CreateRasterizationPipeline(const ShaderProgram* program, Material* material, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
+	Ptr<Rasterization::DX12RasterizationPipelineModule> DX12PipelineFactory::CreateRasterizationModule(const ShaderProgram* program, Material* material, const Rasterization::RasterizationPipelineProperties& properties, std::string& error)
 	{
 		auto rasterizationProgram = dynamic_cast<const Rasterization::HLSLRasterizationProgram*>(program);
 
@@ -292,7 +331,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		//DSV
-		pipelineStateDesc.DSVFormat = properties.enableDepthTest ? DXGI_FORMAT_D32_FLOAT : DXGI_FORMAT_UNKNOWN;
+		pipelineStateDesc.DSVFormat = properties.enableDepthTest ? properties.depthFormat : DXGI_FORMAT_UNKNOWN;
 
 		//Sampling
 		pipelineStateDesc.SampleDesc = DXGI_SAMPLE_DESC{
@@ -310,25 +349,10 @@ namespace LuxonEngine::Rendering::DX12 {
 			return nullptr;
 		}
 
-		return std::make_shared<Rasterization::DX12RasterizationPipelineModule>(m_device, pipelineState, rootSignature, rasterizationProgram, material, properties.topologyType, properties.stripTopology);
+		return std::make_unique<Rasterization::DX12RasterizationPipelineModule>(m_device, pipelineState, rootSignature, rasterizationProgram, material, properties.topologyType, properties.stripTopology);
 	}
 
-	ref<Compute::DX12ComputePipelineModule> DX12PipelineFactory::CreateComputePipeline(Material* material, std::string& error)
-	{
-		if (material == nullptr) {
-			error = "Material is null";
-			return nullptr;
-		}
-
-		return CreateComputePipeline(material->GetProgram().get(), material, error);
-	}
-
-	ref<Compute::DX12ComputePipelineModule> DX12PipelineFactory::CreateComputePipeline(const ShaderProgram* program, std::string& error)
-	{
-		return CreateComputePipeline(program, nullptr, error);
-	}
-
-	ref<Compute::DX12ComputePipelineModule> DX12PipelineFactory::CreateComputePipeline(const ShaderProgram* program, Material* material, std::string& error)
+	Ptr<Compute::DX12ComputePipelineModule> DX12PipelineFactory::CreateComputeModule(const ShaderProgram* program, Material* material, std::string& error)
 	{
 		auto computeProgram = dynamic_cast<const Compute::HLSLComputeProgram*>(program);
 
@@ -365,10 +389,10 @@ namespace LuxonEngine::Rendering::DX12 {
 			return nullptr;
 		}
 
-		return std::make_shared<Compute::DX12ComputePipelineModule>(m_device, pipelineState, rootSignature, computeProgram, material);
+		return std::make_unique<Compute::DX12ComputePipelineModule>(m_device, pipelineState, rootSignature, computeProgram, material);
 	}
 
-	ref<RayTracing::DX12RayTracingPipelineModule> DX12PipelineFactory::CreateRayTracingPipeline(const RayTracing::RayTracingPipelineProperties& properties, Material* globalMaterial,
+	Ptr<RayTracing::DX12RayTracingPipelineModule> DX12PipelineFactory::CreateRayTracingModule(const RayTracing::RayTracingPipelineProperties& properties, Material* globalMaterial,
 		const std::vector<RayTracing::RayTracingEntityDesc>& entities, std::string& error)
 	{
 		if (globalMaterial == nullptr) {
@@ -398,7 +422,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			return nullptr;
 		}
 
-		auto rtPipeline = std::make_shared<RayTracing::DX12RayTracingPipelineModule>(m_device, properties);
+		auto rtPipeline = std::make_unique<RayTracing::DX12RayTracingPipelineModule>(m_device, properties);
 		
 		if(rtPipeline->Initialize(globalMaterial, entities) == false) {
 			error = "Failed to initialize the ray tracing pipeline";
@@ -406,5 +430,65 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 		
 		return rtPipeline;
+	}
+
+	Ptr<GPURasterizationPipeline> DX12PipelineFactory::CreateRasterizationPipeline(Material* material, const GPURasterizationPipelineProperties& properties, std::string& error)
+	{
+		if (material == nullptr) {
+			error = "Material is null";
+			return nullptr;
+		}
+
+		return CreateRasterizationModule(material->GetProgram().get(), material, ToDX12Properties(properties), error);
+	}
+
+	Ptr<GPURasterizationPipeline> DX12PipelineFactory::CreateRasterizationPipeline(const ShaderProgram* program, const GPURasterizationPipelineProperties& properties, std::string& error)
+	{
+		return CreateRasterizationModule(program, nullptr, ToDX12Properties(properties), error);
+	}
+
+	Ptr<GPUMeshPipeline> DX12PipelineFactory::CreateMeshPipeline(Material* material, const GPUMeshPipelineProperties& properties, std::string& error)
+	{
+		if (material == nullptr) {
+			error = "Material is null";
+			return nullptr;
+		}
+
+		return CreateMeshModule(material->GetProgram().get(), material, ToDX12Properties(properties), error);
+	}
+
+	Ptr<GPUMeshPipeline> DX12PipelineFactory::CreateMeshPipeline(const ShaderProgram* program, const GPUMeshPipelineProperties& properties, std::string& error)
+	{
+		return CreateMeshModule(program, nullptr, ToDX12Properties(properties), error);
+	}
+
+	Ptr<GPUComputePipeline> DX12PipelineFactory::CreateComputePipeline(Material* material, std::string& error)
+	{
+		if (material == nullptr) {
+			error = "Material is null";
+			return nullptr;
+		}
+
+		return CreateComputeModule(material->GetProgram().get(), material, error);
+	}
+
+	Ptr<GPUComputePipeline> DX12PipelineFactory::CreateComputePipeline(const ShaderProgram* program, std::string& error)
+	{
+		return CreateComputeModule(program, nullptr, error);
+	}
+
+	Ptr<GPURayTracingPipeline> DX12PipelineFactory::CreateRayTracingPipeline(const GPURayTracingPipelineProperties& properties, Material* globalMaterial,
+		const std::vector<ref<GameEntity>>& entities, std::string& error)
+	{
+		std::vector<RayTracing::RayTracingEntityDesc> entityDescs;
+
+		for (auto& entity : entities) {
+			auto rtComponent = entity->GetRayTracingComponent();
+
+			if (rtComponent != nullptr)
+				entityDescs.push_back(RayTracing::RayTracingEntityDesc{ rtComponent.get(), entity.get() });
+		}
+
+		return CreateRayTracingModule(ToDX12Properties(properties), globalMaterial, entityDescs, error);
 	}
 }

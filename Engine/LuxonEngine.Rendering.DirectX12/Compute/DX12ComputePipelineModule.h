@@ -2,6 +2,7 @@
 #include "pch.h"
 #include "BasicTypes.h"
 #include "DX12MaterialResourceManager.h"
+#include "Rendering/GPUComputePipeline.h"
 #include <array>
 #include <memory>
 #include <vector>
@@ -19,7 +20,7 @@ namespace LuxonEngine::Rendering {
 namespace LuxonEngine::Rendering::DX12::Compute {
 	class HLSLComputeProgram;
 
-	class DX12ComputePipelineModule {
+	class DX12ComputePipelineModule : public GPUComputePipeline {
 	public:
 		DX12ComputePipelineModule(ID3D12Device10* device, const ComPtr<ID3D12PipelineState>& pipelineState,
 			ID3D12RootSignature* rootSignature, const HLSLComputeProgram* program, Material* material);
@@ -29,15 +30,15 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 		DX12ComputePipelineModule(const DX12ComputePipelineModule&) = delete;
 		DX12ComputePipelineModule& operator=(const DX12ComputePipelineModule&) = delete;
 
-		bool Initialize(UInt32 entityCount = 0);
+		bool Initialize(UInt32 entityCount = 0) override;
 
-		void UpdateModifiedTextures();
+		void UpdateModifiedTextures() override;
 
 		bool SetDescriptor(const char* name, D3D12_CPU_DESCRIPTOR_HANDLE sourceHandle);
 
 		bool SetEntityDescriptor(GameEntity* entity, const char* name, D3D12_CPU_DESCRIPTOR_HANDLE sourceHandle);
 
-		bool SetEntityThreadGroupCount(GameEntity* entity, UInt32 x, UInt32 y = 1, UInt32 z = 1);
+		bool SetEntityThreadGroupCount(GameEntity* entity, UInt32 x, UInt32 y = 1, UInt32 z = 1) override;
 
 		template<typename T>
 		bool SetEntityConstant(GameEntity* entity, const char* name, const T& value) {
@@ -49,6 +50,17 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 		bool DispatchEntity(ID3D12GraphicsCommandList7* commandList, GameEntity* entity);
 
 		void Dispatch(ID3D12GraphicsCommandList7* commandList);
+
+		bool SetBuffer(const char* name, GPUBuffer* buffer) override;
+
+		bool SetTexture(const char* name, GPUTexture* texture) override;
+
+		bool SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer) override;
+
+		bool SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture) override;
+
+	protected:
+		bool SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size) override;
 
 	private:
 		bool DispatchSlot(ID3D12GraphicsCommandList7* commandList, UInt32 slot);

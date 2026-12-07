@@ -391,6 +391,38 @@ namespace LuxonEngine::Rendering::Vulkan {
 		return WriteDescriptor(entityData->descriptorSet, *descriptorData, nullptr, &imageInfo);
 	}
 
+	bool VulkanMaterialResourceManager::SetBuffer(const char* name, const VulkanBuffer& buffer)
+	{
+		return SetDescriptor(name, buffer.GetBuffer());
+	}
+
+	bool VulkanMaterialResourceManager::SetTexture(const char* name, const VulkanTexture& texture)
+	{
+		const DescriptorData* descriptorData = FindGlobalDescriptor(name);
+
+		if (descriptorData == nullptr || texture.GetView() == VK_NULL_HANDLE)
+			return false;
+
+		const VkImageLayout layout = descriptorData->descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		return SetDescriptor(name, texture.GetView(), layout);
+	}
+
+	bool VulkanMaterialResourceManager::SetEntityBuffer(GameEntity* entity, const char* name, const VulkanBuffer& buffer)
+	{
+		return SetEntityDescriptor(entity, name, buffer.GetBuffer());
+	}
+
+	bool VulkanMaterialResourceManager::SetEntityTexture(GameEntity* entity, const char* name, const VulkanTexture& texture)
+	{
+		const DescriptorData* descriptorData = FindEntityDescriptor(name);
+
+		if (descriptorData == nullptr || texture.GetView() == VK_NULL_HANDLE)
+			return false;
+
+		const VkImageLayout layout = descriptorData->descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		return SetEntityDescriptor(entity, name, texture.GetView(), layout);
+	}
+
 	const VulkanMaterialResourceManager::DescriptorData* VulkanMaterialResourceManager::FindGlobalDescriptor(const char* name) const
 	{
 		if (name == nullptr || ShaderInternalNames::IsGlobal(name) == false)

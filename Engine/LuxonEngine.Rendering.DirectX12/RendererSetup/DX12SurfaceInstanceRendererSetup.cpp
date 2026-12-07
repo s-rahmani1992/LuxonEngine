@@ -65,16 +65,19 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		// one task group per cell, every dimension of a DispatchMesh is limited to 65535 groups
 		constexpr UInt32 maxGroupsPerDimension = 65535;
-		MeshShading::MeshPipelineProperties properties;
+		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
+		GPUMeshPipelineProperties properties;
 		std::string error;
 
 		for (auto& [material, surfaceInstanceList] : surfaceInstanceMap) {
-			ref<MeshShading::DX12MeshPipelineModule> pipeline = context.pipelineFactory->CreateMeshPipeline(material.get(), properties, error);
+			auto abstractPipeline = pipelineFactory->CreateMeshPipeline(material.get(), properties, error);
 
-			if (pipeline == nullptr) {
+			if (abstractPipeline == nullptr) {
 				Logger::LogError("Failed to create the surface instance pipeline: " + error);
 				continue;
 			}
+
+			ref<MeshShading::DX12MeshPipelineModule> pipeline(static_cast<MeshShading::DX12MeshPipelineModule*>(abstractPipeline.release()));
 
 			if (pipeline->Initialize((UInt32)surfaceInstanceList.size()) == false)
 				continue;

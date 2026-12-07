@@ -3,6 +3,7 @@
 #include "BasicTypes.h"
 #include "Rendering/ShaderReflection.h"
 #include "HLSLShaderProgram.h"
+#include "DX12ResourceBinding.h"
 #include <map>
 #include <string>
 #include <string_view>
@@ -45,6 +46,14 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		bool SetEntityDescriptor(GameEntity* entity, const char* name, D3D12_CPU_DESCRIPTOR_HANDLE sourceHandle);
 
+		bool SetBuffer(const char* name, const DX12Buffer& buffer);
+
+		bool SetTexture(const char* name, const DX12Texture& texture);
+
+		bool SetEntityBuffer(GameEntity* entity, const char* name, const DX12Buffer& buffer);
+
+		bool SetEntityTexture(GameEntity* entity, const char* name, const DX12Texture& texture);
+
 		template<typename T>
 		bool SetEntityConstant(GameEntity* entity, const char* name, const T& value) {
 			return SetEntityConstantData(entity, name, &value, sizeof(T));
@@ -68,6 +77,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		struct HeapData {
 			UInt32 rootParamIndex;
 			const char* name; // points into the reflection of the program
+			ShaderResourceKind kind = ShaderResourceKind::ConstantBuffer;
 			UInt32 descriptorCount = 1;
 			UInt32 heapOffset;
 			D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = D3D12_CPU_DESCRIPTOR_HANDLE{ .ptr = 0 };
@@ -92,6 +102,10 @@ namespace LuxonEngine::Rendering::DX12 {
 			std::vector<HeapData> resources;
 			std::vector<ConstantData> constants;
 		};
+
+		bool FindGlobalKind(const char* name, ShaderResourceKind& kind) const;
+
+		bool FindEntityKind(const char* name, ShaderResourceKind& kind) const;
 
 		bool ResizeDescriptorHeap();
 

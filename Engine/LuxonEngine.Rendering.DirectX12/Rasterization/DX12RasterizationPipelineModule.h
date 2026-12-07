@@ -2,6 +2,7 @@
 #include "pch.h"
 #include "BasicTypes.h"
 #include "DX12MaterialResourceManager.h"
+#include "Rendering/GPURasterizationPipeline.h"
 #include <memory>
 #include <vector>
 
@@ -18,7 +19,7 @@ namespace LuxonEngine::Rendering {
 namespace LuxonEngine::Rendering::DX12::Rasterization {
 	class HLSLRasterizationProgram;
 
-	class DX12RasterizationPipelineModule {
+	class DX12RasterizationPipelineModule : public GPURasterizationPipeline {
 	public:
 		DX12RasterizationPipelineModule(ID3D12Device10* device, const ComPtr<ID3D12PipelineState>& pipelineState,
 			ID3D12RootSignature* rootSignature, const HLSLRasterizationProgram* program, Material* material, D3D12_PRIMITIVE_TOPOLOGY_TYPE topologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE, bool stripTopology = false);
@@ -28,9 +29,9 @@ namespace LuxonEngine::Rendering::DX12::Rasterization {
 		DX12RasterizationPipelineModule(const DX12RasterizationPipelineModule&) = delete;
 		DX12RasterizationPipelineModule& operator=(const DX12RasterizationPipelineModule&) = delete;
 
-		bool Initialize(UInt32 entityCount = 0);
+		bool Initialize(UInt32 entityCount = 0) override;
 
-		void UpdateModifiedTextures();
+		void UpdateModifiedTextures() override;
 
 		bool SetDescriptor(const char* name, D3D12_CPU_DESCRIPTOR_HANDLE sourceHandle);
 
@@ -64,6 +65,21 @@ namespace LuxonEngine::Rendering::DX12::Rasterization {
 		bool SetEntityConstant(GameEntity* entity, const char* name, const T& value) {
 			return m_resourceManager->SetEntityConstant(entity, name, value);
 		}
+
+		bool SetBuffer(const char* name, GPUBuffer* buffer) override;
+
+		bool SetTexture(const char* name, GPUTexture* texture) override;
+
+		bool SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer) override;
+
+		bool SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture) override;
+
+		bool SetEntityGeometry(GameEntity* entity, GPUMeshController* meshController) override;
+
+		bool SetEntityGeometry(GameEntity* entity, GPUBuffer* vertexBuffer, UInt32 vertexCount) override;
+
+	protected:
+		bool SetEntityConstantData(GameEntity* entity, const char* name, const void* data, UInt32 size) override;
 
 	private:
 		bool DrawSlot(ID3D12GraphicsCommandList7* commandList, UInt32 slot);

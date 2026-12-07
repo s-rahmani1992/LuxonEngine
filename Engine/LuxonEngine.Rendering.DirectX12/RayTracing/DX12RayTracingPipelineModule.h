@@ -4,6 +4,8 @@
 #include "DX12PipelineFactory.h"
 #include "DX12RayTracingResourceTable.h"
 #include "RTSceneAccelerationStructure.h"
+#include "DX12ResourceBinding.h"
+#include "Rendering/GPURayTracingPipeline.h"
 #include <memory>
 #include <vector>
 
@@ -25,7 +27,7 @@ namespace LuxonEngine::Rendering::DX12::RayTracing {
 	class HLSLRayTracingProgram;
 
 
-	class DX12RayTracingPipelineModule {
+	class DX12RayTracingPipelineModule : public GPURayTracingPipeline {
 	public:
 		DX12RayTracingPipelineModule(ID3D12Device10* device, const RayTracingPipelineProperties& properties);
 
@@ -35,7 +37,15 @@ namespace LuxonEngine::Rendering::DX12::RayTracing {
 
 		bool SetEntityDescriptor(GameEntity* entity, const char* name, D3D12_CPU_DESCRIPTOR_HANDLE sourceHandle);
 
-		void SetDimensions(UInt32 width, UInt32 height);
+		void SetDimensions(UInt32 width, UInt32 height) override;
+
+		bool SetBuffer(const char* name, GPUBuffer* buffer) override;
+
+		bool SetTexture(const char* name, GPUTexture* texture) override;
+
+		bool SetEntityBuffer(GameEntity* entity, const char* name, GPUBuffer* buffer) override;
+
+		bool SetEntityTexture(GameEntity* entity, const char* name, GPUTexture* texture) override;
 
 		bool Dispatch(ID3D12GraphicsCommandList7* commandList);
 
