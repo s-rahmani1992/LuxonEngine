@@ -43,8 +43,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		virtual void Detach() override;
 
 	protected:
-		bool InitializeCommandObjects();
-		bool InitializeFencesAndSemaphores();
 		bool InitializeCameraBuffer(const ref<Camera>& camera);
 		bool InitializeLightBuffer(const SceneLightData& lightData);
 		void UpdateCameraBuffer();
@@ -57,11 +55,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		VkQueue m_graphicsQueue;
 		VkQueue m_presentQueue;
-
-		VkCommandPool m_commandPool;
-		VkCommandBuffer m_commandBuffer;
-
-		VkFence m_fence;
 
 		UInt32 m_graphicsQueueFamilyIndex;
 

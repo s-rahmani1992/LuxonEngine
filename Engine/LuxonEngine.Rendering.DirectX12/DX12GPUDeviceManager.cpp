@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "Platform/GraphicWindow.h"
 #include "DX12GPUDeviceManager.h"
-#include "DX12CommandExecuter.h"
 #include "DX12RayTracingContext.h"
 #include "DX12HybridContext.h"
 #include "DX12AssetManager.h"
@@ -61,7 +60,7 @@ bool LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::Initialize()
 		return false;
 
 	m_pipelineFactory = std::make_shared<DX12PipelineFactory>(m_device.Get());
-	m_passFactory = std::make_unique<DX12PassFactory>();
+	m_passFactory = std::make_unique<DX12PassFactory>(m_device);
 	m_resourceManager = std::make_shared<DX12GPUResourceManager>(m_device.Get(), 2);
 
 	return true;
@@ -69,9 +68,8 @@ bool LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::Initialize()
 
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateHybridContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
-	ref<DX12CommandExecuter> cmdExecuter = CreateCommandExecuter();
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<DX12GraphicContext> context = std::make_shared< DX12HybridContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<DX12GraphicContext> context = std::make_shared< DX12HybridContext>(2, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
 
 	if (context->Initialize(m_device.Get()))
 		return context;
@@ -81,9 +79,8 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GP
 
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateRayTracingContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
-	ref<DX12CommandExecuter> cmdExecuter = CreateCommandExecuter();
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2, .usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferDestination };
-	ref<DX12GraphicContext> context = std::make_shared<DX12RayTracingContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), CreateSwapChain(swapChainDesc));
+	ref<DX12GraphicContext> context = std::make_shared<DX12RayTracingContext>(2, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), CreateSwapChain(swapChainDesc));
 	context->RegisterShaderRegistery(m_shaderCompiler);
 
 	if (context->Initialize(m_device.Get()))
@@ -94,9 +91,8 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GP
 
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateEditorContext(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
-	ref<DX12CommandExecuter> cmdExecuter = CreateCommandExecuter();
 	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<DX12GraphicContext> context = std::make_shared<DX12EditorGraphicContext>(2, cmdExecuter, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<DX12GraphicContext> context = std::make_shared<DX12EditorGraphicContext>(2, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
 
 	if(context->Initialize(m_device.Get()))
 		return context;
@@ -129,28 +125,6 @@ LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::~DX12GPUDeviceManager()
 		m_dxgi_debug->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_FLAGS(DXGI_DEBUG_RLO_DETAIL | DXGI_DEBUG_RLO_IGNORE_INTERNAL));
 	}
 #endif
-}
-
-ref<LuxonEngine::Rendering::DX12::DX12CommandExecuter> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateCommandExecuter()
-{
-	//Command Queue
-	ComPtr<ID3D12CommandQueue> cmdqueue;
-	D3D12_COMMAND_QUEUE_DESC cmdQueueDesc{
-	.Type = D3D12_COMMAND_LIST_TYPE_DIRECT,
-	.Priority = D3D12_COMMAND_QUEUE_PRIORITY_HIGH,
-	.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE,
-	.NodeMask = 0,
-	};
-
-	if (FAILED(m_device->CreateCommandQueue(&cmdQueueDesc, IID_PPV_ARGS(&cmdqueue))))
-		return nullptr;
-
-	//fence
-	ComPtr<ID3D12Fence1> fence;
-	if (FAILED(m_device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence))))
-		return nullptr;
-
-	return std::make_shared<DX12CommandExecuter>(cmdqueue, fence);
 }
 
 LuxonEngine::Rendering::GPUResourceFactory* LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetResourceFactory()

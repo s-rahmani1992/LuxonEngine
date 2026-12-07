@@ -91,9 +91,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		});
 	}
 
-	void VulkanCopyPass::SetImageIndex(UInt32 imageIndex)
+	void VulkanCopyPass::SetBackBufferIndex(UInt32 backBufferIndex)
 	{
-		m_imageIndex = imageIndex;
+		m_imageIndex = backBufferIndex;
 	}
 
 	void VulkanCopyPass::Execute(VkCommandBuffer commandBuffer)

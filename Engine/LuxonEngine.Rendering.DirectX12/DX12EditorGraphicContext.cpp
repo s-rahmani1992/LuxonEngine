@@ -1,12 +1,10 @@
 #include "pch.h"
 #include "DX12EditorGraphicContext.h"
 #include "Platform/GraphicWindow.h"
-#include "DX12CommandExecuter.h"
 #include "Core/GameEntity.h"
 #include "Core/Scene.h"
 #include "DX12PipelineFactory.h"
 #include "Core/DX12SwapChain.h"
-#include "Core/DX12PassSequence.h"
 #include "Core/DX12ComputePass.h"
 #include "Core/DX12RenderPass.h"
 #include "Core/DX12GPUResourceManager.h"
@@ -25,9 +23,6 @@
 
 bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Initialize(const ComPtr<ID3D12Device10>& device)
 {
-	if (InitializeCommandObjects(device) == false)
-		return false;
-
 	m_resourceManager = std::make_shared<DX12GPUResourceManager>(device.Get(), m_bufferCount);
 
 	m_setupRegistry.Register<MeshRenderer, DX12MeshRendererSetup>();
@@ -47,9 +42,15 @@ bool LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Initialize(const Co
 	return true;
 }
 
+void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Flush()
+{
+	if (m_passSequence != nullptr)
+		m_passSequence->WaitForIdle();
+}
+
 void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Detach()
 {
-	DX12GraphicContext::Detach();
+	Flush();
 
 	m_passSequence.reset();
 	m_computePass.reset();
@@ -94,15 +95,9 @@ void LuxonEngine::Rendering::DX12::DX12EditorGraphicContext::Render()
 
 	UpdateDataHeaps();
 
-	// Reset Commands
-	m_commandAllocator->Reset();
-	m_commandList->Reset(m_commandAllocator.Get(), nullptr);
-
 	m_setupRegistry.Update();
 
-	static_cast<DX12PassSequence*>(m_passSequence.get())->Execute(m_commandList.Get());
-
-	m_commandExecuter->ExecuteAndWait(m_commandList.Get());
+	m_passSequence->Execute();
 	m_gpuSwapChain->Present();
 }
 

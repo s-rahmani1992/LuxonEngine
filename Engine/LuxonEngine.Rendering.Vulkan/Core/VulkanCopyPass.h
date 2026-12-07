@@ -22,7 +22,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void CopyBuffer(GPUBuffer* source, GPUBuffer* destination) override;
 		void CopyTextureToBackBuffer(GPUTexture* source) override;
 
-		void SetImageIndex(UInt32 imageIndex);
+		void SetBackBufferIndex(UInt32 backBufferIndex) override;
 
 		virtual void Execute(VkCommandBuffer commandBuffer) override;
 

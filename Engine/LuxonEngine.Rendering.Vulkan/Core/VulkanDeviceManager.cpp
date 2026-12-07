@@ -283,7 +283,7 @@ bool LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::Initialize()
 		return false;
 
 	m_pipelineFactory = std::make_shared<VulkanPipelineFactory>(m_graphicDevice);
-	m_passFactory = std::make_unique<VulkanPassFactory>(m_graphicDevice);
+	m_passFactory = std::make_unique<VulkanPassFactory>(m_graphicDevice, m_graphicsQueueFamilyIndex);
 
 	return true;
 }

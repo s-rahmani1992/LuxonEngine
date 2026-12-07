@@ -132,6 +132,107 @@ namespace LuxonEngine::Rendering::Vulkan {
 		m_compiled = false;
 	}
 
+	VulkanPassSequence::~VulkanPassSequence()
+	{
+		if (m_device == VK_NULL_HANDLE)
+			return;
+
+		vkQueueWaitIdle(m_queue);
+		vkDestroyFence(m_device, m_fence, nullptr);
+		vkDestroyCommandPool(m_device, m_commandPool, nullptr);
+	}
+
+	bool VulkanPassSequence::Initialize(VkDevice device, VkQueue queue, UInt32 queueFamilyIndex)
+	{
+		VkCommandPoolCreateInfo poolInfo{
+			.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+			.pNext = nullptr,
+			.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
+			.queueFamilyIndex = queueFamilyIndex,
+		};
+
+		if (vkCreateCommandPool(device, &poolInfo, nullptr, &m_commandPool) != VK_SUCCESS)
+			return false;
+
+		m_device = device;
+		m_queue = queue;
+
+		VkCommandBufferAllocateInfo allocInfo{
+			.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+			.pNext = nullptr,
+			.commandPool = m_commandPool,
+			.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+			.commandBufferCount = 1,
+		};
+
+		if (vkAllocateCommandBuffers(device, &allocInfo, &m_commandBuffer) != VK_SUCCESS)
+			return false;
+
+		VkFenceCreateInfo fenceInfo{
+			.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+			.pNext = nullptr,
+			.flags = 0,
+		};
+
+		return vkCreateFence(device, &fenceInfo, nullptr, &m_fence) == VK_SUCCESS;
+	}
+
+	void VulkanPassSequence::Execute()
+	{
+		if (m_compiled == false) {
+			Logger::LogError("The pass sequence is not compiled, the passes are not executed");
+			return;
+		}
+
+		const UInt32 backBufferIndex = m_swapChain != nullptr ? m_swapChain->GetCurrentBackBufferIndex() : 0;
+
+		vkResetFences(m_device, 1, &m_fence);
+		vkResetCommandBuffer(m_commandBuffer, 0);
+
+		VkCommandBufferBeginInfo beginInfo{
+			.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
+			.pNext = nullptr,
+			.flags = 0,
+			.pInheritanceInfo = nullptr,
+		};
+
+		vkBeginCommandBuffer(m_commandBuffer, &beginInfo);
+		Record(m_commandBuffer, backBufferIndex);
+		vkEndCommandBuffer(m_commandBuffer);
+
+		VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+		VkSemaphore imageAvailableSemaphore = VK_NULL_HANDLE;
+		VkSemaphore renderFinishedSemaphore = VK_NULL_HANDLE;
+
+		if (m_swapChain != nullptr) {
+			imageAvailableSemaphore = m_swapChain->GetImageAvailableSemaphore();
+			renderFinishedSemaphore = m_swapChain->GetRenderFinishedSemaphore();
+		}
+
+		const UInt32 semaphoreCount = m_swapChain != nullptr ? 1 : 0;
+
+		VkSubmitInfo submitInfo{
+			.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+			.pNext = nullptr,
+			.waitSemaphoreCount = semaphoreCount,
+			.pWaitSemaphores = &imageAvailableSemaphore,
+			.pWaitDstStageMask = &waitStage,
+			.commandBufferCount = 1,
+			.pCommandBuffers = &m_commandBuffer,
+			.signalSemaphoreCount = semaphoreCount,
+			.pSignalSemaphores = &renderFinishedSemaphore,
+		};
+
+		vkQueueSubmit(m_queue, 1, &submitInfo, m_fence);
+		vkWaitForFences(m_device, 1, &m_fence, VK_TRUE, 20000000000ull);
+	}
+
+	void VulkanPassSequence::WaitForIdle()
+	{
+		if (m_queue != VK_NULL_HANDLE)
+			vkQueueWaitIdle(m_queue);
+	}
+
 	void VulkanPassSequence::AddPass(GPUPass* pass)
 	{
 		AddPass(dynamic_cast<VulkanPass*>(pass));
@@ -139,12 +240,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	void VulkanPassSequence::SetSwapChain(GPUSwapChain* swapChain)
 	{
-		SetBackBuffers(swapChain != nullptr ? static_cast<VulkanSwapChain*>(swapChain)->GetImages() : std::vector<VkImage>{});
-	}
-
-	void VulkanPassSequence::SetBackBuffers(const std::vector<VkImage>& backBuffers)
-	{
-		m_backBuffers = backBuffers;
+		m_swapChain = static_cast<VulkanSwapChain*>(swapChain);
+		m_backBuffers = m_swapChain != nullptr ? m_swapChain->GetImages() : std::vector<VkImage>{};
 		m_compiled = false;
 	}
 
@@ -152,6 +249,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	{
 		m_passes.clear();
 		m_backBuffers.clear();
+		m_swapChain = nullptr;
 		m_passBarriers.clear();
 		m_endBarriers.clear();
 		m_prologueBarriers = {};
@@ -272,13 +370,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		return true;
 	}
 
-	void VulkanPassSequence::Execute(VkCommandBuffer commandBuffer, UInt32 backBufferIndex)
+	void VulkanPassSequence::Record(VkCommandBuffer commandBuffer, UInt32 backBufferIndex)
 	{
-		if (m_compiled == false) {
-			Logger::LogError("The pass sequence is not compiled, the passes are not executed");
-			return;
-		}
-
 		if (backBufferIndex >= m_passBarriers.size())
 			backBufferIndex = 0;
 
@@ -293,6 +386,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		for (UInt32 passIndex = 0; passIndex < m_passes.size(); passIndex++) {
 			Submit(commandBuffer, m_passBarriers[backBufferIndex][passIndex]);
+			m_passes[passIndex]->SetBackBufferIndex(backBufferIndex);
 			m_passes[passIndex]->Execute(commandBuffer);
 		}
 

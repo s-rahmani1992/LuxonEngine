@@ -19,7 +19,6 @@ namespace LuxonEngine {
 }
 
 namespace LuxonEngine::Rendering::DX12 {
-	class DX12CommandExecuter;
 	class DX12MeshController;
 	class DX12ShaderCompiler;
 	class DX12AssetManager;
@@ -43,7 +42,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		virtual Ptr<GPUSwapChain> CreateSwapChain(const GPUSwapChainDesc& desc) override;
 		DX12GPUDeviceManager();
 		~DX12GPUDeviceManager();
-		ref<DX12CommandExecuter> CreateCommandExecuter();
 	private:
 		ComPtr<IDXGIFactory7> m_factory;
 		ComPtr<IDXGIAdapter4> m_adapter;

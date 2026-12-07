@@ -74,7 +74,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	public:
 		bool Initialize(VkDevice device, VkFormat format, VkExtent2D extent, const std::vector<VkImageView>& imageViews, const VulkanRenderPassParams& params = {});
 
-		void SetImageIndex(UInt32 imageIndex);
+		void SetBackBufferIndex(UInt32 backBufferIndex) override;
 	};
 
 	class VulkanTextureRenderPass : public VulkanRenderPass

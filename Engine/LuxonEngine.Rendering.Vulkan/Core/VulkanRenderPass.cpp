@@ -237,9 +237,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		AddPipeline(static_cast<MeshShading::VulkanMeshPipelineModule*>(pipeline));
 	}
 
-	void VulkanSwapChainRenderPass::SetImageIndex(UInt32 imageIndex)
+	void VulkanSwapChainRenderPass::SetBackBufferIndex(UInt32 backBufferIndex)
 	{
-		m_imageIndex = imageIndex;
+		m_imageIndex = backBufferIndex;
 	}
 
 	void VulkanRenderPass::Execute(VkCommandBuffer commandBuffer)

@@ -17,15 +17,16 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12HybridContext : public DX12GraphicContext
 	{
 	public:
-		DX12HybridContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& m_commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager,
+		DX12HybridContext(UInt8 bufferCount, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager,
 			const ref<DX12PipelineFactory>& pipelineFactory, GPUPassFactory* passFactory, ShaderRegistery* shaderRegistery, Ptr<GPUSwapChain> swapChain)
-			: DX12GraphicContext(bufferCount, m_commandExecuter, window, assetManager), m_gpuSwapChain(std::move(swapChain)), m_pipelineFactory(pipelineFactory), m_passFactory(passFactory), m_shaderProgramRegistery(shaderRegistery) {
+			: DX12GraphicContext(bufferCount, window, assetManager), m_gpuSwapChain(std::move(swapChain)), m_pipelineFactory(pipelineFactory), m_passFactory(passFactory), m_shaderProgramRegistery(shaderRegistery) {
 		}
 
 		virtual bool Initialize(const ComPtr<ID3D12Device10>& device) override;
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
 		virtual void Render() override;
 		virtual void Detach() override;
+		virtual void Flush() override;
 
 	private:
 		bool InitializeDepthBuffer();

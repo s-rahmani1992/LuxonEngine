@@ -35,6 +35,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		inline bool UsesBackBuffer() const { return m_usesBackBuffer; }
 		inline const VulkanResourceState& GetBackBufferState() const { return m_backBufferState; }
 
+		virtual void SetBackBufferIndex(UInt32 backBufferIndex) {}
+
 		virtual void Execute(VkCommandBuffer commandBuffer) = 0;
 
 	protected:

@@ -6,7 +6,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanPassFactory : public GPUPassFactory
 	{
 	public:
-		explicit VulkanPassFactory(VkDevice device);
+		VulkanPassFactory(VkDevice device, UInt32 graphicsQueueFamilyIndex);
 
 		Ptr<GPURenderPass> CreateRenderPass(const std::vector<GPURenderTexture*>& colorTargets, const GPURenderPassParams& params) override;
 		Ptr<GPURenderPass> CreateRenderPass(GPUSwapChain* swapChain, const GPURenderPassParams& params) override;
@@ -16,5 +16,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	private:
 		VkDevice m_device;
+		UInt32 m_graphicsQueueFamilyIndex;
 	};
 }

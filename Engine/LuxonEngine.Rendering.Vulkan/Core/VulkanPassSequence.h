@@ -5,20 +5,33 @@
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanTexture;
+	class VulkanSwapChain;
 
 	class VulkanPassSequence : public GPUPassSequence
 	{
 	public:
+		~VulkanPassSequence() override;
+
+		bool Initialize(VkDevice device, VkQueue queue, UInt32 queueFamilyIndex);
+
 		void AddPass(VulkanPass* pass);
-		void SetBackBuffers(const std::vector<VkImage>& backBuffers);
 
 		void AddPass(GPUPass* pass) override;
 		void SetSwapChain(GPUSwapChain* swapChain) override;
 		void Clear() override;
 		bool Compile() override;
-		void Execute(VkCommandBuffer commandBuffer, UInt32 backBufferIndex = 0);
-
+		void Execute() override;
+		void WaitForIdle() override;
 	private:
+		void Record(VkCommandBuffer commandBuffer, UInt32 backBufferIndex);
+
+		VkDevice m_device = VK_NULL_HANDLE;
+		VkQueue m_queue = VK_NULL_HANDLE;
+		VkCommandPool m_commandPool = VK_NULL_HANDLE;
+		VkCommandBuffer m_commandBuffer = VK_NULL_HANDLE;
+		VkFence m_fence = VK_NULL_HANDLE;
+		VulkanSwapChain* m_swapChain = nullptr;
+
 		struct BarrierBatch
 		{
 			VkPipelineStageFlags srcStages = 0;

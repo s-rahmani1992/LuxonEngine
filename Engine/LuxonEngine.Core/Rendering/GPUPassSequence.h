@@ -11,5 +11,7 @@ namespace LuxonEngine::Rendering {
 		virtual void SetSwapChain(GPUSwapChain* swapChain) = 0;
 		virtual void Clear() = 0;
 		virtual bool Compile() = 0;
+		virtual void Execute() = 0;
+		virtual void WaitForIdle() = 0;
 	};
 }

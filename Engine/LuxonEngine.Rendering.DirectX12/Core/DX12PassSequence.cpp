@@ -278,7 +278,43 @@ namespace LuxonEngine::Rendering::DX12 {
 		return true;
 	}
 
-	void DX12PassSequence::Execute(ID3D12GraphicsCommandList7* commandList)
+	bool DX12PassSequence::Initialize(const ComPtr<ID3D12Device10>& device, Ptr<DX12CommandExecuter> commandExecuter)
+	{
+		if (device == nullptr || commandExecuter == nullptr)
+			return false;
+
+		if (FAILED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&m_commandAllocator))))
+			return false;
+
+		if (FAILED(device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_commandList))))
+			return false;
+
+		m_commandExecuter = std::move(commandExecuter);
+		return true;
+	}
+
+	void DX12PassSequence::Execute()
+	{
+		if (m_compiled == false) {
+			Logger::LogError("The pass sequence is not compiled, the passes are not executed");
+			return;
+		}
+
+		m_commandAllocator->Reset();
+		m_commandList->Reset(m_commandAllocator.Get(), nullptr);
+
+		Record(m_commandList.Get());
+
+		m_commandExecuter->ExecuteAndWait(m_commandList.Get());
+	}
+
+	void DX12PassSequence::WaitForIdle()
+	{
+		if (m_commandExecuter != nullptr)
+			m_commandExecuter->WaitForIdle();
+	}
+
+	void DX12PassSequence::Record(ID3D12GraphicsCommandList7* commandList)
 	{
 		if (m_compiled == false) {
 			Logger::LogError("The pass sequence is not compiled, the passes are not executed");

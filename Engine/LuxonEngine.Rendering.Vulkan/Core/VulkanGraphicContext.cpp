@@ -28,9 +28,6 @@ LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::~VulkanGraphicContext()
 {
 	vkQueueWaitIdle(m_graphicsQueue);
 	vkQueueWaitIdle(m_presentQueue);
-	
-	vkDestroyFence(m_logicDevice, m_fence, nullptr);
-	vkDestroyCommandPool(m_logicDevice, m_commandPool, nullptr);
 }
 
 void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::Flush()
@@ -133,50 +130,6 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::UpdateCameraBuffer()
 	data = m_cameraBuffer->Map();
 	std::memcpy(data, &m_cameraGPU, sizeof(CameraGPU));
 	m_cameraBuffer->Unmap();
-}
-
-bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeCommandObjects()
-{
-	// Create Command Pool and Command Buffer
-	VkCommandPoolCreateInfo poolInfo{
-		.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
-		.pNext = nullptr,
-		.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-		.queueFamilyIndex = m_graphicsQueueFamilyIndex,
-	};
-
-	auto result = vkCreateCommandPool(m_logicDevice, &poolInfo, nullptr, &m_commandPool);
-	if (result != VK_SUCCESS)
-		return false;
-
-	VkCommandBufferAllocateInfo allocInfo{
-		.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
-		.pNext = nullptr,
-		.commandPool = m_commandPool,
-		.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
-		.commandBufferCount = 1,
-	};
-
-	result = vkAllocateCommandBuffers(m_logicDevice, &allocInfo, &m_commandBuffer);
-	if (result != VK_SUCCESS)
-		return false;
-
-	return true;
-}
-
-bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeFencesAndSemaphores()
-{
-	VkFenceCreateInfo fenceInfo{
-		.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
-		.pNext = nullptr,
-		.flags = 0,
-	};
-
-	auto result = vkCreateFence(m_logicDevice, &fenceInfo, nullptr, &m_fence);
-	if (result != VK_SUCCESS)
-		return false;
-
-	return true;
 }
 
 bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeCameraBuffer(const ref<Camera>& camera)

@@ -27,7 +27,6 @@ namespace LuxonEngine {
 
 namespace LuxonEngine::Rendering::DX12 {
 	using namespace Microsoft::WRL;
-	class DX12CommandExecuter;
 	class DX12MeshController;
 	class DX12AssetManager;
 	class HLSLMaterial;
@@ -56,14 +55,11 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12GraphicContext : public GraphicContext
 	{
 	public:
-		DX12GraphicContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& m_commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager);
+		DX12GraphicContext(UInt8 bufferCount, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager);
 		virtual bool Initialize(const ComPtr<ID3D12Device10>& device) = 0;
-		virtual void Flush() override;
 		virtual void RegisterAssetManager(const ref<GPUAssetManager>& mesh) override;
 		virtual void RegisterShaderRegistery(const ref<ShaderCompiler>& shaderRegistery) override;
-		virtual void Detach() override;
 	protected:
-		bool InitializeCommandObjects(const ComPtr<ID3D12Device10>& device);
 		bool InitializeCamera(const ref<Camera>& camera, GPUResourceFactory& resourceFactory);
 		bool InitializeLight(const SceneLightData& lights, GPUResourceFactory& resourceFactory);
 		void InitializeEntityGPUData(const std::vector<ref<GameEntity>>& gameEntities, GPUResourceFactory& resourceFactory);
@@ -71,10 +67,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		void UpdateDataHeaps();
 
 		ref<LuxonEngine::Platform::GraphicWindow> m_window;
-		ComPtr<ID3D12Device10> m_device;
-		ref<DX12CommandExecuter> m_commandExecuter; 
-		ComPtr<ID3D12CommandAllocator> m_commandAllocator;
-		ComPtr<ID3D12GraphicsCommandList7> m_commandList;
 
 		ref<DX12AssetManager> m_assetManager;
 		ref<DX12ShaderCompiler> m_shaderRegistery;

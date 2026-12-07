@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "DX12GraphicContext.h"
-#include "DX12CommandExecuter.h"
 #include "Platform/GraphicWindow.h"
 #include "DX12MeshController.h"
 #include "Core/GameEntity.h"
@@ -20,16 +19,10 @@
 #include "Mesh/DX12MeshPipelineModule.h"
 #include <algorithm>
 
-LuxonEngine::Rendering::DX12::DX12GraphicContext::DX12GraphicContext(UInt8 bufferCount, const ref<DX12CommandExecuter>& commandExecuter, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager)
-	:m_bufferCount(bufferCount), m_commandExecuter(commandExecuter), 
+LuxonEngine::Rendering::DX12::DX12GraphicContext::DX12GraphicContext(UInt8 bufferCount, ref<LuxonEngine::Platform::GraphicWindow>& window, const ref<DX12AssetManager>& assetManager)
+	:m_bufferCount(bufferCount),
 	m_window(window),m_assetManager(assetManager)
 {
-}
-
-void LuxonEngine::Rendering::DX12::DX12GraphicContext::Flush()
-{
-	if (m_commandExecuter)
-		m_commandExecuter->WaitForIdle();
 }
 
 void LuxonEngine::Rendering::DX12::DX12GraphicContext::RegisterAssetManager(const ref<GPUAssetManager>& assetManager)
@@ -40,27 +33,6 @@ void LuxonEngine::Rendering::DX12::DX12GraphicContext::RegisterAssetManager(cons
 void LuxonEngine::Rendering::DX12::DX12GraphicContext::RegisterShaderRegistery(const ref<ShaderCompiler>& shaderRegistery)
 {
 	m_shaderRegistery = std::dynamic_pointer_cast<DX12ShaderCompiler>(shaderRegistery);
-}
-
-void LuxonEngine::Rendering::DX12::DX12GraphicContext::Detach()
-{
-	if (m_commandExecuter)
-		m_commandExecuter->WaitForIdle();
-}
-
-bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeCommandObjects(const ComPtr<ID3D12Device10>& device)
-{
-	m_device = device;
-
-	//command allocator
-	if (FAILED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&m_commandAllocator))))
-		return false;
-
-	//Command List
-	if (FAILED(device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_commandList))))
-		return false;
-
-	return true;
 }
 
 bool LuxonEngine::Rendering::DX12::DX12GraphicContext::InitializeCamera(const ref<Camera>& camera, GPUResourceFactory& resourceFactory)

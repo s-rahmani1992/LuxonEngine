@@ -7,12 +7,10 @@
 #include "HLSLShaderProgram.h"
 #include "DX12Utilities.h"
 #include "Platform/GraphicWindow.h"
-#include "DX12CommandExecuter.h"
 #include "Core/Scene.h"
 #include "DX12LightManager.h"
 #include "DX12PipelineFactory.h"
 #include "Core/DX12SwapChain.h"
-#include "Core/DX12PassSequence.h"
 #include "Core/DX12GPUResourceManager.h"
 #include <Rendering/ShaderInternalNames.h>
 #include <Core/Transform.h>
@@ -21,9 +19,6 @@
 
 bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::Initialize(const ComPtr<ID3D12Device10>& device)
 {
-	if (InitializeCommandObjects(device) == false)
-		return false;
-
 	m_resourceManager = std::make_shared<DX12GPUResourceManager>(device.Get(), m_bufferCount);
 
 	if (m_gpuSwapChain == nullptr || m_passFactory == nullptr)
@@ -33,9 +28,15 @@ bool LuxonEngine::Rendering::DX12::DX12RayTracingContext::Initialize(const ComPt
 	return true;
 }
 
+void LuxonEngine::Rendering::DX12::DX12RayTracingContext::Flush()
+{
+	if (m_passSequence != nullptr)
+		m_passSequence->WaitForIdle();
+}
+
 void LuxonEngine::Rendering::DX12::DX12RayTracingContext::Detach()
 {
-	DX12GraphicContext::Detach();
+	Flush();
 
 	m_passSequence.reset();
 	m_computePass.reset();
@@ -68,13 +69,7 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::Render()
 	m_resourceManager->BeginFrame();
 	UpdateDataHeaps();
 
-	// Reset Commands
-	m_commandAllocator->Reset();
-	m_commandList->Reset(m_commandAllocator.Get(), nullptr);
-
-	static_cast<DX12PassSequence*>(m_passSequence.get())->Execute(m_commandList.Get());
-
-	m_commandExecuter->ExecuteAndWait(m_commandList.Get());
+	m_passSequence->Execute();
 	m_gpuSwapChain->Present();
 }
 

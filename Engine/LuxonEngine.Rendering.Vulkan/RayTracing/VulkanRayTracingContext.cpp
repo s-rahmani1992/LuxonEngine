@@ -40,12 +40,6 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Initia
 
     m_passSequence = m_passFactory->CreatePassSequence();
 
-    if (InitializeCommandObjects() == false)
-        return false;
-
-    if (InitializeFencesAndSemaphores() == false)
-        return false;
-
     CreateOutputImage();
 
     return true;
@@ -96,57 +90,15 @@ void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Render
     UpdateCameraBuffer();
     UpdateTransforms();
 
-    auto* swapChain = static_cast<VulkanSwapChain*>(m_gpuSwapChain.get());
-
-    vkResetFences(m_logicDevice, 1, &m_fence);
-
-    if (swapChain->AcquireNextImage() == false) {
-        Resize(swapChain->GetWidth(), swapChain->GetHeight());
-        return; // skip this frame
+    if (m_gpuSwapChain->AcquireNextImage() == false) {
+        Resize(m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight());
+        return;
     }
 
-    UInt32 imageIndex = swapChain->GetCurrentBackBufferIndex();
+    m_passSequence->Execute();
 
-    vkResetCommandBuffer(m_commandBuffer, 0);
-
-    VkCommandBufferBeginInfo beginInfo{
-        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
-        .pNext = nullptr,
-        .flags = 0,
-        .pInheritanceInfo = nullptr,
-    };
-
-    vkBeginCommandBuffer(m_commandBuffer, &beginInfo);
-
-    static_cast<VulkanCopyPass*>(m_copyPass.get())->SetImageIndex(imageIndex);
-    static_cast<VulkanPassSequence*>(m_passSequence.get())->Execute(m_commandBuffer, imageIndex);
-
-    vkEndCommandBuffer(m_commandBuffer);
-
-    VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    VkSemaphore imageAvailableSemaphore = swapChain->GetImageAvailableSemaphore();
-    VkSemaphore renderFinishedSemaphore = swapChain->GetRenderFinishedSemaphore();
-
-    VkSubmitInfo submitInfo{
-        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-        .pNext = nullptr,
-        .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &imageAvailableSemaphore,
-        .pWaitDstStageMask = &waitStage,
-        .commandBufferCount = 1,
-        .pCommandBuffers = &m_commandBuffer,
-        .signalSemaphoreCount = 1,
-        .pSignalSemaphores = &renderFinishedSemaphore,
-    };
-
-    vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, m_fence);
-
-    bool presented = swapChain->Present();
-
-    vkWaitForFences(m_logicDevice, 1, &m_fence, VK_TRUE, 20000);
-
-    if (presented == false)
-        Resize(swapChain->GetWidth(), swapChain->GetHeight());
+    if (m_gpuSwapChain->Present() == false)
+        Resize(m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight());
 }
 
 void LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Detach()

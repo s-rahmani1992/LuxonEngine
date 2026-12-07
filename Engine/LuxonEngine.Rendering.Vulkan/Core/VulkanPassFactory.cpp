@@ -25,8 +25,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 	}
 
-	VulkanPassFactory::VulkanPassFactory(VkDevice device)
-		: m_device(device)
+	VulkanPassFactory::VulkanPassFactory(VkDevice device, UInt32 graphicsQueueFamilyIndex)
+		: m_device(device), m_graphicsQueueFamilyIndex(graphicsQueueFamilyIndex)
 	{
 	}
 
@@ -91,6 +91,14 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	Ptr<GPUPassSequence> VulkanPassFactory::CreatePassSequence()
 	{
-		return std::make_unique<VulkanPassSequence>();
+		VkQueue graphicsQueue = VK_NULL_HANDLE;
+		vkGetDeviceQueue(m_device, m_graphicsQueueFamilyIndex, 0, &graphicsQueue);
+
+		auto sequence = std::make_unique<VulkanPassSequence>();
+
+		if (sequence->Initialize(m_device, graphicsQueue, m_graphicsQueueFamilyIndex) == false)
+			return nullptr;
+
+		return sequence;
 	}
 }
