@@ -1,4 +1,4 @@
-#pragma 
+#pragma once
 #include "../BasicTypes.h"
 #include <vector>
 

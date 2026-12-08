@@ -1,11 +1,6 @@
-#include "pch.h"
-#include "DX12SurfaceInstanceRendererSetup.h"
-#include "Core/DX12PipelineFactory.h"
-#include "Core/DX12RenderPass.h"
-#include "Mesh/DX12MeshPipelineModule.h"
-#include "DX12AssetManager.h"
-#include "DX12MeshController.h"
-#include "DX12Texture2DController.h"
+#include "SurfaceInstanceRendererSetup.h"
+#include "../GPUMeshController.h"
+#include "../GPUTexture2DController.h"
 #include <Core/GameEntity.h>
 #include <Core/Mesh.h>
 #include <Core/Texture2D.h>
@@ -18,13 +13,13 @@
 #include <cmath>
 #include <map>
 
-namespace LuxonEngine::Rendering::DX12 {
-	void DX12SurfaceInstanceRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+namespace LuxonEngine::Rendering {
+	void SurfaceInstanceRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		struct SurfaceInstanceData {
 			GameEntity* entity;
 			GPUBuffer* transformBuffer;
-			ref<DX12Texture2DController> maskTexture;
+			ref<GPUTexture2DController> maskTexture;
 			SurfaceInstanceRenderer* surfaceInstanceRenderer;
 		};
 
@@ -42,7 +37,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			// outside the editor the textures are not uploaded on import. already uploaded textures are skipped
 			context.assetManager->UploadTextureToGPU(surfaceInstanceRenderer->GetMaskTexture());
 
-			auto maskTexture = std::dynamic_pointer_cast<DX12Texture2DController>(surfaceInstanceRenderer->GetMaskTexture()->GetGPUHandle());
+			auto maskTexture = surfaceInstanceRenderer->GetMaskTexture()->GetGPUHandle();
 			if (maskTexture == nullptr) // the mask is not uploaded to the GPU
 				continue;
 
@@ -67,6 +62,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		constexpr UInt32 maxGroupsPerDimension = 65535;
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		GPUMeshPipelineProperties properties;
+		properties.renderTargetFormats = { context.mainRenderTargetFormat };
 		std::string error;
 
 		for (auto& [material, surfaceInstanceList] : surfaceInstanceMap) {
@@ -90,8 +86,8 @@ namespace LuxonEngine::Rendering::DX12 {
 
 				// without a far mesh, the near mesh is bound to both levels
 				auto farMesh = renderer->GetFarMesh() != nullptr ? renderer->GetFarMesh() : renderer->GetNearMesh();
-				auto nearMeshController = std::dynamic_pointer_cast<DX12MeshController>(renderer->GetNearMesh()->GetGPUHandle());
-				auto farMeshController = std::dynamic_pointer_cast<DX12MeshController>(farMesh->GetGPUHandle());
+				auto nearMeshController = renderer->GetNearMesh()->GetGPUHandle();
+				auto farMeshController = farMesh->GetGPUHandle();
 
 				if (nearMeshController == nullptr || farMeshController == nullptr) // the meshes are not uploaded to the GPU, the entity is not drawn
 					continue;
@@ -129,7 +125,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12SurfaceInstanceRendererSetup::Teardown()
+	void SurfaceInstanceRendererSetup::Teardown()
 	{
 		m_pipelines.clear();
 	}

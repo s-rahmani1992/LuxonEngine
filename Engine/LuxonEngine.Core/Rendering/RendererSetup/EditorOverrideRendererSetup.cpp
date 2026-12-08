@@ -1,28 +1,19 @@
-#include "vulkan-pch.h"
-#include "VulkanEditorOverrideRendererSetup.h"
-#include "Core/VulkanPipelineFactory.h"
-#include "Core/VulkanRenderPass.h"
-#include "Core/VulkanMeshController.h"
-#include "Rasterization/VulkanRasterizationPipelineModule.h"
+#include "EditorOverrideRendererSetup.h"
+#include "../GPUMeshController.h"
+#include "../GPUTexture2DController.h"
 #include <Core/GameEntity.h>
 #include <Core/Mesh.h>
 #include <Core/Logger.h>
 #include <Rendering/GBufferRTReflectionRenderer.h>
 #include <Rendering/Material.h>
-#include <Rendering/MeshRenderer.h>
 #include <Rendering/RayTracingComponent.h>
 #include <Rendering/ShaderInternalNames.h>
 
-namespace LuxonEngine::Rendering::Vulkan {
+namespace LuxonEngine::Rendering {
 	namespace {
 		ref<Mesh> GetOverrideMesh(const GPURendererEntity& rendererEntity)
 		{
-			auto* meshRenderer = RendererCast<MeshRenderer>(rendererEntity.renderer);
-
-			if (meshRenderer != nullptr)
-				return meshRenderer->GetMesh();
-
-			auto* gBufferRenderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity.renderer);
+			auto gBufferRenderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity.renderer);
 
 			if (gBufferRenderer != nullptr)
 				return gBufferRenderer->GetMesh();
@@ -33,18 +24,12 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 	}
 
-	void VulkanEditorOverrideRendererSetup::Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
+	void EditorOverrideRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
-		Teardown();
-
-		if (m_overrideMaterial == nullptr)
-			return;
-
 		struct OverrideEntityData {
 			GameEntity* entity;
 			GPUBuffer* transformBuffer;
-			VulkanMeshController* meshController;
-			UInt32 indexCount;
+			ref<GPUMeshController> meshController;
 		};
 
 		std::vector<OverrideEntityData> entityList;
@@ -55,16 +40,19 @@ namespace LuxonEngine::Rendering::Vulkan {
 			if (mesh == nullptr)
 				continue;
 
-			auto* meshController = dynamic_cast<VulkanMeshController*>(mesh->GetGPUHandle().get());
+			if (m_overrideMaterial == nullptr) {
+				Logger::LogWarning("There is no override material to draw " + rendererEntity.entity->GetName());
+				continue;
+			}
 
-			if (meshController == nullptr)
+			auto meshController = mesh->GetGPUHandle();
+			if (meshController == nullptr) // the mesh is not uploaded to the GPU
 				continue;
 
 			entityList.push_back(OverrideEntityData{
 				.entity = rendererEntity.entity,
 				.transformBuffer = rendererEntity.transformBuffer,
 				.meshController = meshController,
-				.indexCount = mesh->GetIndexCount(),
 				});
 		}
 
@@ -74,6 +62,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		std::string error;
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		GPURasterizationPipelineProperties properties;
+		properties.cullMode = context.solidCullMode;
 		auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(m_overrideMaterial, properties, error);
 
 		if (abstractPipeline == nullptr) {
@@ -83,25 +72,23 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		GPURasterizationPipeline* pipeline = abstractPipeline.get();
 
-		if (pipeline->Initialize((UInt32)entityList.size()) == false) {
-			Logger::LogError("Failed to create the descriptors of the override pipeline");
+		if (pipeline->Initialize((UInt32)entityList.size()) == false)
 			return;
-		}
 
 		pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
 		pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 		for (auto& entityData : entityList) {
 			pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
-			pipeline->SetEntityGeometry(entityData.entity, entityData.meshController);
+			pipeline->SetEntityGeometry(entityData.entity, entityData.meshController.get());
 		}
 
 		context.mainRenderPass->AddPipeline(pipeline);
-		m_pipelines.push_back(std::move(abstractPipeline));
+		m_pipeline = std::move(abstractPipeline);
 	}
 
-	void VulkanEditorOverrideRendererSetup::Teardown()
+	void EditorOverrideRendererSetup::Teardown()
 	{
-		m_pipelines.clear();
+		m_pipeline = nullptr;
 	}
 }

@@ -76,6 +76,36 @@
     <ClInclude Include="Rendering\GPURendererEntity.h">
       <Filter>Rendering</Filter>
     </ClInclude>
+    <ClInclude Include="Rendering\GPURendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\SplineVertex.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\GPURendererSetupRegistry.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\MeshRendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\SpikeMeshRendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\SurfaceInstanceRendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\SplineRendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\GBufferRendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\EditorOverrideRendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\EditorSurfaceInstanceRendererSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
     <ClInclude Include="Rendering\GPUPipelineFactory.h">
       <Filter>Rendering</Filter>
     </ClInclude>
@@ -294,6 +324,30 @@
       <Filter>Rendering</Filter>
     </ClCompile>
     <ClCompile Include="Rendering\RendererRegistry.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\GPURendererSetupRegistry.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\MeshRendererSetup.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\SpikeMeshRendererSetup.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\SurfaceInstanceRendererSetup.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\SplineRendererSetup.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\GBufferRendererSetup.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\EditorOverrideRendererSetup.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\EditorSurfaceInstanceRendererSetup.cpp">
       <Filter>Rendering</Filter>
     </ClCompile>
     <ClCompile Include="Core\Logger.cpp">

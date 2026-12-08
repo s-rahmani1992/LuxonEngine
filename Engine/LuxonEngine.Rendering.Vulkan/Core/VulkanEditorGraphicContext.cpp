@@ -18,11 +18,11 @@
 #include "VulkanComputePass.h"
 #include "VulkanPassSequence.h"
 #include "VulkanDepthTexture.h"
-#include "RendererSetup/VulkanMeshRendererSetup.h"
-#include "RendererSetup/VulkanSplineRendererSetup.h"
-#include "RendererSetup/VulkanSpikeMeshRendererSetup.h"
-#include "RendererSetup/VulkanEditorSurfaceInstanceRendererSetup.h"
-#include "RendererSetup/VulkanEditorOverrideRendererSetup.h"
+#include "Rendering/RendererSetup/MeshRendererSetup.h"
+#include "Rendering/RendererSetup/SplineRendererSetup.h"
+#include "Rendering/RendererSetup/SpikeMeshRendererSetup.h"
+#include "Rendering/RendererSetup/EditorSurfaceInstanceRendererSetup.h"
+#include "Rendering/RendererSetup/EditorOverrideRendererSetup.h"
 #include "Core/Logger.h"
 #include "VulkanSwapChain.h"
 #include <set>
@@ -47,11 +47,11 @@ LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::~VulkanEditorGraphic
 
 bool LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::Initialize()
 {
-	m_setupRegistry.Register<MeshRenderer, VulkanMeshRendererSetup>();
-	m_setupRegistry.Register<SplineRenderer, VulkanSplineRendererSetup>();
-	m_setupRegistry.Register<SpikeMeshRenderer, VulkanSpikeMeshRendererSetup>();
-	m_setupRegistry.Register<SurfaceInstanceRenderer, VulkanEditorSurfaceInstanceRendererSetup>();
-	m_overrideSetup = std::make_unique<VulkanEditorOverrideRendererSetup>();
+	m_setupRegistry.Register<MeshRenderer, MeshRendererSetup>();
+	m_setupRegistry.Register<SplineRenderer, SplineRendererSetup>();
+	m_setupRegistry.Register<SpikeMeshRenderer, SpikeMeshRendererSetup>();
+	m_setupRegistry.Register<SurfaceInstanceRenderer, EditorSurfaceInstanceRendererSetup>();
+	m_overrideSetup = std::make_unique<EditorOverrideRendererSetup>();
 
 	if (m_gpuSwapChain == nullptr || m_passFactory == nullptr)
 		return false;
@@ -259,14 +259,14 @@ void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::RunRendererSetu
 			overrideEntities.push_back(rendererEntity);
 	}
 
-	m_setupContext = VulkanPassSetupContext();
-	m_setupContext.device = m_logicDevice;
+	m_setupContext = GPURendererSetupContext();
 	m_setupContext.pipelineFactory = m_pipelineFactory.get();
-	m_setupContext.bufferFactory = m_bufferFactory.get();
+	m_setupContext.resourceFactory = m_bufferFactory.get();
 	m_setupContext.assetManager = m_assetManager.get();
 	m_setupContext.getInternalProgram = [this](const std::string& identifier) { return GetInternalProgram(identifier); };
-	m_setupContext.renderExtent = VkExtent2D{ m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight() };
-	m_setupContext.depthFormat = m_depthFormat;
+	m_setupContext.renderWidth = m_gpuSwapChain->GetWidth();
+	m_setupContext.renderHeight = m_gpuSwapChain->GetHeight();
+	m_setupContext.depthFormat = ToGPUFormat(m_depthFormat);
 	m_setupContext.mainRenderTargetFormat = m_gpuSwapChain->GetFormat();
 	m_setupContext.backgroundColor = { m_clearColor.color.float32[0], m_clearColor.color.float32[1], m_clearColor.color.float32[2], m_clearColor.color.float32[3] };
 	m_setupContext.sceneEntities = &m_sceneEntities;
@@ -314,11 +314,15 @@ void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::UpdateEntityTra
 	}
 }
 
-LuxonEngine::Rendering::ShaderProgram* LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::GetInternalProgram(const std::string& identifier) const
+ref<LuxonEngine::Rendering::ShaderProgram> LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::GetInternalProgram(const std::string& identifier) const
 {
 	if (m_shaderProgramRegistery == nullptr)
 		return nullptr;
 
-	return m_shaderProgramRegistery->GetShaderProgram(identifier);
+	ShaderProgram* program = m_shaderProgramRegistery->GetShaderProgram(identifier);
+	if (program == nullptr)
+		return nullptr;
+
+	return ref<ShaderProgram>(program, [](ShaderProgram*) {});
 }
 

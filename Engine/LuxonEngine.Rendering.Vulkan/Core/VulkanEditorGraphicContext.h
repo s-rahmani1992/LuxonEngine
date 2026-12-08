@@ -2,6 +2,7 @@
 #include "VulkanGraphicContext.h"
 #include "VulkanHybridContext.h"
 #include "Rendering/GPUPassFactory.h"
+#include "Rendering/RendererSetup/EditorOverrideRendererSetup.h"
 #include "Rendering/GPUSwapChain.h"
 
 namespace LuxonEngine {
@@ -17,7 +18,6 @@ namespace LuxonEngine {
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanPipelineFactory;
-	class VulkanEditorOverrideRendererSetup;
 
 	class VulkanEditorGraphicContext : public VulkanGraphicContext
 	{
@@ -34,7 +34,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	private:
 		void UploadMeshesToGPU(const std::vector<ref<GameEntity>>& entities);
-		ShaderProgram* GetInternalProgram(const std::string& identifier) const;
+		ref<ShaderProgram> GetInternalProgram(const std::string& identifier) const;
 		bool InitializeDepthBuffer();
 		bool InitializeRenderPass();
 		bool SyncEntities();
@@ -59,9 +59,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		std::vector<VKEntityGPUData> m_entityGPUList;
 		std::vector<GPURendererEntity> m_rendererEntities;
 
-		VulkanRendererSetupRegistry m_setupRegistry;
-		Ptr<VulkanEditorOverrideRendererSetup> m_overrideSetup;
-		VulkanPassSetupContext m_setupContext;
+		GPURendererSetupRegistry m_setupRegistry;
+		Ptr<EditorOverrideRendererSetup> m_overrideSetup;
+		GPURendererSetupContext m_setupContext;
 
 		VkClearValue m_clearColor = {};
 

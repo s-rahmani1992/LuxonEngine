@@ -1,10 +1,6 @@
-#include "pch.h"
-#include "DX12MeshRendererSetup.h"
-#include "Core/DX12PipelineFactory.h"
-#include "Core/DX12RenderPass.h"
-#include "Rasterization/DX12RasterizationPipelineModule.h"
-#include "DX12GraphicContext.h"
-#include "DX12MeshController.h"
+#include "MeshRendererSetup.h"
+#include "../GPUMeshController.h"
+#include "../GPUTexture2DController.h"
 #include <Core/GameEntity.h>
 #include <Core/Mesh.h>
 #include <Core/Logger.h>
@@ -13,13 +9,13 @@
 #include <Rendering/ShaderInternalNames.h>
 #include <map>
 
-namespace LuxonEngine::Rendering::DX12 {
-	void DX12MeshRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+namespace LuxonEngine::Rendering {
+	void MeshRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		struct MeshEntityData {
 			GameEntity* entity;
 			GPUBuffer* transformBuffer;
-			ref<DX12MeshController> meshController;
+			ref<GPUMeshController> meshController;
 		};
 
 		std::map<ref<Material>, std::vector<MeshEntityData>> materialMap;
@@ -38,7 +34,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			auto meshController = std::dynamic_pointer_cast<DX12MeshController>(meshRenderer->GetMesh()->GetGPUHandle());
+			auto meshController = meshRenderer->GetMesh()->GetGPUHandle();
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU
 				continue;
 
@@ -52,7 +48,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		std::string error;
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		GPURasterizationPipelineProperties properties;
-		properties.cullMode = GPUCullMode::Front;
+		properties.cullMode = context.solidCullMode;
 
 		for (auto& [material, entityList] : materialMap) {
 			auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);
@@ -83,7 +79,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12MeshRendererSetup::Teardown()
+	void MeshRendererSetup::Teardown()
 	{
 		m_pipelines.clear();
 	}

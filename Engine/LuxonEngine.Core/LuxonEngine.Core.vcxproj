@@ -158,6 +158,16 @@
     <ClInclude Include="Rendering\GPUPipelineFactory.h" />
     <ClInclude Include="Rendering\GPUSwapChain.h" />
     <ClInclude Include="Rendering\GPURendererEntity.h" />
+    <ClInclude Include="Rendering\GPURendererSetup.h" />
+    <ClInclude Include="Rendering\SplineVertex.h" />
+    <ClInclude Include="Rendering\GPURendererSetupRegistry.h" />
+    <ClInclude Include="Rendering\RendererSetup\MeshRendererSetup.h" />
+    <ClInclude Include="Rendering\RendererSetup\SpikeMeshRendererSetup.h" />
+    <ClInclude Include="Rendering\RendererSetup\SurfaceInstanceRendererSetup.h" />
+    <ClInclude Include="Rendering\RendererSetup\SplineRendererSetup.h" />
+    <ClInclude Include="Rendering\RendererSetup\GBufferRendererSetup.h" />
+    <ClInclude Include="Rendering\RendererSetup\EditorOverrideRendererSetup.h" />
+    <ClInclude Include="Rendering\RendererSetup\EditorSurfaceInstanceRendererSetup.h" />
     <ClInclude Include="Rendering\GPUPassTypes.h" />
     <ClInclude Include="Rendering\GPUPass.h" />
     <ClInclude Include="Rendering\GPURenderPass.h" />
@@ -215,6 +225,14 @@
     <ClCompile Include="Rendering\Material.cpp" />
     <ClCompile Include="Rendering\ShaderRegistery.cpp" />
     <ClCompile Include="Rendering\RendererRegistry.cpp" />
+    <ClCompile Include="Rendering\GPURendererSetupRegistry.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\MeshRendererSetup.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\SpikeMeshRendererSetup.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\SurfaceInstanceRendererSetup.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\SplineRendererSetup.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\GBufferRendererSetup.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\EditorOverrideRendererSetup.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\EditorSurfaceInstanceRendererSetup.cpp" />
     <ClCompile Include="StringUtilities.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

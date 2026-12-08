@@ -1,12 +1,6 @@
-#include "pch.h"
-#include "DX12GBufferRendererSetup.h"
-#include "Core/DX12PipelineFactory.h"
-#include "Core/DX12GPUResourceManager.h"
-#include "Core/DX12ComputePass.h"
-#include "Rasterization/DX12RasterizationPipelineModule.h"
-#include "RayTracing/DX12RayTracingPipelineModule.h"
-#include "DX12MaterialFactory.h"
-#include "DX12MeshController.h"
+#include "GBufferRendererSetup.h"
+#include "../GPUMeshController.h"
+#include "../GPUTexture2DController.h"
 #include <Core/GameEntity.h>
 #include <Core/Mesh.h>
 #include <Core/Logger.h>
@@ -15,12 +9,13 @@
 #include <Rendering/RayTracingComponent.h>
 #include <Rendering/ShaderInternalNames.h>
 #include <map>
+#include <memory>
 
-namespace LuxonEngine::Rendering::DX12 {
-	void DX12GBufferRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+namespace LuxonEngine::Rendering {
+	void GBufferRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		Teardown();
-		m_resourceManager = context.resourceManager;
+		m_resourceFactory = context.resourceFactory;
 
 		if (SetupGBuffer(entities, context) == false) {
 			Logger::LogError("Failed to initialize the g buffer pipeline, the g buffer renderers are not drawn");
@@ -38,7 +33,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		SetupShading(entities, context);
 	}
 
-	void DX12GBufferRendererSetup::Teardown()
+	void GBufferRendererSetup::Teardown()
 	{
 		// the passes and the pipelines point to the textures
 		m_gBufferRenderPass = nullptr;
@@ -48,42 +43,53 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_rayTracingPipeline = nullptr;
 		m_rayTracingMaterial = nullptr;
 
-		if (m_resourceManager != nullptr) {
+		if (m_resourceFactory != nullptr) {
 			for (auto& renderTexture : m_renderTextures)
-				m_resourceManager->Destroy(renderTexture);
+				DestroyTexture(renderTexture);
 
-			m_resourceManager->Destroy(m_depthTexture);
-			m_resourceManager->Destroy(m_rayTracingOutput);
+			DestroyTexture(m_depthTexture);
+			DestroyTexture(m_rayTracingOutput);
 		}
 	}
 
-	bool DX12GBufferRendererSetup::SetupGBuffer(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+	template<typename TextureType>
+	void GBufferRendererSetup::DestroyTexture(Ptr<TextureType>& texture)
 	{
-		m_gBufferMaterial = DX12MaterialFactory::BuildMaterial(context.getInternalProgram ? context.getInternalProgram("G_Buffer_Program") : nullptr);
+		Ptr<GPUTexture> base = std::move(texture);
+		texture = nullptr;
+		m_resourceFactory->DestroyTexture(base);
+	}
 
-		if (m_gBufferMaterial == nullptr)
+	bool GBufferRendererSetup::SetupGBuffer(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
+	{
+		auto gBufferProgram = context.getInternalProgram ? context.getInternalProgram("G_Buffer_Program") : nullptr;
+
+		if (gBufferProgram == nullptr)
 			return false;
 
+		m_gBufferMaterial = std::make_shared<Material>(gBufferProgram);
+
 		for (UInt32 i = 0; i < TargetCount; i++) {
-			Ptr<GPURenderTexture> renderTexture = context.resourceManager->CreateRenderTexture(GPUTextureDesc{
+			Ptr<GPURenderTexture> renderTexture = context.resourceFactory->CreateRenderTexture(GPUTextureDesc{
 				.width = context.renderWidth,
 				.height = context.renderHeight,
-				.format = ToGPUFormat(m_formats[i]),
+				.format = m_formats[i],
+				.usage = GPUTextureUsage::ShaderResource,
 				.clearColor = std::array<float, 4>{ m_clearColors[i][0], m_clearColors[i][1], m_clearColors[i][2], m_clearColors[i][3] },
 				});
 
 			if (renderTexture == nullptr)
 				return false;
 
-			m_renderTextures[i].reset(static_cast<DX12RenderTexture*>(renderTexture.release()));
+			m_renderTextures[i] = std::move(renderTexture);
 		}
 
-		Ptr<GPUDepthTexture> depthTexture = context.resourceManager->CreateDepthTexture(GPUTextureDesc{
+		Ptr<GPUDepthTexture> depthTexture = context.resourceFactory->CreateDepthTexture(GPUTextureDesc{
 			.width = context.renderWidth,
 			.height = context.renderHeight,
-			.format = ToGPUFormat(context.depthFormat),
+			.format = context.depthFormat,
 			});
-		m_depthTexture.reset(static_cast<DX12DepthTexture*>(depthTexture.release()));
+		m_depthTexture = std::move(depthTexture);
 
 		if (m_depthTexture == nullptr)
 			return false;
@@ -91,11 +97,9 @@ namespace LuxonEngine::Rendering::DX12 {
 		// the rasterization pipeline that draws into the g buffer. the formats of the pixel shader reflection do not describe the g buffer targets
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		GPURasterizationPipelineProperties properties;
-		properties.cullMode = GPUCullMode::Front;
-		properties.depthFormat = ToGPUFormat(context.depthFormat);
-
-		for (DXGI_FORMAT format : m_formats)
-			properties.renderTargetFormats.push_back(ToGPUFormat(format));
+		properties.cullMode = context.solidCullMode;
+		properties.depthFormat = context.depthFormat;
+		properties.renderTargetFormats.assign(std::begin(m_formats), std::end(m_formats));
 
 		std::string error;
 		auto gBufferPipeline = pipelineFactory->CreateRasterizationPipeline(m_gBufferMaterial.get(), properties, error);
@@ -114,6 +118,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		std::vector<GPURenderTexture*> gBufferTargets;
 		GPURenderPassParams gBufferPassParams;
 		gBufferPassParams.depthTarget = m_depthTexture.get();
+		gBufferPassParams.depthStoreOp = GPUStoreOp::DontCare;
 
 		for (UInt32 i = 0; i < TargetCount; i++) {
 			gBufferTargets.push_back(m_renderTextures[i].get());
@@ -135,7 +140,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (renderer == nullptr || renderer->GetMesh() == nullptr)
 				continue;
 
-			auto meshController = std::dynamic_pointer_cast<DX12MeshController>(renderer->GetMesh()->GetGPUHandle());
+			auto meshController = renderer->GetMesh()->GetGPUHandle();
 
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU, the entity is not drawn
 				continue;
@@ -151,25 +156,27 @@ namespace LuxonEngine::Rendering::DX12 {
 		return true;
 	}
 
-	void DX12GBufferRendererSetup::SetupRayTracing(DX12PassSetupContext& context)
+	void GBufferRendererSetup::SetupRayTracing(GPURendererSetupContext& context)
 	{
 		// the output of the ray tracing phase. it is written as an unordered access view and sampled by the third phase
-		Ptr<GPUTexture> outputTexture = context.resourceManager->CreateTexture(GPUTextureDesc{
+		Ptr<GPUTexture> outputTexture = context.resourceFactory->CreateTexture(GPUTextureDesc{
 			.width = context.renderWidth,
 			.height = context.renderHeight,
-			.format = GPUFormat::R8G8B8A8_UNORM,
-			.usage = GPUTextureUsage::UnorderedAccess,
+			.format = GPUFormat::R32G32B32A32_FLOAT,
+			.usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::ShaderResource,
 			.name = L"Ray Tracing Output Texture",
 			});
-		m_rayTracingOutput.reset(dynamic_cast<DX12Texture*>(outputTexture.release()));
+		m_rayTracingOutput = std::move(outputTexture);
 
-		m_rayTracingMaterial = DX12MaterialFactory::BuildMaterial(context.getInternalProgram ? context.getInternalProgram("G_Buffer_RT_Global_Program") : nullptr);
+		auto globalProgram = context.getInternalProgram ? context.getInternalProgram("G_Buffer_RT_Global_Program") : nullptr;
 
-		if (m_rayTracingOutput == nullptr || m_rayTracingMaterial == nullptr) {
+		if (m_rayTracingOutput == nullptr || globalProgram == nullptr) {
 			Logger::LogError("Failed to create the resources of the ray tracing stage, the reflections are not traced");
-			m_resourceManager->Destroy(m_rayTracingOutput);
+			DestroyTexture(m_rayTracingOutput);
 			return;
 		}
+
+		m_rayTracingMaterial = std::make_shared<Material>(globalProgram);
 
 		float missColor[4] = { context.backgroundColor[0], context.backgroundColor[1], context.backgroundColor[2], context.backgroundColor[3] };
 		m_rayTracingMaterial->SetValue("missColor", missColor, sizeof(missColor));
@@ -180,7 +187,8 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		if (rayTracingPipeline == nullptr) {
 			Logger::LogError("Failed to create the ray tracing pipeline: " + error);
-			m_resourceManager->Destroy(m_rayTracingOutput);
+			m_rayTracingMaterial = nullptr;
+			DestroyTexture(m_rayTracingOutput);
 			return;
 		}
 
@@ -202,7 +210,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (rtComponent == nullptr || rtComponent->GetMesh() == nullptr)
 				continue;
 
-			auto meshController = std::dynamic_pointer_cast<DX12MeshController>(rtComponent->GetMesh()->GetGPUHandle());
+			auto meshController = rtComponent->GetMesh()->GetGPUHandle();
 
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU, the entity is not traced
 				continue;
@@ -225,12 +233,12 @@ namespace LuxonEngine::Rendering::DX12 {
 		context.globalTextures.push_back({ INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput.get() });
 	}
 
-	void DX12GBufferRendererSetup::SetupShading(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+	void GBufferRendererSetup::SetupShading(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		struct ShadingEntityData {
 			GameEntity* entity;
 			GPUBuffer* transformBuffer;
-			ref<DX12MeshController> meshController;
+			ref<GPUMeshController> meshController;
 		};
 
 		std::map<ref<Material>, std::vector<ShadingEntityData>> materialMap;
@@ -249,7 +257,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			auto meshController = std::dynamic_pointer_cast<DX12MeshController>(renderer->GetMesh()->GetGPUHandle());
+			auto meshController = renderer->GetMesh()->GetGPUHandle();
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU
 				continue;
 
@@ -263,7 +271,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		std::string error;
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		GPURasterizationPipelineProperties properties;
-		properties.cullMode = GPUCullMode::Front;
+		properties.cullMode = context.solidCullMode;
 
 		for (auto& [material, entityList] : materialMap) {
 			auto abstractPipeline = pipelineFactory->CreateRasterizationPipeline(material.get(), properties, error);

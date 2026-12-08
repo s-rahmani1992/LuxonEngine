@@ -1,9 +1,8 @@
-#include "pch.h"
-#include "DX12RendererSetupRegistry.h"
-#include <Rendering/Renderer.h>
+#include "GPURendererSetupRegistry.h"
+#include "Renderer.h"
 
-namespace LuxonEngine::Rendering::DX12 {
-	void DX12RendererSetupRegistry::Register(RendererTypeId typeId, Ptr<IDX12RendererSetup> setup)
+namespace LuxonEngine::Rendering {
+	void GPURendererSetupRegistry::Register(RendererTypeId typeId, Ptr<GPURendererSetup> setup)
 	{
 		if (setup == nullptr)
 			return;
@@ -18,7 +17,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_entries.push_back(Entry{ typeId, std::move(setup) });
 	}
 
-	void DX12RendererSetupRegistry::Setup(const std::vector<GPURendererEntity>& entities, DX12PassSetupContext& context)
+	void GPURendererSetupRegistry::Setup(const std::vector<GPURendererEntity>& entities, GPURendererSetupContext& context)
 	{
 		std::vector<GPURendererEntity> group;
 
@@ -35,13 +34,13 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12RendererSetupRegistry::Update()
+	void GPURendererSetupRegistry::Update()
 	{
 		for (auto& entry : m_entries)
 			entry.setup->Update();
 	}
 
-	void DX12RendererSetupRegistry::Teardown()
+	void GPURendererSetupRegistry::Teardown()
 	{
 		for (auto it = m_entries.rbegin(); it != m_entries.rend(); ++it)
 			it->setup->Teardown();

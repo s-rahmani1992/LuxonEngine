@@ -21,6 +21,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		Ptr<GPURenderTexture> CreateRenderTexture(const GPUTextureDesc& desc) override;
 		Ptr<GPUDepthTexture> CreateDepthTexture(const GPUTextureDesc& desc) override;
 
+		void DestroyBuffer(Ptr<GPUBuffer>& buffer) override { buffer = nullptr; }
+		void DestroyTexture(Ptr<GPUTexture>& texture) override { texture = nullptr; }
+
 		Ptr<VulkanTexture> CreateTexture(const VulkanTextureDesc& desc);
 		Ptr<VulkanRenderTexture> CreateRenderTexture(const VulkanTextureDesc& desc);
 		Ptr<VulkanDepthTexture> CreateDepthTexture(const VulkanTextureDesc& desc);

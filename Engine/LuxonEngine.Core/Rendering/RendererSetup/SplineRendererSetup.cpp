@@ -1,24 +1,17 @@
-#include "pch.h"
-#include "DX12SplineRendererSetup.h"
-#include "Core/DX12PipelineFactory.h"
-#include "Core/DX12GPUResourceManager.h"
-#include "Core/DX12RenderPass.h"
-#include "Core/DX12ComputePass.h"
-#include "Compute/DX12ComputePipelineModule.h"
-#include "Rasterization/DX12RasterizationPipelineModule.h"
-#include "DX12SplineVertex.h"
+#include "SplineRendererSetup.h"
 #include <Core/GameEntity.h>
 #include <Core/Logger.h>
 #include <Rendering/Material.h>
 #include <Rendering/SplineRenderer.h>
+#include "../SplineVertex.h"
 #include <Rendering/ShaderInternalNames.h>
 #include <map>
 
-namespace LuxonEngine::Rendering::DX12 {
-	void DX12SplineRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+namespace LuxonEngine::Rendering {
+	void SplineRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		Teardown();
-		m_resourceManager = context.resourceManager;
+		m_resourceFactory = context.resourceFactory;
 
 		struct SplineEntry {
 			GameEntity* entity;
@@ -84,7 +77,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			spline.renderer = entry.renderer;
 			spline.entity = entry.entity;
 
-			GPUResourceFactory* resourceFactory = context.resourceManager;
+			GPUResourceFactory* resourceFactory = context.resourceFactory;
 			Ptr<GPUBuffer> vertexBuffer = resourceFactory->CreateStructuredBuffer<SplineVertex>(GPUBufferDesc{
 				.usage = GPUBufferUsage::UnorderedAccess | GPUBufferUsage::VertexBuffer,
 				}, vertexCount);
@@ -94,7 +87,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			spline.vertexBuffer.reset(static_cast<DX12Buffer*>(vertexBuffer.release()));
+			spline.vertexBuffer = std::move(vertexBuffer);
 
 			m_computeModule->SetEntityBuffer(spline.entity, INTERNAL_VERTEX_BUFFER_NAME, spline.vertexBuffer.get());
 			m_computeModule->SetEntityThreadGroupCount(spline.entity, (vertexCount + threadsPerGroup - 1) / threadsPerGroup);
@@ -155,7 +148,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12SplineRendererSetup::Update()
+	void SplineRendererSetup::Update()
 	{
 		for (auto& spline : m_splines) {
 			if (spline.renderer->IsDirty() == false)
@@ -179,11 +172,11 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12SplineRendererSetup::Teardown()
+	void SplineRendererSetup::Teardown()
 	{
-		if (m_resourceManager != nullptr) {
+		if (m_resourceFactory != nullptr) {
 			for (auto& spline : m_splines)
-				m_resourceManager->Destroy(spline.vertexBuffer);
+				m_resourceFactory->DestroyBuffer(spline.vertexBuffer);
 		}
 
 		m_splines.clear();

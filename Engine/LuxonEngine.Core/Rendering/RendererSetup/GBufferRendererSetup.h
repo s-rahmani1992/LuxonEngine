@@ -1,27 +1,29 @@
 #pragma once
-#include "Core/DX12RendererSetup.h"
-#include "Core/DX12RenderPass.h"
-#include "Core/DX12RenderTexture.h"
-#include "Core/DX12DepthTexture.h"
-#include "Rendering/GPURasterizationPipeline.h"
-#include "Rendering/GPURayTracingPipeline.h"
-#include "Rendering/GPURenderPass.h"
+#include "../../export.h"
+#include "../GPURendererSetup.h"
+#include "../GPURasterizationPipeline.h"
+#include "../GPURayTracingPipeline.h"
+#include "../GPURenderPass.h"
 
 namespace LuxonEngine::Rendering {
 	class Material;
 }
 
-namespace LuxonEngine::Rendering::DX12 {
+namespace LuxonEngine::Rendering {
 	// The reflection renderer, drawn in three phases:
 	//  1. the renderers are drawn into the g buffer (position, normal, mask) by a render pass of their own
 	//  2. the reflections are traced from the g buffer into the ray tracing output, by the compute pass
 	//  3. the renderers are drawn into the main render pass, with the g buffer and the ray tracing output bound by name
 	// The g buffer textures and the ray tracing output are added to the global descriptors of the context, so this setup has to be
 	// registered before the setups whose programs read them.
-	class DX12GBufferRendererSetup : public IDX12RendererSetup
+	class LUXON_CORE_API GBufferRendererSetup : public GPURendererSetup
 	{
 	public:
-		virtual void Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context) override;
+		GBufferRendererSetup() = default;
+		GBufferRendererSetup(const GBufferRendererSetup&) = delete;
+		GBufferRendererSetup& operator=(const GBufferRendererSetup&) = delete;
+
+		virtual void Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context) override;
 		virtual void Teardown() override;
 
 	private:
@@ -30,26 +32,29 @@ namespace LuxonEngine::Rendering::DX12 {
 		static constexpr UInt32 Normal = 1;
 		static constexpr UInt32 Mask = 2;
 
-		bool SetupGBuffer(std::span<GPURendererEntity> entities, DX12PassSetupContext& context);
-		void SetupRayTracing(DX12PassSetupContext& context);
-		void SetupShading(std::span<GPURendererEntity> entities, DX12PassSetupContext& context);
+		template<typename TextureType>
+		void DestroyTexture(Ptr<TextureType>& texture);
 
-		DX12GPUResourceManager* m_resourceManager = nullptr;
+		bool SetupGBuffer(std::span<GPURendererEntity> entities, GPURendererSetupContext& context);
+		void SetupRayTracing(GPURendererSetupContext& context);
+		void SetupShading(std::span<GPURendererEntity> entities, GPURendererSetupContext& context);
+
+		GPUResourceFactory* m_resourceFactory = nullptr;
 
 		// The clear colors are also the optimized clear values of the textures. Clearing to another color makes D3D12 warn
 		// (CLEARRENDERTARGETVIEW_MISMATCHINGCLEARVALUE) and is slower.
 		float m_clearColors[TargetCount][4] = { { 1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f, 0.0f } };
-		DXGI_FORMAT m_formats[TargetCount] = { DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R10G10B10A2_UNORM, DXGI_FORMAT_R8_UINT };
+		GPUFormat m_formats[TargetCount] = { GPUFormat::R16G16B16A16_FLOAT, GPUFormat::R16G16B16A16_UNORM, GPUFormat::R32_UINT };
 
-		Ptr<DX12RenderTexture> m_renderTextures[TargetCount] = {};
-		Ptr<DX12DepthTexture> m_depthTexture;
+		Ptr<GPURenderTexture> m_renderTextures[TargetCount] = {};
+		Ptr<GPUDepthTexture> m_depthTexture;
 		ref<Material> m_gBufferMaterial;
 		Ptr<GPURasterizationPipeline> m_gBufferRasterization; // draws the renderers into the g buffer
 		Ptr<GPURenderPass> m_gBufferRenderPass;
 		std::vector<Ptr<GPURasterizationPipeline>> m_shadingPipelines; // it points to the textures above
 
 		ref<Material> m_rayTracingMaterial; // the global material of the ray tracing pipeline, that points to it
-		Ptr<DX12Texture> m_rayTracingOutput; // written by the ray tracing phase, sampled by the third phase
+		Ptr<GPUTexture> m_rayTracingOutput; // written by the ray tracing phase, sampled by the third phase
 		Ptr<GPURayTracingPipeline> m_rayTracingPipeline;
 	};
 }

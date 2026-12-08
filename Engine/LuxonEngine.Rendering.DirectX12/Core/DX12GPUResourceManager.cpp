@@ -394,6 +394,28 @@ namespace LuxonEngine::Rendering::DX12 {
 		texture.Release();
 	}
 
+	void DX12GPUResourceManager::DestroyBuffer(Ptr<GPUBuffer>& buffer)
+	{
+		Ptr<DX12Buffer> dx12Buffer(dynamic_cast<DX12Buffer*>(buffer.get()));
+		if (dx12Buffer != nullptr)
+			buffer.release();
+		else
+			buffer = nullptr;
+
+		Destroy(dx12Buffer);
+	}
+
+	void DX12GPUResourceManager::DestroyTexture(Ptr<GPUTexture>& texture)
+	{
+		Ptr<DX12Texture> dx12Texture(dynamic_cast<DX12Texture*>(texture.get()));
+		if (dx12Texture != nullptr)
+			texture.release();
+		else
+			texture = nullptr;
+
+		Destroy(dx12Texture);
+	}
+
 	void DX12GPUResourceManager::Destroy(Ptr<DX12Buffer>& buffer)
 	{
 		if (buffer == nullptr)

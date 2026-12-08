@@ -1,9 +1,6 @@
-#include "pch.h"
-#include "DX12SpikeMeshRendererSetup.h"
-#include "Core/DX12PipelineFactory.h"
-#include "Core/DX12RenderPass.h"
-#include "Mesh/DX12MeshPipelineModule.h"
-#include "DX12MeshController.h"
+#include "SpikeMeshRendererSetup.h"
+#include "../GPUMeshController.h"
+#include "../GPUTexture2DController.h"
 #include <Core/GameEntity.h>
 #include <Core/Mesh.h>
 #include <Core/Logger.h>
@@ -12,13 +9,13 @@
 #include <Rendering/ShaderInternalNames.h>
 #include <map>
 
-namespace LuxonEngine::Rendering::DX12 {
-	void DX12SpikeMeshRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+namespace LuxonEngine::Rendering {
+	void SpikeMeshRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		struct SpikeData {
 			GameEntity* entity;
 			GPUBuffer* transformBuffer;
-			ref<DX12MeshController> meshController;
+			ref<GPUMeshController> meshController;
 			SpikeMeshRenderer* spikeRenderer;
 		};
 
@@ -31,7 +28,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (spikeRenderer == nullptr || spikeRenderer->GetMaterial() == nullptr || spikeRenderer->GetMesh() == nullptr)
 				continue;
 
-			auto meshController = std::dynamic_pointer_cast<DX12MeshController>(spikeRenderer->GetMesh()->GetGPUHandle());
+			auto meshController = spikeRenderer->GetMesh()->GetGPUHandle();
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU
 				continue;
 
@@ -47,6 +44,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		constexpr UInt32 trianglesPerTaskGroup = 32 * 32;
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		GPUMeshPipelineProperties properties;
+		properties.renderTargetFormats = { context.mainRenderTargetFormat };
 		std::string error;
 
 		for (auto& [material, spikeList] : spikeMap) {
@@ -81,7 +79,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12SpikeMeshRendererSetup::Teardown()
+	void SpikeMeshRendererSetup::Teardown()
 	{
 		m_pipelines.clear();
 	}

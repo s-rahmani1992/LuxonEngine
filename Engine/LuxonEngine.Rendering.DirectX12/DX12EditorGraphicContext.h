@@ -2,9 +2,9 @@
 #include "DX12GraphicContext.h"
 #include "Core/DX12DepthTexture.h"
 #include "Rendering/GPUPassFactory.h"
-#include "Core/DX12RendererSetupRegistry.h"
+#include "Rendering/GPURendererSetupRegistry.h"
 #include "Rendering/GPUSwapChain.h"
-#include "RendererSetup/DX12EditorOverrideRendererSetup.h"
+#include "Rendering/RendererSetup/EditorOverrideRendererSetup.h"
 
 namespace LuxonEngine::Rendering {
 	class ShaderRegistery;
@@ -51,10 +51,10 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		float m_backgroundColor[4] = { 0.2f, 0.4f, 0.6f, 1.0f };
 
-		DX12RendererSetupRegistry m_setupRegistry;
-		Ptr<DX12EditorOverrideRendererSetup> m_overrideSetup;
+		GPURendererSetupRegistry m_setupRegistry;
+		Ptr<EditorOverrideRendererSetup> m_overrideSetup;
 
-		DX12PassSetupContext m_setupContext;
+		GPURendererSetupContext m_setupContext;
 		std::vector<GPURendererEntity> m_allEntities;
 
 		Ptr<GPUComputePass> m_computePass;

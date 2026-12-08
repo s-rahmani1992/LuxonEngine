@@ -7,11 +7,11 @@
 #include "Core/DX12ComputePass.h"
 #include "Core/DX12RenderPass.h"
 #include "Core/DX12GPUResourceManager.h"
-#include "RendererSetup/DX12GBufferRendererSetup.h"
-#include "RendererSetup/DX12MeshRendererSetup.h"
-#include "RendererSetup/DX12SplineRendererSetup.h"
-#include "RendererSetup/DX12SpikeMeshRendererSetup.h"
-#include "RendererSetup/DX12SurfaceInstanceRendererSetup.h"
+#include "Rendering/RendererSetup/GBufferRendererSetup.h"
+#include "Rendering/RendererSetup/MeshRendererSetup.h"
+#include "Rendering/RendererSetup/SplineRendererSetup.h"
+#include "Rendering/RendererSetup/SpikeMeshRendererSetup.h"
+#include "Rendering/RendererSetup/SurfaceInstanceRendererSetup.h"
 #include <Rendering/GBufferRTReflectionRenderer.h>
 #include <Rendering/MeshRenderer.h>
 #include <Rendering/ShaderRegistery.h>
@@ -26,11 +26,11 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::Initialize(const ComPtr<ID
 {
 	m_resourceManager = std::make_shared<DX12GPUResourceManager>(device.Get(), m_bufferCount);
 
-	m_setupRegistry.Register<GBufferRTReflectionRenderer, DX12GBufferRendererSetup>();
-	m_setupRegistry.Register<MeshRenderer, DX12MeshRendererSetup>();
-	m_setupRegistry.Register<SplineRenderer, DX12SplineRendererSetup>();
-	m_setupRegistry.Register<SpikeMeshRenderer, DX12SpikeMeshRendererSetup>();
-	m_setupRegistry.Register<SurfaceInstanceRenderer, DX12SurfaceInstanceRendererSetup>();
+	m_setupRegistry.Register<GBufferRTReflectionRenderer, GBufferRendererSetup>();
+	m_setupRegistry.Register<MeshRenderer, MeshRendererSetup>();
+	m_setupRegistry.Register<SplineRenderer, SplineRendererSetup>();
+	m_setupRegistry.Register<SpikeMeshRenderer, SpikeMeshRendererSetup>();
+	m_setupRegistry.Register<SurfaceInstanceRenderer, SurfaceInstanceRendererSetup>();
 
 	if (m_gpuSwapChain == nullptr || m_passFactory == nullptr)
 		return false;
@@ -148,14 +148,16 @@ bool LuxonEngine::Rendering::DX12::DX12HybridContext::CompilePassSequence()
 
 void LuxonEngine::Rendering::DX12::DX12HybridContext::RunRendererSetups()
 {
-	m_setupContext = DX12PassSetupContext();
+	m_setupContext = GPURendererSetupContext();
 	m_setupContext.pipelineFactory = m_pipelineFactory.get();
-	m_setupContext.resourceManager = m_resourceManager.get();
+	m_setupContext.resourceFactory = m_resourceManager.get();
 	m_setupContext.assetManager = m_assetManager.get();
 	m_setupContext.getInternalProgram = [this](const std::string& identifier) { return GetInternalProgram(identifier); };
 	m_setupContext.renderWidth = m_window->GetWidth();
 	m_setupContext.renderHeight = m_window->GetHeight();
-	m_setupContext.depthFormat = m_depthFormat;
+	m_setupContext.depthFormat = ToGPUFormat(m_depthFormat);
+	m_setupContext.mainRenderTargetFormat = m_gpuSwapChain->GetFormat();
+	m_setupContext.solidCullMode = GPUCullMode::Front;
 	m_setupContext.backgroundColor = { m_hybridBackgroundColor[0], m_hybridBackgroundColor[1], m_hybridBackgroundColor[2], m_hybridBackgroundColor[3] };
 	m_setupContext.cameraBuffer = m_cameraBuffer.get();
 	m_setupContext.lightBuffer = m_lightManager.GetBuffer();

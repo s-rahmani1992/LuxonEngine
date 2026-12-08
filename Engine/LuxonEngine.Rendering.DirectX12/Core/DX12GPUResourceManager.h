@@ -38,6 +38,9 @@ namespace LuxonEngine::Rendering::DX12 {
 		Ptr<DX12RenderTexture> CreateRenderTexture(const DX12TextureDesc& desc);
 		Ptr<DX12DepthTexture> CreateDepthTexture(const DX12TextureDesc& desc);
 
+		void DestroyBuffer(Ptr<GPUBuffer>& buffer) override;
+		void DestroyTexture(Ptr<GPUTexture>& texture) override;
+
 		void Destroy(Ptr<DX12Buffer>& buffer);
 		void Destroy(Ptr<DX12Texture>& texture);
 		void Destroy(Ptr<DX12RenderTexture>& texture);

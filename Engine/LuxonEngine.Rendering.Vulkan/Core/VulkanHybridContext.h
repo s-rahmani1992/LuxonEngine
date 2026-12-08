@@ -2,7 +2,7 @@
 #include "vulkan-pch.h"
 #include "VulkanGraphicContext.h"
 #include "Rendering/GPUPassFactory.h"
-#include "VulkanRendererSetupRegistry.h"
+#include "Rendering/GPURendererSetupRegistry.h"
 #include "Rendering/GPUSwapChain.h"
 #include <vector>
 
@@ -37,7 +37,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	private:
 
 		void UploadMeshesToGPU(const std::vector<ref<GameEntity>>& entities);
-		ShaderProgram* GetInternalProgram(const std::string& identifier) const;
+		ref<ShaderProgram> GetInternalProgram(const std::string& identifier) const;
 		bool InitializePasses();
 		void RunRendererSetups();
 		bool BuildPassSequence();
@@ -63,8 +63,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		std::vector<VKEntityGPUData> m_entityGPUList;
 		std::vector<GPURendererEntity> m_rendererEntities;
 
-		VulkanRendererSetupRegistry m_setupRegistry;
-		VulkanPassSetupContext m_setupContext;
+		GPURendererSetupRegistry m_setupRegistry;
+		GPURendererSetupContext m_setupContext;
 
 		VkClearValue m_clearColor = {};
 

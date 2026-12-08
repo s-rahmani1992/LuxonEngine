@@ -1,20 +1,24 @@
 #pragma once
-#include "Core/DX12RendererSetup.h"
-#include "Core/DX12Buffer.h"
-#include "Rendering/GPURasterizationPipeline.h"
-#include "Rendering/GPUComputePipeline.h"
+#include "../../export.h"
+#include "../GPURendererSetup.h"
+#include "../GPURasterizationPipeline.h"
+#include "../GPUComputePipeline.h"
 
 namespace LuxonEngine::Rendering {
 	class SplineRenderer;
 	class Material;
 }
 
-namespace LuxonEngine::Rendering::DX12 {
+namespace LuxonEngine::Rendering {
 	// Generates the vertices of the splines with a compute pipeline every frame, and draws them with a rasterization pipeline per material.
-	class DX12SplineRendererSetup : public IDX12RendererSetup
+	class LUXON_CORE_API SplineRendererSetup : public GPURendererSetup
 	{
 	public:
-		virtual void Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context) override;
+		SplineRendererSetup() = default;
+		SplineRendererSetup(const SplineRendererSetup&) = delete;
+		SplineRendererSetup& operator=(const SplineRendererSetup&) = delete;
+
+		virtual void Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context) override;
 
 		// Copies the curve parameters of the splines that changed into the entity constants of the compute module.
 		virtual void Update() override;
@@ -25,11 +29,11 @@ namespace LuxonEngine::Rendering::DX12 {
 		struct SplineGPUData {
 			ref<SplineRenderer> renderer;
 			GameEntity* entity = nullptr;
-			Ptr<DX12Buffer> vertexBuffer;
+			Ptr<GPUBuffer> vertexBuffer;
 			GPURasterizationPipeline* rasterModule = nullptr;
 		};
 
-		DX12GPUResourceManager* m_resourceManager = nullptr;
+		GPUResourceFactory* m_resourceFactory = nullptr;
 		std::vector<SplineGPUData> m_splines;
 		Ptr<GPUComputePipeline> m_computeModule;
 		std::vector<Ptr<GPURasterizationPipeline>> m_pipelines;

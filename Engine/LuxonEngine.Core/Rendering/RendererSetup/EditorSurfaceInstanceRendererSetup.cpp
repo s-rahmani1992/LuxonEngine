@@ -1,11 +1,6 @@
-#include "pch.h"
-#include "DX12EditorSurfaceInstanceRendererSetup.h"
-#include "Core/DX12PipelineFactory.h"
-#include "Core/DX12RenderPass.h"
-#include "Mesh/DX12MeshPipelineModule.h"
-#include "DX12AssetManager.h"
-#include "DX12MeshController.h"
-#include "DX12Texture2DController.h"
+#include "EditorSurfaceInstanceRendererSetup.h"
+#include "../GPUMeshController.h"
+#include "../GPUTexture2DController.h"
 #include <Core/GameEntity.h>
 #include <Core/Mesh.h>
 #include <Core/Texture2D.h>
@@ -18,13 +13,13 @@
 #include <cmath>
 #include <map>
 
-namespace LuxonEngine::Rendering::DX12 {
-	void DX12EditorSurfaceInstanceRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
+namespace LuxonEngine::Rendering {
+	void EditorSurfaceInstanceRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		struct SurfaceInstanceData {
 			GameEntity* entity;
 			GPUBuffer* transformBuffer;
-			ref<DX12Texture2DController> maskTexture;
+			ref<GPUTexture2DController> maskTexture;
 			SurfaceInstanceRenderer* surfaceInstanceRenderer;
 		};
 
@@ -43,7 +38,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				surfaceInstanceRenderer->GetMaskTexture() == nullptr || surfaceInstanceRenderer->GetDensity() <= 0.0f)
 				continue;
 
-			auto maskTexture = std::dynamic_pointer_cast<DX12Texture2DController>(surfaceInstanceRenderer->GetMaskTexture()->GetGPUHandle());
+			auto maskTexture = surfaceInstanceRenderer->GetMaskTexture()->GetGPUHandle();
 			if (maskTexture == nullptr) // the mask is not uploaded to the GPU
 				continue;
 
@@ -65,6 +60,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		constexpr UInt32 maxGroupsPerDimension = 65535;
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		GPUMeshPipelineProperties properties;
+		properties.renderTargetFormats = { context.mainRenderTargetFormat };
 		std::string error;
 
 		for (auto& [material, surfaceInstanceList] : surfaceInstanceMap) {
@@ -86,7 +82,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			for (auto& surfaceInstanceData : surfaceInstanceList) {
 				auto& renderer = surfaceInstanceData.surfaceInstanceRenderer;
 
-				auto editorMeshController = std::dynamic_pointer_cast<DX12MeshController>(getEditorMesh(renderer)->GetGPUHandle());
+				auto editorMeshController = getEditorMesh(renderer)->GetGPUHandle();
 
 				if (editorMeshController == nullptr) // the mesh is not uploaded to the GPU, the entity is not drawn
 					continue;
@@ -128,7 +124,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12EditorSurfaceInstanceRendererSetup::Teardown()
+	void EditorSurfaceInstanceRendererSetup::Teardown()
 	{
 		m_pipelines.clear();
 	}

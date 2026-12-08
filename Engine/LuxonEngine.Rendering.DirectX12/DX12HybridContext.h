@@ -2,7 +2,7 @@
 #include "DX12GraphicContext.h"
 #include "Core/DX12DepthTexture.h"
 #include "Rendering/GPUPassFactory.h"
-#include "Core/DX12RendererSetupRegistry.h"
+#include "Rendering/GPURendererSetupRegistry.h"
 #include "Rendering/GPUSwapChain.h"
 
 namespace LuxonEngine::Rendering {
@@ -49,9 +49,9 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		float m_hybridBackgroundColor[4] = { 0.1f, 0.1f, 0.1f, 1.0f };
 
-		DX12RendererSetupRegistry m_setupRegistry;
+		GPURendererSetupRegistry m_setupRegistry;
 
-		DX12PassSetupContext m_setupContext;
+		GPURendererSetupContext m_setupContext;
 		std::vector<GPURendererEntity> m_allEntities;
 		std::vector<ref<GameEntity>> m_sceneEntities;
 
