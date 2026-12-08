@@ -8,7 +8,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	{
 	public:
 		bool Initialize(const SceneLightData& lights, GPUResourceFactory& resourceFactory);
-		inline D3D12_CPU_DESCRIPTOR_HANDLE GetDescriptor() const { return m_lightBuffer->GetReadHandle(); }
+		inline GPUBuffer* GetBuffer() const { return m_lightBuffer.get(); }
 	private:
 		Ptr<DX12Buffer> m_lightBuffer;
 	};

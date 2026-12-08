@@ -18,9 +18,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		m_entries.push_back(Entry{ typeId, std::move(setup) });
 	}
 
-	void VulkanRendererSetupRegistry::Setup(const std::vector<VulkanRendererEntity>& entities, VulkanPassSetupContext& context)
+	void VulkanRendererSetupRegistry::Setup(const std::vector<GPURendererEntity>& entities, VulkanPassSetupContext& context)
 	{
-		std::vector<VulkanRendererEntity> group;
+		std::vector<GPURendererEntity> group;
 
 		for (auto& entry : m_entries) {
 			group.clear();

@@ -17,7 +17,7 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::DX12 {
-	void DX12GBufferRendererSetup::Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	void DX12GBufferRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		Teardown();
 		m_resourceManager = context.resourceManager;
@@ -30,9 +30,9 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		context.gBufferRenderPass = m_gBufferRenderPass.get();
 
-		context.globalDescriptors.push_back({ INTERNAL_GBUFFER_POSITION_TEXTURE_NAME, m_renderTextures[Position]->GetSrvHandle() });
-		context.globalDescriptors.push_back({ INTERNAL_GBUFFER_NORMAL_TEXTURE_NAME, m_renderTextures[Normal]->GetSrvHandle() });
-		context.globalDescriptors.push_back({ INTERNAL_GBUFFER_MASK_TEXTURE_NAME, m_renderTextures[Mask]->GetSrvHandle() });
+		context.globalTextures.push_back({ INTERNAL_GBUFFER_POSITION_TEXTURE_NAME, m_renderTextures[Position].get() });
+		context.globalTextures.push_back({ INTERNAL_GBUFFER_NORMAL_TEXTURE_NAME, m_renderTextures[Normal].get() });
+		context.globalTextures.push_back({ INTERNAL_GBUFFER_MASK_TEXTURE_NAME, m_renderTextures[Mask].get() });
 
 		SetupRayTracing(context);
 		SetupShading(entities, context);
@@ -57,7 +57,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	bool DX12GBufferRendererSetup::SetupGBuffer(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	bool DX12GBufferRendererSetup::SetupGBuffer(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		m_gBufferMaterial = DX12MaterialFactory::BuildMaterial(context.getInternalProgram ? context.getInternalProgram("G_Buffer_Program") : nullptr);
 
@@ -127,7 +127,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_gBufferRenderPass->AddPipeline(m_gBufferRasterization.get());
 
 		// the camera view of the base context is in a non shader visible heap, so it can be the source of a descriptor copy
-		m_gBufferRasterization->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
+		m_gBufferRasterization->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
 
 		for (auto& rendererEntity : entities) {
 			auto renderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity.renderer);
@@ -140,7 +140,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU, the entity is not drawn
 				continue;
 
-			m_gBufferRasterization->SetEntityDescriptor(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.gpuData->transformBuffer->GetReadHandle());
+			m_gBufferRasterization->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
 			m_gBufferRasterization->SetEntityGeometry(rendererEntity.entity, *meshController->GetVertexView(), *meshController->GetIndexView(), meshController->GetMesh()->GetIndexCount());
 		}
 
@@ -174,15 +174,9 @@ namespace LuxonEngine::Rendering::DX12 {
 		float missColor[4] = { context.backgroundColor[0], context.backgroundColor[1], context.backgroundColor[2], context.backgroundColor[3] };
 		m_rayTracingMaterial->SetValue("missColor", missColor, sizeof(missColor));
 
-		// the pipeline is created with all the entities that have a ray tracing component at once
-		std::vector<ref<GameEntity>> sceneEntities;
-
-		for (auto& entity : context.allEntities)
-			sceneEntities.push_back(entity.gameEntity);
-
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		std::string error;
-		auto rayTracingPipeline = pipelineFactory->CreateRayTracingPipeline(GPURayTracingPipelineProperties{}, m_rayTracingMaterial.get(), sceneEntities, error);
+		auto rayTracingPipeline = pipelineFactory->CreateRayTracingPipeline(GPURayTracingPipelineProperties{}, m_rayTracingMaterial.get(), *context.sceneEntities, error);
 
 		if (rayTracingPipeline == nullptr) {
 			Logger::LogError("Failed to create the ray tracing pipeline: " + error);
@@ -195,15 +189,15 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_rayTracingPipeline->SetDimensions(context.renderWidth, context.renderHeight);
 
 		// the views are in non shader visible heaps, so they can be the source of the descriptor copies
-		m_rayTracingPipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
-		m_rayTracingPipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightDescriptor);
-		m_rayTracingPipeline->SetDescriptor(INTERNAL_GBUFFER_POSITION_TEXTURE_NAME, m_renderTextures[Position]->GetSrvHandle());
-		m_rayTracingPipeline->SetDescriptor(INTERNAL_GBUFFER_NORMAL_TEXTURE_NAME, m_renderTextures[Normal]->GetSrvHandle());
-		m_rayTracingPipeline->SetDescriptor(INTERNAL_GBUFFER_MASK_TEXTURE_NAME, m_renderTextures[Mask]->GetSrvHandle());
-		m_rayTracingPipeline->SetDescriptor(INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetUavHandle());
+		m_rayTracingPipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+		m_rayTracingPipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
+		m_rayTracingPipeline->SetTexture(INTERNAL_GBUFFER_POSITION_TEXTURE_NAME, m_renderTextures[Position].get());
+		m_rayTracingPipeline->SetTexture(INTERNAL_GBUFFER_NORMAL_TEXTURE_NAME, m_renderTextures[Normal].get());
+		m_rayTracingPipeline->SetTexture(INTERNAL_GBUFFER_MASK_TEXTURE_NAME, m_renderTextures[Mask].get());
+		m_rayTracingPipeline->SetTexture(INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput.get());
 
 		for (auto& entity : context.allEntities) {
-			auto rtComponent = entity.gameEntity->GetRayTracingComponent();
+			auto rtComponent = entity.entity->GetRayTracingComponent();
 
 			if (rtComponent == nullptr || rtComponent->GetMesh() == nullptr)
 				continue;
@@ -213,8 +207,8 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU, the entity is not traced
 				continue;
 
-			GameEntity* gameEntity = entity.gameEntity.get();
-			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer->GetReadHandle());
+			GameEntity* gameEntity = entity.entity;
+			m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer);
 			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 		}
@@ -228,14 +222,14 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		context.computePass->AddPipeline(m_rayTracingPipeline.get());
 
-		context.globalDescriptors.push_back({ INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetSrvHandle() });
+		context.globalTextures.push_back({ INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput.get() });
 	}
 
-	void DX12GBufferRendererSetup::SetupShading(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	void DX12GBufferRendererSetup::SetupShading(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		struct ShadingEntityData {
 			GameEntity* entity;
-			D3D12_CPU_DESCRIPTOR_HANDLE transformHandle;
+			GPUBuffer* transformBuffer;
 			ref<DX12MeshController> meshController;
 		};
 
@@ -261,7 +255,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			materialMap[material].push_back(ShadingEntityData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
+				.transformBuffer = rendererEntity.transformBuffer,
 				.meshController = meshController,
 				});
 		}
@@ -284,15 +278,15 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (pipeline->Initialize((UInt32)entityList.size()) == false)
 				continue;
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightDescriptor);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 			// the g buffer and the ray tracing output. a program that does not use them ignores them
-			for (auto& globalDescriptor : context.globalDescriptors)
-				pipeline->SetDescriptor(globalDescriptor.name, globalDescriptor.handle);
+			for (auto& globalTexture : context.globalTextures)
+				pipeline->SetTexture(globalTexture.name, globalTexture.texture);
 
 			for (auto& entityData : entityList) {
-				pipeline->SetEntityDescriptor(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformHandle);
+				pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
 				pipeline->SetEntityGeometry(entityData.entity, *entityData.meshController->GetVertexView(),
 					*entityData.meshController->GetIndexView(), entityData.meshController->GetMesh()->GetIndexCount());
 			}

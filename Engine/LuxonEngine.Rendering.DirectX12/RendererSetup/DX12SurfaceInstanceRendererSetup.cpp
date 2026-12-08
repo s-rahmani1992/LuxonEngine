@@ -19,11 +19,11 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::DX12 {
-	void DX12SurfaceInstanceRendererSetup::Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	void DX12SurfaceInstanceRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		struct SurfaceInstanceData {
 			GameEntity* entity;
-			D3D12_CPU_DESCRIPTOR_HANDLE transformHandle;
+			GPUBuffer* transformBuffer;
 			ref<DX12Texture2DController> maskTexture;
 			SurfaceInstanceRenderer* surfaceInstanceRenderer;
 		};
@@ -53,7 +53,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			surfaceInstanceMap[surfaceInstanceRenderer->GetMaterial()].push_back(SurfaceInstanceData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
+				.transformBuffer = rendererEntity.transformBuffer,
 				.maskTexture = maskTexture,
 				.surfaceInstanceRenderer = surfaceInstanceRenderer,
 				});
@@ -82,8 +82,8 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (pipeline->Initialize((UInt32)surfaceInstanceList.size()) == false)
 				continue;
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightDescriptor);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 			for (auto& surfaceInstanceData : surfaceInstanceList) {
 				auto& renderer = surfaceInstanceData.surfaceInstanceRenderer;
@@ -96,7 +96,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				if (nearMeshController == nullptr || farMeshController == nullptr) // the meshes are not uploaded to the GPU, the entity is not drawn
 					continue;
 
-				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, surfaceInstanceData.transformHandle);
+				pipeline->SetEntityBuffer(surfaceInstanceData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, surfaceInstanceData.transformBuffer);
 				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetShaderView()->GetCPUDescriptorHandleForHeapStart());
 				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, nearMeshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, nearMeshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());

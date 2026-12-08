@@ -14,11 +14,11 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::DX12 {
-	void DX12MeshRendererSetup::Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	void DX12MeshRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		struct MeshEntityData {
 			GameEntity* entity;
-			D3D12_CPU_DESCRIPTOR_HANDLE transformHandle;
+			GPUBuffer* transformBuffer;
 			ref<DX12MeshController> meshController;
 		};
 
@@ -44,7 +44,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			materialMap[material].push_back(MeshEntityData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
+				.transformBuffer = rendererEntity.transformBuffer,
 				.meshController = meshController,
 				});
 		}
@@ -67,14 +67,14 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (pipeline->Initialize((UInt32)entityList.size()) == false)
 				continue;
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightDescriptor);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
-			for (auto& globalDescriptor : context.globalDescriptors)
-				pipeline->SetDescriptor(globalDescriptor.name, globalDescriptor.handle);
+			for (auto& globalTexture : context.globalTextures)
+				pipeline->SetTexture(globalTexture.name, globalTexture.texture);
 
 			for (auto& entityData : entityList) {
-				pipeline->SetEntityDescriptor(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformHandle);
+				pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
 				pipeline->SetEntityGeometry(entityData.entity, *entityData.meshController->GetVertexView(),
 					*entityData.meshController->GetIndexView(), entityData.meshController->GetMesh()->GetIndexCount());
 			}

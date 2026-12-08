@@ -12,6 +12,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		~DX12CommandExecuter();
 		void ExecuteAndWait(ID3D12GraphicsCommandList7* commandList, UInt32 timeOutMilliSeconds = 20000);
 		void WaitForIdle(UInt32 timeOutMilliSeconds = 20000);
+		void SetQueue(ComPtr<ID3D12CommandQueue> commandQueue);
 		inline ComPtr<ID3D12CommandQueue> GetQueue() const { return m_commandQueue; }
 	private:
 		ComPtr<ID3D12CommandQueue> m_commandQueue;

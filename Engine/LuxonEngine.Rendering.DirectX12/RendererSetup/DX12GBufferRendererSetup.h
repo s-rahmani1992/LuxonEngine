@@ -28,7 +28,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12GBufferRendererSetup : public IDX12RendererSetup
 	{
 	public:
-		virtual void Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context) override;
 		virtual void Teardown() override;
 
 	private:
@@ -37,9 +37,9 @@ namespace LuxonEngine::Rendering::DX12 {
 		static constexpr UInt32 Normal = 1;
 		static constexpr UInt32 Mask = 2;
 
-		bool SetupGBuffer(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context);
+		bool SetupGBuffer(std::span<GPURendererEntity> entities, DX12PassSetupContext& context);
 		void SetupRayTracing(DX12PassSetupContext& context);
-		void SetupShading(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context);
+		void SetupShading(std::span<GPURendererEntity> entities, DX12PassSetupContext& context);
 
 		DX12GPUResourceManager* m_resourceManager = nullptr;
 

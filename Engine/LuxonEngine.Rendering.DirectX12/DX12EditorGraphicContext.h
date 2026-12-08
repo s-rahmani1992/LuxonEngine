@@ -55,6 +55,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		Ptr<DX12EditorOverrideRendererSetup> m_overrideSetup;
 
 		DX12PassSetupContext m_setupContext;
+		std::vector<GPURendererEntity> m_allEntities;
 
 		Ptr<GPUComputePass> m_computePass;
 		Ptr<GPURenderPass> m_mainRenderPass;

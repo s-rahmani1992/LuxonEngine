@@ -157,21 +157,29 @@ void LuxonEngine::Rendering::DX12::DX12HybridContext::RunRendererSetups()
 	m_setupContext.renderHeight = m_window->GetHeight();
 	m_setupContext.depthFormat = m_depthFormat;
 	m_setupContext.backgroundColor = { m_hybridBackgroundColor[0], m_hybridBackgroundColor[1], m_hybridBackgroundColor[2], m_hybridBackgroundColor[3] };
-	m_setupContext.allEntities = std::span<DX12EntityGPUData>(m_entityGPUData);
-	m_setupContext.cameraDescriptor = m_cameraBuffer->GetReadHandle();
-	m_setupContext.lightDescriptor = m_lightManager.GetDescriptor();
+	m_setupContext.cameraBuffer = m_cameraBuffer.get();
+	m_setupContext.lightBuffer = m_lightManager.GetBuffer();
+	m_setupContext.sceneEntities = &m_sceneEntities;
 	m_setupContext.passFactory = m_passFactory;
 	m_setupContext.computePass = m_computePass.get();
 	m_setupContext.mainRenderPass = m_mainRenderPass.get();
 
-	std::vector<DX12RendererEntity> rendererEntities;
+	std::vector<GPURendererEntity> rendererEntities;
+	m_allEntities.clear();
+	m_sceneEntities.clear();
 
 	for (auto& entityGpu : m_entityGPUData) {
 		auto renderer = entityGpu.gameEntity->GetRenderer();
+		GPURendererEntity rendererEntity{ entityGpu.gameEntity.get(), renderer.get(), entityGpu.transformBuffer.get() };
+
+		m_allEntities.push_back(rendererEntity);
+		m_sceneEntities.push_back(entityGpu.gameEntity);
 
 		if (renderer != nullptr)
-			rendererEntities.push_back(DX12RendererEntity{ entityGpu.gameEntity.get(), renderer.get(), &entityGpu});
+			rendererEntities.push_back(rendererEntity);
 	}
+
+	m_setupContext.allEntities = std::span<const GPURendererEntity>(m_allEntities);
 
 	m_setupRegistry.Setup(rendererEntities, m_setupContext);
 }

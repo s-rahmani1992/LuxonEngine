@@ -19,13 +19,13 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::Vulkan {
-	void VulkanEditorSurfaceInstanceRendererSetup::Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context)
+	void VulkanEditorSurfaceInstanceRendererSetup::Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
 	{
 		Teardown();
 
 		struct SurfaceInstanceData {
 			GameEntity* entity;
-			VkBuffer transformBuffer;
+			GPUBuffer* transformBuffer;
 			VulkanTexture2DController* maskTexture;
 			SurfaceInstanceRenderer* renderer;
 		};
@@ -84,8 +84,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 			}
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer, 0, context.lightStride);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 			for (auto& surfaceInstanceData : surfaceInstanceList) {
 				auto* renderer = surfaceInstanceData.renderer;
@@ -100,7 +100,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 				context.meshStorageBuffers->insert(context.meshStorageBuffers->end(), { vertexStorageBuffer, indexStorageBuffer });
 
 				GameEntity* entity = surfaceInstanceData.entity;
-				pipeline->SetEntityDescriptor(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, surfaceInstanceData.transformBuffer);
+				pipeline->SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, surfaceInstanceData.transformBuffer);
 				pipeline->SetEntityDescriptor(entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetImageView());
 				pipeline->SetEntityDescriptor(entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, vertexStorageBuffer);
 				pipeline->SetEntityDescriptor(entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, indexStorageBuffer);

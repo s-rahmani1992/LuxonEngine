@@ -23,7 +23,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanGBufferRendererSetup : public IVulkanRendererSetup
 	{
 	public:
-		virtual void Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context) override;
 		virtual void Teardown() override;
 
 	private:
@@ -32,9 +32,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 		static constexpr UInt32 Normal = 1;
 		static constexpr UInt32 Mask = 2;
 
-		bool SetupGBuffer(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context);
+		bool SetupGBuffer(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context);
 		void SetupRayTracing(VulkanPassSetupContext& context);
-		void SetupShading(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context);
+		void SetupShading(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context);
 
 		static constexpr VkFormat s_formats[TargetCount] = { VK_FORMAT_R16G16B16A16_SFLOAT, VK_FORMAT_R16G16B16A16_UNORM, VK_FORMAT_R32_UINT };
 

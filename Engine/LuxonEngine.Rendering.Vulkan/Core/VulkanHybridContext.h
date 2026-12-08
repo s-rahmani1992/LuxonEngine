@@ -62,7 +62,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		std::vector<ref<GameEntity>> m_sceneEntities;
 		std::vector<VKEntityGPUData> m_entityGPUList;
-		std::vector<VulkanRendererEntity> m_rendererEntities;
+		std::vector<GPURendererEntity> m_rendererEntities;
 
 		VulkanRendererSetupRegistry m_setupRegistry;
 		VulkanPassSetupContext m_setupContext;

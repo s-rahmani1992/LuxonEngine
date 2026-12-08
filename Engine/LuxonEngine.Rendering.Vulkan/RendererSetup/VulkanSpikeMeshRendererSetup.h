@@ -11,7 +11,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanSpikeMeshRendererSetup : public IVulkanRendererSetup
 	{
 	public:
-		virtual void Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context) override;
 		virtual void Teardown() override;
 
 	private:

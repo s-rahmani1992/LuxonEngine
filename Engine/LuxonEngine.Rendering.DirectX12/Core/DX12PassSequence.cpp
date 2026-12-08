@@ -128,6 +128,11 @@ namespace LuxonEngine::Rendering::DX12 {
 
 	void DX12PassSequence::SetSwapChain(GPUSwapChain* swapChain)
 	{
+		if (swapChain != nullptr && m_commandExecuter != nullptr) {
+			m_commandExecuter->WaitForIdle();
+			m_commandExecuter->SetQueue(static_cast<DX12SwapChain*>(swapChain)->GetQueue());
+		}
+
 		SetSwapChain(swapChain != nullptr ? static_cast<DX12SwapChain*>(swapChain)->GetDXGISwapChain() : nullptr);
 	}
 

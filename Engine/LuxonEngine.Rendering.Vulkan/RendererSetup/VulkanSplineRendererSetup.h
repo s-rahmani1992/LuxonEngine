@@ -21,7 +21,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanSplineRendererSetup : public IVulkanRendererSetup
 	{
 	public:
-		virtual void Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context) override;
 		virtual void Update() override;
 		virtual void Teardown() override;
 
@@ -29,7 +29,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		struct SplineGPUData {
 			SplineRenderer* renderer = nullptr;
 			GameEntity* entity = nullptr;
-			VkBuffer transformBuffer = VK_NULL_HANDLE;
+			GPUBuffer* transformBuffer = nullptr;
 			UInt32 vertexCount = 0;
 			Ptr<VulkanBuffer> vertexBuffer;
 			Rasterization::VulkanRasterizationPipelineModule* rasterModule = nullptr;

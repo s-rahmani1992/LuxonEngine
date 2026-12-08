@@ -14,7 +14,7 @@
 
 namespace LuxonEngine::Rendering::DX12 {
 	namespace {
-		ref<Mesh> GetOverrideMesh(const DX12RendererEntity& rendererEntity)
+		ref<Mesh> GetOverrideMesh(const GPURendererEntity& rendererEntity)
 		{
 			auto gBufferRenderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity.renderer);
 
@@ -27,11 +27,11 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 	}
 
-	void DX12EditorOverrideRendererSetup::Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	void DX12EditorOverrideRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		struct OverrideEntityData {
 			GameEntity* entity;
-			D3D12_CPU_DESCRIPTOR_HANDLE transformHandle;
+			GPUBuffer* transformBuffer;
 			ref<DX12MeshController> meshController;
 		};
 
@@ -54,7 +54,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			entityList.push_back(OverrideEntityData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
+				.transformBuffer = rendererEntity.transformBuffer,
 				.meshController = meshController,
 				});
 		}
@@ -78,11 +78,11 @@ namespace LuxonEngine::Rendering::DX12 {
 		if (pipeline->Initialize((UInt32)entityList.size()) == false)
 			return;
 
-		pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
-		pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightDescriptor);
+		pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+		pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 		for (auto& entityData : entityList) {
-			pipeline->SetEntityDescriptor(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformHandle);
+			pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
 			pipeline->SetEntityGeometry(entityData.entity, *entityData.meshController->GetVertexView(),
 				*entityData.meshController->GetIndexView(), entityData.meshController->GetMesh()->GetIndexCount());
 		}

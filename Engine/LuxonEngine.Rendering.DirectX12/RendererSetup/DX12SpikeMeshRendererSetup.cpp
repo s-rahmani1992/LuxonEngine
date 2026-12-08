@@ -13,11 +13,11 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::DX12 {
-	void DX12SpikeMeshRendererSetup::Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	void DX12SpikeMeshRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		struct SpikeData {
 			GameEntity* entity;
-			D3D12_CPU_DESCRIPTOR_HANDLE transformHandle;
+			GPUBuffer* transformBuffer;
 			ref<DX12MeshController> meshController;
 			SpikeMeshRenderer* spikeRenderer;
 		};
@@ -37,7 +37,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			spikeMap[spikeRenderer->GetMaterial()].push_back(SpikeData{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
+				.transformBuffer = rendererEntity.transformBuffer,
 				.meshController = meshController,
 				.spikeRenderer = spikeRenderer,
 				});
@@ -62,11 +62,11 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (pipeline->Initialize((UInt32)spikeList.size()) == false)
 				continue;
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightDescriptor);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 			for (auto& spikeData : spikeList) {
-				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spikeData.transformHandle);
+				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spikeData.transformBuffer);
 				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_VERTEX_BUFFER_NAME, spikeData.meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_INDEX_BUFFER_NAME, spikeData.meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 				pipeline->SetEntityConstant(spikeData.entity, "_height", spikeData.spikeRenderer->GetSpikeHeight());

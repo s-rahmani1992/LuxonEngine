@@ -29,6 +29,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		UInt32 GetBackBufferCount() const override { return m_bufferCount; }
 
 		inline IDXGISwapChain4* GetDXGISwapChain() const { return m_swapChain.Get(); }
+		inline ComPtr<ID3D12CommandQueue> GetQueue() const { return m_queue; }
 
 		UInt32 GetWidth() const override { return m_width; }
 		UInt32 GetHeight() const override { return m_height; }

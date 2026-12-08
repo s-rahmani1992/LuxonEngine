@@ -17,7 +17,7 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::Vulkan {
-	void VulkanSplineRendererSetup::Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context)
+	void VulkanSplineRendererSetup::Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
 	{
 		Teardown();
 
@@ -88,7 +88,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		for (size_t i = 0; i < m_splines.size(); i++) {
 			auto& spline = m_splines[i];
 
-			computeModule->SetEntityDescriptor(spline.entity, INTERNAL_VERTEX_BUFFER_NAME, spline.vertexBuffer->GetBuffer());
+			computeModule->SetEntityBuffer(spline.entity, INTERNAL_VERTEX_BUFFER_NAME, spline.vertexBuffer.get());
 			computeModule->SetEntityThreadGroupCount(spline.entity, (spline.vertexCount + threadsPerGroup - 1) / threadsPerGroup);
 
 			context.computePass->Use(spline.vertexBuffer.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::Compute);
@@ -121,13 +121,13 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 			}
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer, 0, context.lightStride);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 			for (auto splineIndex : splineIndices) {
 				auto& spline = m_splines[splineIndex];
 
-				pipeline->SetEntityDescriptor(spline.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spline.transformBuffer);
+				pipeline->SetEntityBuffer(spline.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spline.transformBuffer);
 				pipeline->SetEntityGeometry(spline.entity, spline.vertexBuffer->GetBuffer(), spline.vertexCount);
 				spline.rasterModule = pipeline;
 			}

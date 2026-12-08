@@ -12,7 +12,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	public:
 		void SetOverrideMaterial(Material* material) { m_overrideMaterial = material; }
 
-		virtual void Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context) override;
 		virtual void Teardown() override;
 
 	private:

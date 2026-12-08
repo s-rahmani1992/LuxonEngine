@@ -237,15 +237,15 @@ void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::RunRendererSetu
 {
 	m_rendererEntities.clear();
 
-	std::vector<VulkanRendererEntity> overrideEntities;
+	std::vector<GPURendererEntity> overrideEntities;
 
 	for (auto& entityGPU : m_entityGPUList) {
 		auto renderer = entityGPU.gameEntity->GetRenderer();
 
-		VulkanRendererEntity rendererEntity{
+		GPURendererEntity rendererEntity{
 			.entity = entityGPU.gameEntity.get(),
 			.renderer = renderer.get(),
-			.transformBuffer = GetVkBuffer(m_transformBuffers[entityGPU.index]),
+			.transformBuffer = m_transformBuffers[entityGPU.index].get(),
 		};
 
 		auto* meshRenderer = RendererCast<MeshRenderer>(renderer.get());
@@ -271,11 +271,9 @@ void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::RunRendererSetu
 	m_setupContext.mainRenderTargetFormat = m_gpuSwapChain->GetFormat();
 	m_setupContext.backgroundColor = { m_clearColor.color.float32[0], m_clearColor.color.float32[1], m_clearColor.color.float32[2], m_clearColor.color.float32[3] };
 	m_setupContext.sceneEntities = &m_sceneEntities;
-	m_setupContext.allEntities = std::span<const VulkanRendererEntity>(m_rendererEntities);
-	m_setupContext.cameraBuffer = GetVkBuffer(m_cameraBuffer);
-	m_setupContext.cameraStride = m_cameraStride;
-	m_setupContext.lightBuffer = GetVkBuffer(m_lightBuffer);
-	m_setupContext.lightStride = m_lightStride;
+	m_setupContext.allEntities = std::span<const GPURendererEntity>(m_rendererEntities);
+	m_setupContext.cameraBuffer = m_cameraBuffer.get();
+	m_setupContext.lightBuffer = m_lightBuffer.get();
 	m_setupContext.meshStorageBuffers = &m_meshStorageBuffers;
 	m_setupContext.passFactory = m_passFactory;
 	m_setupContext.computePass = m_computePass.get();

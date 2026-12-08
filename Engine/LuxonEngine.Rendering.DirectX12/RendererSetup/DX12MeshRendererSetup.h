@@ -7,7 +7,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12MeshRendererSetup : public IDX12RendererSetup
 	{
 	public:
-		virtual void Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context) override;
 		virtual void Teardown() override;
 
 	private:

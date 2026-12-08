@@ -15,7 +15,7 @@
 
 namespace LuxonEngine::Rendering::Vulkan {
 	namespace {
-		ref<Mesh> GetOverrideMesh(const VulkanRendererEntity& rendererEntity)
+		ref<Mesh> GetOverrideMesh(const GPURendererEntity& rendererEntity)
 		{
 			auto* meshRenderer = RendererCast<MeshRenderer>(rendererEntity.renderer);
 
@@ -33,7 +33,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 	}
 
-	void VulkanEditorOverrideRendererSetup::Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context)
+	void VulkanEditorOverrideRendererSetup::Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
 	{
 		Teardown();
 
@@ -42,7 +42,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		struct OverrideEntityData {
 			GameEntity* entity;
-			VkBuffer transformBuffer;
+			GPUBuffer* transformBuffer;
 			VulkanMeshController* meshController;
 			UInt32 indexCount;
 		};
@@ -88,11 +88,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return;
 		}
 
-		pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
-		pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer, 0, context.lightStride);
+		pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+		pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 		for (auto& entityData : entityList) {
-			pipeline->SetEntityDescriptor(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
+			pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
 			pipeline->SetEntityGeometry(entityData.entity, entityData.meshController->GetVertexBuffer(), entityData.meshController->GetIndexBuffer(), entityData.indexCount);
 		}
 

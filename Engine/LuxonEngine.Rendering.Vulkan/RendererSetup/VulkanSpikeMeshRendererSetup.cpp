@@ -13,13 +13,13 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::Vulkan {
-	void VulkanSpikeMeshRendererSetup::Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context)
+	void VulkanSpikeMeshRendererSetup::Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
 	{
 		Teardown();
 
 		struct SpikeData {
 			GameEntity* entity;
-			VkBuffer transformBuffer;
+			GPUBuffer* transformBuffer;
 			VulkanMeshController* meshController;
 			SpikeMeshRenderer* spikeRenderer;
 		};
@@ -67,11 +67,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 			}
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer, 0, context.lightStride);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 			for (auto& spikeData : spikeList) {
-				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spikeData.transformBuffer);
+				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spikeData.transformBuffer);
 
 				VkBuffer vertexStorageBuffer = spikeData.meshController->CreateVertexStorageBuffer();
 				VkBuffer indexStorageBuffer = spikeData.meshController->CreateIndexStorageBuffer();

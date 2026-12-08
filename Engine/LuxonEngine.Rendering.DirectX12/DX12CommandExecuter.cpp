@@ -28,3 +28,8 @@ void LuxonEngine::Rendering::DX12::DX12CommandExecuter::ExecuteAndWait(ID3D12Gra
 	m_fence->SetEventOnCompletion(m_fence_value, m_sync_event);
 	WaitForSingleObject(m_sync_event, timeOutMilliSeconds);
 }
+
+void LuxonEngine::Rendering::DX12::DX12CommandExecuter::SetQueue(ComPtr<ID3D12CommandQueue> commandQueue)
+{
+	m_commandQueue = commandQueue;
+}

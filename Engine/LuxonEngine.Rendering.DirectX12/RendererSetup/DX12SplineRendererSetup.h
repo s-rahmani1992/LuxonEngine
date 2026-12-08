@@ -21,7 +21,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12SplineRendererSetup : public IDX12RendererSetup
 	{
 	public:
-		virtual void Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context) override;
 
 		// Copies the curve parameters of the splines that changed into the entity constants of the compute module.
 		virtual void Update() override;

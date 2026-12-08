@@ -112,9 +112,9 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 	m_rayTracingPipeline->SetDimensions(m_window->GetWidth(), m_window->GetHeight());
 
 	// the views of the base context are in non shader visible heaps, so they can be the source of the descriptor copies
-	m_rayTracingPipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, m_cameraBuffer->GetReadHandle());
-	m_rayTracingPipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, m_lightManager.GetDescriptor());
-	m_rayTracingPipeline->SetDescriptor(INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rtOutputTexture->GetUavHandle());
+	m_rayTracingPipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, m_cameraBuffer.get());
+	m_rayTracingPipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, m_lightManager.GetBuffer());
+	m_rayTracingPipeline->SetTexture(INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rtOutputTexture.get());
 
 	for (auto& entity : m_entityGPUData) {
 		auto rtComponent = entity.gameEntity->GetRayTracingComponent();
@@ -128,7 +128,7 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 			continue;
 
 		GameEntity* gameEntity = entity.gameEntity.get();
-		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer->GetReadHandle());
+		m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer.get());
 		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
 	}

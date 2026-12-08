@@ -52,6 +52,8 @@ namespace LuxonEngine::Rendering::DX12 {
 		DX12RendererSetupRegistry m_setupRegistry;
 
 		DX12PassSetupContext m_setupContext;
+		std::vector<GPURendererEntity> m_allEntities;
+		std::vector<ref<GameEntity>> m_sceneEntities;
 
 		Ptr<GPUComputePass> m_computePass;
 		Ptr<GPURenderPass> m_mainRenderPass;

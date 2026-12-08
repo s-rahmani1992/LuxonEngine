@@ -47,7 +47,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		bool InitializeLightBuffer(const SceneLightData& lightData);
 		void UpdateCameraBuffer();
 		bool CreateEntityTransformBuffers(UInt32 count, std::vector<Ptr<GPUBuffer>>& transformBuffers);
-		static VkBuffer GetVkBuffer(const Ptr<GPUBuffer>& buffer);
 		void BindRayTracingBuffers(RayTracing::VulkanRayTracingPipelineModule& rayTracingModule, const std::vector<ref<GameEntity>>& entities,
 			const std::vector<Ptr<GPUBuffer>>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers);
 
@@ -64,10 +63,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		ref<Camera> m_camera;
 		Ptr<GPUBuffer> m_cameraBuffer;
-		UInt32 m_cameraStride;
 		CameraGPU m_cameraGPU;
 
 		Ptr<GPUBuffer> m_lightBuffer;
-		UInt32 m_lightStride;
 	};
 }

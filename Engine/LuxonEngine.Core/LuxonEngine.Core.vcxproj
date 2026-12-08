@@ -157,6 +157,7 @@
     <ClInclude Include="Rendering\GPURayTracingPipeline.h" />
     <ClInclude Include="Rendering\GPUPipelineFactory.h" />
     <ClInclude Include="Rendering\GPUSwapChain.h" />
+    <ClInclude Include="Rendering\GPURendererEntity.h" />
     <ClInclude Include="Rendering\GPUPassTypes.h" />
     <ClInclude Include="Rendering\GPUPass.h" />
     <ClInclude Include="Rendering\GPURenderPass.h" />

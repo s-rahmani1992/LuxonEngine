@@ -18,9 +18,9 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_entries.push_back(Entry{ typeId, std::move(setup) });
 	}
 
-	void DX12RendererSetupRegistry::Setup(const std::vector<DX12RendererEntity>& entities, DX12PassSetupContext& context)
+	void DX12RendererSetupRegistry::Setup(const std::vector<GPURendererEntity>& entities, DX12PassSetupContext& context)
 	{
-		std::vector<DX12RendererEntity> group;
+		std::vector<GPURendererEntity> group;
 
 		for (auto& entry : m_entries) {
 			group.clear();

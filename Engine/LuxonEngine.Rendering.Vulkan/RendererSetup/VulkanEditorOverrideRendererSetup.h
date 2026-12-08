@@ -17,7 +17,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	public:
 		void SetOverrideMaterial(Material* material) { m_overrideMaterial = material; }
 
-		virtual void Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context) override;
+		virtual void Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context) override;
 		virtual void Teardown() override;
 
 	private:

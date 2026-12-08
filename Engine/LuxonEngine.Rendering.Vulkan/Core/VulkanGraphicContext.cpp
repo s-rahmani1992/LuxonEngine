@@ -65,16 +65,11 @@ bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::CreateEntityTransform
 	return true;
 }
 
-VkBuffer LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::GetVkBuffer(const Ptr<GPUBuffer>& buffer)
-{
-	return static_cast<VulkanBuffer*>(buffer.get())->GetBuffer();
-}
-
 void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::BindRayTracingBuffers(RayTracing::VulkanRayTracingPipelineModule& rayTracingModule, const std::vector<ref<GameEntity>>& entities,
 	const std::vector<Ptr<GPUBuffer>>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers)
 {
-	rayTracingModule.SetBuffer(INTERNAL_CAMERA_DATA_NAME, GetVkBuffer(m_cameraBuffer));
-	rayTracingModule.SetBuffer(INTERNAL_LIGHT_DATA_NAME, GetVkBuffer(m_lightBuffer));
+	rayTracingModule.SetBuffer(INTERNAL_CAMERA_DATA_NAME, m_cameraBuffer.get());
+	rayTracingModule.SetBuffer(INTERNAL_LIGHT_DATA_NAME, m_lightBuffer.get());
 
 	for (UInt32 i = 0; i < entities.size(); i++) {
 		auto rtComponent = entities[i]->GetRayTracingComponent();
@@ -94,7 +89,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::BindRayTracingBuffers
 		meshStorageBuffers.push_back(vertexStorageBuffer);
 		meshStorageBuffers.push_back(indexStorageBuffer);
 
-		rayTracingModule.SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, GetVkBuffer(transformBuffers[i]));
+		rayTracingModule.SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, transformBuffers[i].get());
 		rayTracingModule.SetEntityBuffer(entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);
 		rayTracingModule.SetEntityBuffer(entity, INTERNAL_INDEX_BUFFER_NAME, indexStorageBuffer);
 	}
@@ -108,7 +103,6 @@ bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeLightBuffer
 	if (m_lightBuffer == nullptr)
 		return false;
 
-	m_lightStride = static_cast<UInt32>(m_lightBuffer->GetSize());
 
 	const LightGPU lightGPU = MakeLightGPU(lightData);
 	void* data = m_lightBuffer->Map();
@@ -140,7 +134,6 @@ bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::InitializeCameraBuffe
 	if (m_cameraBuffer == nullptr)
 		return false;
 
-	m_cameraStride = static_cast<UInt32>(m_cameraBuffer->GetSize());
 
 	m_camera = camera;
 	m_cameraGPU.viewMatrix = m_camera->ViewMatrix();

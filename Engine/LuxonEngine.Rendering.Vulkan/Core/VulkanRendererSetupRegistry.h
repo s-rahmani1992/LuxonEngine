@@ -14,7 +14,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 
 		void Register(RendererTypeId typeId, Ptr<IVulkanRendererSetup> setup);
-		void Setup(const std::vector<VulkanRendererEntity>& entities, VulkanPassSetupContext& context);
+		void Setup(const std::vector<GPURendererEntity>& entities, VulkanPassSetupContext& context);
 		void Update();
 		void Teardown();
 

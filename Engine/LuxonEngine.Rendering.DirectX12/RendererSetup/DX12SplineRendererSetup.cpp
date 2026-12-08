@@ -15,14 +15,14 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::DX12 {
-	void DX12SplineRendererSetup::Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context)
+	void DX12SplineRendererSetup::Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context)
 	{
 		Teardown();
 		m_resourceManager = context.resourceManager;
 
 		struct SplineEntry {
 			GameEntity* entity;
-			D3D12_CPU_DESCRIPTOR_HANDLE transformHandle;
+			GPUBuffer* transformBuffer;
 			ref<SplineRenderer> renderer;
 		};
 
@@ -42,7 +42,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			// the setup keeps the renderer for the updates, so it takes a shared reference from the entity
 			splineEntries.push_back(SplineEntry{
 				.entity = rendererEntity.entity,
-				.transformHandle = rendererEntity.gpuData->transformBuffer->GetReadHandle(),
+				.transformBuffer = rendererEntity.transformBuffer,
 				.renderer = std::static_pointer_cast<SplineRenderer>(rendererEntity.entity->GetRenderer()),
 				});
 		}
@@ -75,7 +75,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		// the thread group size of the compute shader
 		constexpr UInt32 threadsPerGroup = 32;
 		std::map<ref<Material>, std::vector<size_t>> materialMap; // material of the spline renderer -> indices in m_splines
-		std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> transformHandles; // by index in m_splines
+		std::vector<GPUBuffer*> transformBuffers; // by index in m_splines
 
 		for (auto& entry : splineEntries) {
 			UInt32 vertexCount = (UInt32)entry.renderer->GetSegments() + 1;
@@ -96,7 +96,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			spline.vertexBuffer.reset(static_cast<DX12Buffer*>(vertexBuffer.release()));
 
-			m_computeModule->SetEntityDescriptor(spline.entity, INTERNAL_VERTEX_BUFFER_NAME, spline.vertexBuffer->GetWriteHandle());
+			m_computeModule->SetEntityBuffer(spline.entity, INTERNAL_VERTEX_BUFFER_NAME, spline.vertexBuffer.get());
 			m_computeModule->SetEntityThreadGroupCount(spline.entity, (vertexCount + threadsPerGroup - 1) / threadsPerGroup);
 
 			// the vertices are generated every frame: written as a UAV, then read as a vertex buffer by the main render pass
@@ -107,7 +107,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			spline.renderer->SetDirty();
 
 			materialMap[spline.renderer->GetMaterial()].push_back(m_splines.size());
-			transformHandles.push_back(entry.transformHandle);
+			transformBuffers.push_back(entry.transformBuffer);
 			m_splines.push_back(std::move(spline));
 		}
 
@@ -137,14 +137,14 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (pipeline->Initialize((UInt32)splineIndices.size()) == false)
 				continue;
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraDescriptor);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightDescriptor);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
 			for (auto splineIndex : splineIndices) {
 				auto& spline = m_splines[splineIndex];
 				float width = spline.renderer->GetWidth();
 
-				pipeline->SetEntityDescriptor(spline.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, transformHandles[splineIndex]);
+				pipeline->SetEntityBuffer(spline.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, transformBuffers[splineIndex]);
 				pipeline->SetEntityGeometry(spline.entity, spline.vertexBuffer->GetVertexBufferView(), (UInt32)spline.renderer->GetSegments() + 1);
 				pipeline->SetEntityConstant(spline.entity, INTERNAL_SPLINE_WIDTH_NAME, width);
 				spline.rasterModule = pipeline;

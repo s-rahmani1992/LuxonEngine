@@ -14,7 +14,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		void Register(RendererTypeId typeId, Ptr<IDX12RendererSetup> setup);
-		void Setup(const std::vector<DX12RendererEntity>& entities, DX12PassSetupContext& context);
+		void Setup(const std::vector<GPURendererEntity>& entities, DX12PassSetupContext& context);
 		void Update();
 		void Teardown();
 

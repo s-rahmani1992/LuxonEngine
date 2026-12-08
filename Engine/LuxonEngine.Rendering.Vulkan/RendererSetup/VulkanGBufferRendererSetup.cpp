@@ -19,7 +19,7 @@
 #include <map>
 
 namespace LuxonEngine::Rendering::Vulkan {
-	void VulkanGBufferRendererSetup::Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context)
+	void VulkanGBufferRendererSetup::Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
 	{
 		Teardown();
 
@@ -31,9 +31,9 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		context.gBufferRenderPass = m_gBufferPass.get();
 
-		context.globalDescriptors.push_back({ INTERNAL_GBUFFER_POSITION_TEXTURE_NAME, m_renderTextures[Position]->GetView() });
-		context.globalDescriptors.push_back({ INTERNAL_GBUFFER_NORMAL_TEXTURE_NAME, m_renderTextures[Normal]->GetView() });
-		context.globalDescriptors.push_back({ INTERNAL_GBUFFER_MASK_TEXTURE_NAME, m_renderTextures[Mask]->GetView() });
+		context.globalTextures.push_back({ INTERNAL_GBUFFER_POSITION_TEXTURE_NAME, m_renderTextures[Position].get() });
+		context.globalTextures.push_back({ INTERNAL_GBUFFER_NORMAL_TEXTURE_NAME, m_renderTextures[Normal].get() });
+		context.globalTextures.push_back({ INTERNAL_GBUFFER_MASK_TEXTURE_NAME, m_renderTextures[Mask].get() });
 
 		SetupRayTracing(context);
 		SetupShading(entities, context);
@@ -54,7 +54,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			renderTexture.reset();
 	}
 
-	bool VulkanGBufferRendererSetup::SetupGBuffer(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context)
+	bool VulkanGBufferRendererSetup::SetupGBuffer(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
 	{
 		auto* gBufferProgram = context.getInternalProgram ? context.getInternalProgram("G_Buffer_Program") : nullptr;
 
@@ -121,7 +121,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return false;
 		}
 
-		gBufferRasterization->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
+		gBufferRasterization->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
 
 		for (auto& rendererEntity : entities) {
 			auto* renderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity.renderer);
@@ -135,7 +135,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			if (meshController == nullptr)
 				continue;
 
-			gBufferRasterization->SetEntityDescriptor(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
+			gBufferRasterization->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
 			gBufferRasterization->SetEntityGeometry(rendererEntity.entity, meshController->GetVertexBuffer(), meshController->GetIndexBuffer(), mesh->GetIndexCount());
 		}
 
@@ -226,14 +226,14 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		context.computePass->AddPipeline(rayTracingPipeline);
 
-		context.globalDescriptors.push_back({ INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetView() });
+		context.globalTextures.push_back({ INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput.get() });
 	}
 
-	void VulkanGBufferRendererSetup::SetupShading(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context)
+	void VulkanGBufferRendererSetup::SetupShading(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context)
 	{
 		struct ShadingEntityData {
 			GameEntity* entity;
-			VkBuffer transformBuffer;
+			GPUBuffer* transformBuffer;
 			VulkanMeshController* meshController;
 			UInt32 indexCount;
 		};
@@ -286,14 +286,14 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 			}
 
-			pipeline->SetDescriptor(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer, 0, context.cameraStride);
-			pipeline->SetDescriptor(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer, 0, context.lightStride);
+			pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+			pipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
-			for (auto& globalDescriptor : context.globalDescriptors)
-				pipeline->SetDescriptor(globalDescriptor.name, globalDescriptor.imageView);
+			for (auto& globalTexture : context.globalTextures)
+				pipeline->SetTexture(globalTexture.name, globalTexture.texture);
 
 			for (auto& entityData : entityList) {
-				pipeline->SetEntityDescriptor(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
+				pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
 				pipeline->SetEntityGeometry(entityData.entity, entityData.meshController->GetVertexBuffer(), entityData.meshController->GetIndexBuffer(), entityData.indexCount);
 			}
 

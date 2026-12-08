@@ -3,6 +3,8 @@
 #include "BasicTypes.h"
 #include "Rendering/GPUTexture.h"
 #include "Rendering/GPUPassFactory.h"
+#include "Rendering/GPURendererEntity.h"
+#include "VulkanBuffer.h"
 #include <array>
 #include <functional>
 #include <span>
@@ -23,17 +25,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanBufferFactory;
 	class VulkanAssetManager;
 
-	struct VulkanRendererEntity {
-		GameEntity* entity = nullptr;
-		Renderer* renderer = nullptr;
-		VkBuffer transformBuffer = VK_NULL_HANDLE;
-	};
-
-	struct VulkanNamedDescriptor {
-		const char* name = nullptr;
-		VkImageView imageView = VK_NULL_HANDLE;
-	};
-
 	struct VulkanPassSetupContext {
 		VkDevice device = VK_NULL_HANDLE;
 
@@ -48,15 +39,13 @@ namespace LuxonEngine::Rendering::Vulkan {
 		std::array<float, 4> backgroundColor = {};
 
 		const std::vector<ref<GameEntity>>* sceneEntities = nullptr;
-		std::span<const VulkanRendererEntity> allEntities;
+		std::span<const GPURendererEntity> allEntities;
 
-		VkBuffer cameraBuffer = VK_NULL_HANDLE;
-		VkDeviceSize cameraStride = 0;
-		VkBuffer lightBuffer = VK_NULL_HANDLE;
-		VkDeviceSize lightStride = 0;
+		GPUBuffer* cameraBuffer = nullptr;
+		GPUBuffer* lightBuffer = nullptr;
 
 		std::vector<VkBuffer>* meshStorageBuffers = nullptr;
-		std::vector<VulkanNamedDescriptor> globalDescriptors;
+		std::vector<GPUNamedTexture> globalTextures;
 
 		GPUPassFactory* passFactory = nullptr;
 
@@ -70,7 +59,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	public:
 		virtual ~IVulkanRendererSetup() = default;
 
-		virtual void Setup(std::span<VulkanRendererEntity> entities, VulkanPassSetupContext& context) = 0;
+		virtual void Setup(std::span<GPURendererEntity> entities, VulkanPassSetupContext& context) = 0;
 
 		virtual void Update() {}
 

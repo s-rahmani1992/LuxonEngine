@@ -3,6 +3,8 @@
 #include "BasicTypes.h"
 #include "DX12GraphicContext.h"
 #include "Rendering/GPUPassFactory.h"
+#include "Rendering/GPURendererEntity.h"
+#include "DX12Buffer.h"
 #include <array>
 #include <functional>
 #include <span>
@@ -23,17 +25,6 @@ namespace LuxonEngine::Rendering::DX12 {
 	class DX12GPUResourceManager;
 	class DX12AssetManager;
 
-	struct DX12RendererEntity {
-		GameEntity* entity = nullptr;
-		Renderer* renderer = nullptr;
-		DX12EntityGPUData* gpuData = nullptr;
-	};
-
-	struct DX12NamedDescriptor {
-		const char* name = nullptr;
-		D3D12_CPU_DESCRIPTOR_HANDLE handle = {};
-	};
-
 	struct DX12PassSetupContext {
 		DX12PipelineFactory* pipelineFactory = nullptr;
 		DX12GPUResourceManager* resourceManager = nullptr;
@@ -46,12 +37,13 @@ namespace LuxonEngine::Rendering::DX12 {
 		DXGI_FORMAT depthFormat = DXGI_FORMAT_D32_FLOAT;
 		std::array<float, 4> backgroundColor = {};
 
-		std::span<DX12EntityGPUData> allEntities;
+		const std::vector<ref<GameEntity>>* sceneEntities = nullptr;
+		std::span<const GPURendererEntity> allEntities;
 
-		D3D12_CPU_DESCRIPTOR_HANDLE cameraDescriptor = {};
-		D3D12_CPU_DESCRIPTOR_HANDLE lightDescriptor = {};
+		GPUBuffer* cameraBuffer = nullptr;
+		GPUBuffer* lightBuffer = nullptr;
 
-		std::vector<DX12NamedDescriptor> globalDescriptors;
+		std::vector<GPUNamedTexture> globalTextures;
 
 		GPUPassFactory* passFactory = nullptr;
 
@@ -65,7 +57,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	public:
 		virtual ~IDX12RendererSetup() = default;
 
-		virtual void Setup(std::span<DX12RendererEntity> entities, DX12PassSetupContext& context) = 0;
+		virtual void Setup(std::span<GPURendererEntity> entities, DX12PassSetupContext& context) = 0;
 
 		virtual void Update() {}
 
