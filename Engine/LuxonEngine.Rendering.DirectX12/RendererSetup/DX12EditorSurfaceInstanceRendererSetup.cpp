@@ -92,15 +92,15 @@ namespace LuxonEngine::Rendering::DX12 {
 					continue;
 
 				// the editor mesh is bound to both levels, so the shader draws it whichever level it picks
-				auto vertexHandle = editorMeshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart();
-				auto indexHandle = editorMeshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart();
+				GPUBuffer* vertexBuffer = editorMeshController->GetVertexGPUBuffer();
+				GPUBuffer* indexBuffer = editorMeshController->GetIndexGPUBuffer();
 
 				pipeline->SetEntityBuffer(surfaceInstanceData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, surfaceInstanceData.transformBuffer);
-				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetShaderView()->GetCPUDescriptorHandleForHeapStart());
-				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, vertexHandle);
-				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, indexHandle);
-				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_FAR_VERTEX_BUFFER_NAME, vertexHandle);
-				pipeline->SetEntityDescriptor(surfaceInstanceData.entity, INTERNAL_FAR_INDEX_BUFFER_NAME, indexHandle);
+				pipeline->SetEntityTexture(surfaceInstanceData.entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetGPUTexture());
+				pipeline->SetEntityBuffer(surfaceInstanceData.entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, vertexBuffer);
+				pipeline->SetEntityBuffer(surfaceInstanceData.entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, indexBuffer);
+				pipeline->SetEntityBuffer(surfaceInstanceData.entity, INTERNAL_FAR_VERTEX_BUFFER_NAME, vertexBuffer);
+				pipeline->SetEntityBuffer(surfaceInstanceData.entity, INTERNAL_FAR_INDEX_BUFFER_NAME, indexBuffer);
 
 				// the plane size comes from the x and z scale of the transform, density is the number of cells per unit length
 				Vector3 planeSize = surfaceInstanceData.entity->GetTransform()->Scale();

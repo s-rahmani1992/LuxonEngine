@@ -41,7 +41,6 @@ LuxonEngine::Rendering::Vulkan::VulkanHybridContext::~VulkanHybridContext()
 	m_mainPass.reset();
 
 	m_setupRegistry.Teardown();
-	DestroyMeshStorageBuffers();
 
 	m_transformBuffers.clear();
 }
@@ -121,7 +120,6 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Detach()
 	m_computePass.reset();
 	m_mainPass.reset();
 	m_setupRegistry.Teardown();
-	DestroyMeshStorageBuffers();
 
 	VulkanGraphicContext::Detach();
 
@@ -134,7 +132,6 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::Resize(UInt32 width, U
 	m_computePass.reset();
 	m_mainPass.reset();
 	m_setupRegistry.Teardown();
-	DestroyMeshStorageBuffers();
 
 	m_depthTexture.reset();
 
@@ -150,7 +147,6 @@ bool LuxonEngine::Rendering::Vulkan::VulkanHybridContext::InitializePasses()
 	m_computePass.reset();
 	m_mainPass.reset();
 	m_setupRegistry.Teardown();
-	DestroyMeshStorageBuffers();
 
 	if (InitializeRenderPass() == false)
 		return false;
@@ -188,7 +184,6 @@ void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::RunRendererSetups()
 	m_setupContext.allEntities = std::span<const GPURendererEntity>(m_rendererEntities);
 	m_setupContext.cameraBuffer = m_cameraBuffer.get();
 	m_setupContext.lightBuffer = m_lightBuffer.get();
-	m_setupContext.meshStorageBuffers = &m_meshStorageBuffers;
 	m_setupContext.passFactory = m_passFactory;
 	m_setupContext.computePass = m_computePass.get();
 	m_setupContext.mainRenderPass = m_mainPass.get();
@@ -287,10 +282,3 @@ LuxonEngine::Rendering::ShaderProgram* LuxonEngine::Rendering::Vulkan::VulkanHyb
 	return m_shaderProgramRegistery->GetShaderProgram(identifier);
 }
 
-void LuxonEngine::Rendering::Vulkan::VulkanHybridContext::DestroyMeshStorageBuffers()
-{
-	for (auto& storageBuffer : m_meshStorageBuffers)
-		vkDestroyBuffer(m_logicDevice, storageBuffer, nullptr);
-
-	m_meshStorageBuffers.clear();
-}

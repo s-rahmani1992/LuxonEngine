@@ -67,8 +67,8 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			for (auto& spikeData : spikeList) {
 				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spikeData.transformBuffer);
-				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_VERTEX_BUFFER_NAME, spikeData.meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
-				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_INDEX_BUFFER_NAME, spikeData.meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
+				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_VERTEX_BUFFER_NAME, spikeData.meshController->GetVertexGPUBuffer());
+				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_INDEX_BUFFER_NAME, spikeData.meshController->GetIndexGPUBuffer());
 				pipeline->SetEntityConstant(spikeData.entity, "_height", spikeData.spikeRenderer->GetSpikeHeight());
 
 				// every entity launches only the task groups its own mesh needs

@@ -44,7 +44,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		GPUBuffer* cameraBuffer = nullptr;
 		GPUBuffer* lightBuffer = nullptr;
 
-		std::vector<VkBuffer>* meshStorageBuffers = nullptr;
 		std::vector<GPUNamedTexture> globalTextures;
 
 		GPUPassFactory* passFactory = nullptr;

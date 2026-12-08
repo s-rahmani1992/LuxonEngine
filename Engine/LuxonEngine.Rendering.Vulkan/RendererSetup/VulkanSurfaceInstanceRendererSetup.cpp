@@ -98,19 +98,18 @@ namespace LuxonEngine::Rendering::Vulkan {
 				if (nearMeshController == nullptr || farMeshController == nullptr)
 					continue;
 
-				VkBuffer nearVertexBuffer = nearMeshController->CreateVertexStorageBuffer();
-				VkBuffer nearIndexBuffer = nearMeshController->CreateIndexStorageBuffer();
-				VkBuffer farVertexBuffer = farMeshController->CreateVertexStorageBuffer();
-				VkBuffer farIndexBuffer = farMeshController->CreateIndexStorageBuffer();
-				context.meshStorageBuffers->insert(context.meshStorageBuffers->end(), { nearVertexBuffer, nearIndexBuffer, farVertexBuffer, farIndexBuffer });
+				GPUBuffer* nearVertexBuffer = nearMeshController->GetVertexGPUBuffer();
+				GPUBuffer* nearIndexBuffer = nearMeshController->GetIndexGPUBuffer();
+				GPUBuffer* farVertexBuffer = farMeshController->GetVertexGPUBuffer();
+				GPUBuffer* farIndexBuffer = farMeshController->GetIndexGPUBuffer();
 
 				GameEntity* entity = surfaceInstanceData.entity;
 				pipeline->SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, surfaceInstanceData.transformBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetImageView());
-				pipeline->SetEntityDescriptor(entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, nearVertexBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, nearIndexBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_FAR_VERTEX_BUFFER_NAME, farVertexBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_FAR_INDEX_BUFFER_NAME, farIndexBuffer);
+				pipeline->SetEntityTexture(entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetGPUTexture());
+				pipeline->SetEntityBuffer(entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, nearVertexBuffer);
+				pipeline->SetEntityBuffer(entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, nearIndexBuffer);
+				pipeline->SetEntityBuffer(entity, INTERNAL_FAR_VERTEX_BUFFER_NAME, farVertexBuffer);
+				pipeline->SetEntityBuffer(entity, INTERNAL_FAR_INDEX_BUFFER_NAME, farIndexBuffer);
 
 				Vector3 planeSize = entity->GetTransform()->Scale();
 				float density = renderer->GetDensity();

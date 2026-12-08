@@ -37,7 +37,6 @@ namespace LuxonEngine::Rendering::Vulkan::RayTracing {
 		bool BuildPassSequence();
 
 		std::vector<Ptr<GPUBuffer>> m_transformBuffers;
-		std::vector<VkBuffer> m_meshStorageBuffers;
 		TransformGPU m_transformData;
 
 		Ptr<VulkanTexture> m_outputTexture;

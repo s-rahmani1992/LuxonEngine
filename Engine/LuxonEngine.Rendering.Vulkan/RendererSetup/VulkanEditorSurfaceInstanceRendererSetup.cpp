@@ -95,17 +95,16 @@ namespace LuxonEngine::Rendering::Vulkan {
 				if (editorMeshController == nullptr)
 					continue;
 
-				VkBuffer vertexStorageBuffer = editorMeshController->CreateVertexStorageBuffer();
-				VkBuffer indexStorageBuffer = editorMeshController->CreateIndexStorageBuffer();
-				context.meshStorageBuffers->insert(context.meshStorageBuffers->end(), { vertexStorageBuffer, indexStorageBuffer });
+				GPUBuffer* vertexStorageBuffer = editorMeshController->GetVertexGPUBuffer();
+				GPUBuffer* indexStorageBuffer = editorMeshController->GetIndexGPUBuffer();
 
 				GameEntity* entity = surfaceInstanceData.entity;
 				pipeline->SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, surfaceInstanceData.transformBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetImageView());
-				pipeline->SetEntityDescriptor(entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, vertexStorageBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, indexStorageBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_FAR_VERTEX_BUFFER_NAME, vertexStorageBuffer);
-				pipeline->SetEntityDescriptor(entity, INTERNAL_FAR_INDEX_BUFFER_NAME, indexStorageBuffer);
+				pipeline->SetEntityTexture(entity, INTERNAL_MASK_TEXTURE_NAME, surfaceInstanceData.maskTexture->GetGPUTexture());
+				pipeline->SetEntityBuffer(entity, INTERNAL_NEAR_VERTEX_BUFFER_NAME, vertexStorageBuffer);
+				pipeline->SetEntityBuffer(entity, INTERNAL_NEAR_INDEX_BUFFER_NAME, indexStorageBuffer);
+				pipeline->SetEntityBuffer(entity, INTERNAL_FAR_VERTEX_BUFFER_NAME, vertexStorageBuffer);
+				pipeline->SetEntityBuffer(entity, INTERNAL_FAR_INDEX_BUFFER_NAME, indexStorageBuffer);
 
 				Vector3 planeSize = entity->GetTransform()->Scale();
 				float density = renderer->GetDensity();

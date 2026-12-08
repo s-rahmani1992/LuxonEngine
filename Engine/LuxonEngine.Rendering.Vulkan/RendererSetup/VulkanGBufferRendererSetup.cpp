@@ -203,10 +203,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 			if (meshController == nullptr)
 				continue;
 
-			VkBuffer vertexStorageBuffer = meshController->CreateVertexStorageBuffer();
-			VkBuffer indexStorageBuffer = meshController->CreateIndexStorageBuffer();
-			context.meshStorageBuffers->push_back(vertexStorageBuffer);
-			context.meshStorageBuffers->push_back(indexStorageBuffer);
+			GPUBuffer* vertexStorageBuffer = meshController->GetVertexGPUBuffer();
+			GPUBuffer* indexStorageBuffer = meshController->GetIndexGPUBuffer();
 
 			rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
 			rayTracingPipeline->SetEntityBuffer(rendererEntity.entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);

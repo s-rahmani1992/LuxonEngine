@@ -209,8 +209,8 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			GameEntity* gameEntity = entity.entity;
 			m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer);
-			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
-			m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
+			m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexGPUBuffer());
+			m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexGPUBuffer());
 		}
 
 		// the compute pass writes the output and reads the g buffer, the third phase of the main render pass samples the output

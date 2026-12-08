@@ -29,8 +29,6 @@ LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::~VulkanRayT
     DestroyOutputImage();
     m_transformBuffers.clear();
 
-    for (auto& storageBuffer : m_meshStorageBuffers)
-        vkDestroyBuffer(m_logicDevice, storageBuffer, nullptr);
 }
 
 bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Initialize()
@@ -78,7 +76,7 @@ bool LuxonEngine::Rendering::Vulkan::RayTracing::VulkanRayTracingContext::Prepar
 	auto* rayTracingModule = static_cast<VulkanRayTracingPipelineModule*>(m_rayTracingModule.get());
 	rayTracingModule->SetExtent(VkExtent2D{ m_gpuSwapChain->GetWidth(), m_gpuSwapChain->GetHeight() });
 
-	BindRayTracingBuffers(*rayTracingModule, scene->entities, m_transformBuffers, m_meshStorageBuffers);
+	BindRayTracingBuffers(*rayTracingModule, scene->entities, m_transformBuffers);
 
 	rayTracingModule->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_outputTexture->GetView());
 

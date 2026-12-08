@@ -104,38 +104,45 @@ void LuxonEngine::Rendering::Vulkan::VulkanMeshController::GetBLASBuildInfo(RayT
 	);
 }
 
-VkBuffer LuxonEngine::Rendering::Vulkan::VulkanMeshController::CreateVertexStorageBuffer()
+Ptr<LuxonEngine::Rendering::Vulkan::VulkanBuffer> LuxonEngine::Rendering::Vulkan::VulkanMeshController::CreateStorageBuffer(VkDeviceMemory memory, VkDeviceSize size)
 {
 	VkBufferCreateInfo info{};
 	info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	info.size = sizeof(Vertex) * m_mesh->GetVertexCount(); // same size as your index data
+	info.size = size;
 	info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
 	info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-	VkBuffer vertexStorageBuffer;
-	vkCreateBuffer(m_device, &info, nullptr, &vertexStorageBuffer);
-	vkBindBufferMemory(m_device, vertexStorageBuffer, m_vertexBufferMemory, 0);
+	VkBuffer storageBuffer;
 
-	return vertexStorageBuffer;
+	if (vkCreateBuffer(m_device, &info, nullptr, &storageBuffer) != VK_SUCCESS)
+		return nullptr;
+
+	vkBindBufferMemory(m_device, storageBuffer, memory, 0);
+
+	return std::make_unique<VulkanBuffer>(m_device, storageBuffer, VK_NULL_HANDLE, size);
 }
 
-VkBuffer LuxonEngine::Rendering::Vulkan::VulkanMeshController::CreateIndexStorageBuffer()
+LuxonEngine::Rendering::GPUBuffer* LuxonEngine::Rendering::Vulkan::VulkanMeshController::GetVertexGPUBuffer()
 {
-	VkBufferCreateInfo info{};
-	info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	info.size = sizeof(UInt32) * m_mesh->GetIndexCount(); // same size as your index data
-	info.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-	info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+	if (m_vertexStorageBuffer == nullptr)
+		m_vertexStorageBuffer = CreateStorageBuffer(m_vertexBufferMemory, sizeof(Vertex) * m_mesh->GetVertexCount());
 
-	VkBuffer indexStorageBuffer;
-	vkCreateBuffer(m_device, &info, nullptr, &indexStorageBuffer);
-	vkBindBufferMemory(m_device, indexStorageBuffer, m_indexBufferMemory, 0);
+	return m_vertexStorageBuffer.get();
+}
 
-	return indexStorageBuffer;
+LuxonEngine::Rendering::GPUBuffer* LuxonEngine::Rendering::Vulkan::VulkanMeshController::GetIndexGPUBuffer()
+{
+	if (m_indexStorageBuffer == nullptr)
+		m_indexStorageBuffer = CreateStorageBuffer(m_indexBufferMemory, sizeof(UInt32) * m_mesh->GetIndexCount());
+
+	return m_indexStorageBuffer.get();
 }
 
 void LuxonEngine::Rendering::Vulkan::VulkanMeshController::Release()
 {
+	m_vertexStorageBuffer.reset();
+	m_indexStorageBuffer.reset();
+
 	vkDestroyBuffer(m_device, m_vertexBuffer, nullptr);
 	vkFreeMemory(m_device, m_vertexBufferMemory, nullptr);
 

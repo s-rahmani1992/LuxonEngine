@@ -61,8 +61,11 @@ bool LuxonEngine::Rendering::Vulkan::VulkanTexture2DController::Initialize(const
 	};
 
 	if (vkCreateImageView(m_device, &viewInfo, nullptr, &m_imageView) != VK_SUCCESS) {
-		return false;;
+		return false;
 	}
+
+	m_gpuTexture = std::make_unique<VulkanTexture>(m_device, m_textureImage, VK_NULL_HANDLE, m_imageView, m_texture->GetWidth(), m_texture->GetHeight(),
+		s_texFormatMaps.at(m_texture->GetFormat()), false);
 
 	return true;
 }
@@ -114,7 +117,7 @@ void LuxonEngine::Rendering::Vulkan::VulkanTexture2DController::CopyCommand(VkCo
 
 void LuxonEngine::Rendering::Vulkan::VulkanTexture2DController::Release()
 {
-	vkDestroyImageView(m_device, m_imageView, nullptr);
+	m_gpuTexture.reset();
 	vkDestroyImage(m_device, m_textureImage, nullptr);
 	vkFreeMemory(m_device, m_textureImageMemory, nullptr);
 }

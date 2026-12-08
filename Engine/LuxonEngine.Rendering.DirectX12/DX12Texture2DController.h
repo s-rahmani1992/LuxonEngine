@@ -2,6 +2,7 @@
 #include "BasicTypes.h"
 #include <map>
 #include "Rendering/GPUTexture2DController.h"
+#include "Core/DX12Texture.h"
 
 using namespace Microsoft::WRL;
 
@@ -15,6 +16,7 @@ namespace LuxonEngine::Rendering::DX12 {
 	{
 	public:
 		DX12Texture2DController(const ref<Texture2D>& texture);
+		GPUTexture* GetGPUTexture() override { return m_gpuTexture.get(); }
 		bool Initialize(const ComPtr<ID3D12Device10>& device);
 		void UploadToGPU(ComPtr<ID3D12GraphicsCommandList7>& uploadCommandList, const ComPtr<ID3D12Resource2>& uploadTextureBuffer);
 		ID3D12DescriptorHeap* GetShaderView() { return m_textureHeap; }
@@ -25,5 +27,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		ID3D12Resource2* m_tectureResource;
 		const static std::map<TextureFormat, DXGI_FORMAT> m_texFormatMaps;
 		ID3D12DescriptorHeap* m_textureHeap;
+		Ptr<DX12Texture> m_gpuTexture;
 	};
 }

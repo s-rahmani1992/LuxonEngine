@@ -129,8 +129,8 @@ void LuxonEngine::Rendering::DX12::DX12RayTracingContext::PrepareRayTracingPipel
 
 		GameEntity* gameEntity = entity.gameEntity.get();
 		m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entity.transformBuffer.get());
-		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
-		m_rayTracingPipeline->SetEntityDescriptor(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexSRVHeap()->GetCPUDescriptorHandleForHeapStart());
+		m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_VERTEX_BUFFER_NAME, meshController->GetVertexGPUBuffer());
+		m_rayTracingPipeline->SetEntityBuffer(gameEntity, INTERNAL_INDEX_BUFFER_NAME, meshController->GetIndexGPUBuffer());
 	}
 
 	if (CompilePassSequence() == false)

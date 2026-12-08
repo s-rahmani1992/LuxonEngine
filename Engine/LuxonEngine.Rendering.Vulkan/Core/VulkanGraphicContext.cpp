@@ -66,7 +66,7 @@ bool LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::CreateEntityTransform
 }
 
 void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::BindRayTracingBuffers(RayTracing::VulkanRayTracingPipelineModule& rayTracingModule, const std::vector<ref<GameEntity>>& entities,
-	const std::vector<Ptr<GPUBuffer>>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers)
+	const std::vector<Ptr<GPUBuffer>>& transformBuffers)
 {
 	rayTracingModule.SetBuffer(INTERNAL_CAMERA_DATA_NAME, m_cameraBuffer.get());
 	rayTracingModule.SetBuffer(INTERNAL_LIGHT_DATA_NAME, m_lightBuffer.get());
@@ -84,14 +84,12 @@ void LuxonEngine::Rendering::Vulkan::VulkanGraphicContext::BindRayTracingBuffers
 
 		GameEntity* entity = entities[i].get();
 
-		VkBuffer vertexStorageBuffer = meshController->CreateVertexStorageBuffer();
-		VkBuffer indexStorageBuffer = meshController->CreateIndexStorageBuffer();
-		meshStorageBuffers.push_back(vertexStorageBuffer);
-		meshStorageBuffers.push_back(indexStorageBuffer);
+		GPUBuffer* vertexBuffer = meshController->GetVertexGPUBuffer();
+		GPUBuffer* indexBuffer = meshController->GetIndexGPUBuffer();
 
 		rayTracingModule.SetEntityBuffer(entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, transformBuffers[i].get());
-		rayTracingModule.SetEntityBuffer(entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);
-		rayTracingModule.SetEntityBuffer(entity, INTERNAL_INDEX_BUFFER_NAME, indexStorageBuffer);
+		rayTracingModule.SetEntityBuffer(entity, INTERNAL_VERTEX_BUFFER_NAME, vertexBuffer);
+		rayTracingModule.SetEntityBuffer(entity, INTERNAL_INDEX_BUFFER_NAME, indexBuffer);
 	}
 }
 

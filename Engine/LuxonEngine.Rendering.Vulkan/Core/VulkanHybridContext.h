@@ -41,7 +41,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		bool InitializePasses();
 		void RunRendererSetups();
 		bool BuildPassSequence();
-		void DestroyMeshStorageBuffers();
 
 		// not owned. programs retrieved from it are wrapped in non-owning refs
 		ShaderRegistery* m_shaderProgramRegistery;
@@ -72,6 +71,5 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ref<VulkanPipelineFactory> m_pipelineFactory;
 		GPUPassFactory* m_passFactory;
 		Ptr<GPUSwapChain> m_gpuSwapChain;
-		std::vector<VkBuffer> m_meshStorageBuffers; // storage buffer views of the meshes, they share the memory of the mesh buffers
 	};
 }

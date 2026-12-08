@@ -55,6 +55,9 @@ bool LuxonEngine::Rendering::DX12::DX12Texture2DController::Initialize(const Com
 
 	device->CreateShaderResourceView(m_tectureResource, &textureSRVDesc, m_textureHeap->GetCPUDescriptorHandleForHeapStart());
 
+	m_gpuTexture = std::make_unique<DX12Texture>(ComPtr<ID3D12Resource2>(m_tectureResource), m_texture->GetWidth(), m_texture->GetHeight(), m_dxFormat,
+		m_textureHeap->GetCPUDescriptorHandleForHeapStart(), D3D12_CPU_DESCRIPTOR_HANDLE{});
+
 	return true;
 }
 
@@ -96,6 +99,7 @@ void LuxonEngine::Rendering::DX12::DX12Texture2DController::UploadToGPU(ComPtr<I
 }
 
 void LuxonEngine::Rendering::DX12::DX12Texture2DController::Release() {
+	m_gpuTexture.reset();
 	m_tectureResource->Release();
 	m_textureHeap->Release();
 }

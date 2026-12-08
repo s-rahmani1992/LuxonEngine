@@ -73,13 +73,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 			for (auto& spikeData : spikeList) {
 				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spikeData.transformBuffer);
 
-				VkBuffer vertexStorageBuffer = spikeData.meshController->CreateVertexStorageBuffer();
-				VkBuffer indexStorageBuffer = spikeData.meshController->CreateIndexStorageBuffer();
-				context.meshStorageBuffers->push_back(vertexStorageBuffer);
-				context.meshStorageBuffers->push_back(indexStorageBuffer);
+				GPUBuffer* vertexStorageBuffer = spikeData.meshController->GetVertexGPUBuffer();
+				GPUBuffer* indexStorageBuffer = spikeData.meshController->GetIndexGPUBuffer();
 
-				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);
-				pipeline->SetEntityDescriptor(spikeData.entity, INTERNAL_INDEX_BUFFER_NAME, indexStorageBuffer);
+				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_VERTEX_BUFFER_NAME, vertexStorageBuffer);
+				pipeline->SetEntityBuffer(spikeData.entity, INTERNAL_INDEX_BUFFER_NAME, indexStorageBuffer);
 				pipeline->SetEntityConstant(spikeData.entity, "_height", spikeData.spikeRenderer->GetSpikeHeight());
 
 				UInt32 triangleCount = spikeData.spikeRenderer->GetMesh()->GetIndexCount() / 3;

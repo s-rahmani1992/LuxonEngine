@@ -1,6 +1,7 @@
 #pragma once
 #include "vulkan-pch.h"
 #include "Rendering/GPUTexture2DController.h"
+#include "VulkanTexture.h"
 #include <map>
 
 namespace LuxonEngine {
@@ -14,6 +15,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VulkanTexture2DController(const ref<Texture2D>& texture, const VkDevice device);
 		bool Initialize(const VkPhysicalDeviceMemoryProperties& memoryProperties);
 		void CopyCommand(VkCommandBuffer commandBuffer, VkBuffer stageBuffer);
+		GPUTexture* GetGPUTexture() override { return m_gpuTexture.get(); }
 		inline VkImageView GetImageView() const { return m_imageView; }
 		void Release();
 	private:
@@ -24,5 +26,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkImage m_textureImage;
 		VkDeviceMemory m_textureImageMemory;
 		VkImageView m_imageView;
+		Ptr<VulkanTexture> m_gpuTexture;
 	};
 }

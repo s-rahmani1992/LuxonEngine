@@ -48,7 +48,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void UpdateCameraBuffer();
 		bool CreateEntityTransformBuffers(UInt32 count, std::vector<Ptr<GPUBuffer>>& transformBuffers);
 		void BindRayTracingBuffers(RayTracing::VulkanRayTracingPipelineModule& rayTracingModule, const std::vector<ref<GameEntity>>& entities,
-			const std::vector<Ptr<GPUBuffer>>& transformBuffers, std::vector<VkBuffer>& meshStorageBuffers);
+			const std::vector<Ptr<GPUBuffer>>& transformBuffers);
 
 		VkDevice m_logicDevice;
 

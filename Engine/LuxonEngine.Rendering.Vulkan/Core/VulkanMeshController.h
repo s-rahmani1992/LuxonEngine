@@ -1,6 +1,7 @@
 #pragma once
 #include "vulkan-pch.h"
 #include "Rendering/GPUMeshController.h"
+#include "VulkanBuffer.h"
 
 namespace LuxonEngine {
 	class Mesh;
@@ -23,10 +24,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 		inline ref<Mesh> GetMesh() { return m_mesh; }
 		void CopyCommand(VkCommandBuffer commandBuffer, VkBuffer stageBuffer, UInt32 offset);
 		void GetBLASBuildInfo(RayTracing::VulkanBLASBuildInfo* blasBuildInfo);
-		VkBuffer CreateVertexStorageBuffer();
-		VkBuffer CreateIndexStorageBuffer();
+		GPUBuffer* GetVertexGPUBuffer() override;
+		GPUBuffer* GetIndexGPUBuffer() override;
 		void Release();
 	private:
+		Ptr<VulkanBuffer> CreateStorageBuffer(VkDeviceMemory memory, VkDeviceSize size);
 
 		ref<Mesh> m_mesh;
 		VkDevice m_device;
@@ -36,5 +38,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		VkBuffer m_indexBuffer;
 		VkDeviceMemory m_indexBufferMemory;
+
+		Ptr<VulkanBuffer> m_vertexStorageBuffer;
+		Ptr<VulkanBuffer> m_indexStorageBuffer;
 	};
 }

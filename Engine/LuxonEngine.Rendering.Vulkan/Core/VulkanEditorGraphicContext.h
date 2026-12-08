@@ -43,7 +43,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void RunRendererSetups();
 		bool BuildPassSequence();
 		void UpdateEntityTransforms();
-		void DestroyMeshStorageBuffers();
 
 	private:
 		std::vector<Ptr<GPUBuffer>> m_transformBuffers;
@@ -74,6 +73,5 @@ namespace LuxonEngine::Rendering::Vulkan {
 		ref<VulkanPipelineFactory> m_pipelineFactory;
 		GPUPassFactory* m_passFactory;
 		Ptr<GPUSwapChain> m_gpuSwapChain;
-		std::vector<VkBuffer> m_meshStorageBuffers;
 	};
 }

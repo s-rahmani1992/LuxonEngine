@@ -230,7 +230,6 @@ void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::ReleasePasses()
 	if (m_overrideSetup != nullptr)
 		m_overrideSetup->Teardown();
 
-	DestroyMeshStorageBuffers();
 }
 
 void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::RunRendererSetups()
@@ -274,7 +273,6 @@ void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::RunRendererSetu
 	m_setupContext.allEntities = std::span<const GPURendererEntity>(m_rendererEntities);
 	m_setupContext.cameraBuffer = m_cameraBuffer.get();
 	m_setupContext.lightBuffer = m_lightBuffer.get();
-	m_setupContext.meshStorageBuffers = &m_meshStorageBuffers;
 	m_setupContext.passFactory = m_passFactory;
 	m_setupContext.computePass = m_computePass.get();
 	m_setupContext.mainRenderPass = m_mainPass.get();
@@ -324,10 +322,3 @@ LuxonEngine::Rendering::ShaderProgram* LuxonEngine::Rendering::Vulkan::VulkanEdi
 	return m_shaderProgramRegistery->GetShaderProgram(identifier);
 }
 
-void LuxonEngine::Rendering::Vulkan::VulkanEditorGraphicContext::DestroyMeshStorageBuffers()
-{
-	for (auto& storageBuffer : m_meshStorageBuffers)
-		vkDestroyBuffer(m_logicDevice, storageBuffer, nullptr);
-
-	m_meshStorageBuffers.clear();
-}

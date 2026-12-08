@@ -139,7 +139,12 @@ bool LuxonEngine::Rendering::DX12::DX12MeshController::Initialize(const ComPtr<I
 	};
 
 	device->CreateShaderResourceView(m_indexBuffer, &indexView, m_indexHeap->GetCPUDescriptorHandleForHeapStart());
-	
+
+	m_vertexGPUBuffer = std::make_unique<DX12Buffer>(ComPtr<ID3D12Resource2>(m_vertexBuffer), m_mesh->GetVertexCount(), (UInt32)sizeof(Vertex),
+		m_vertexHeap->GetCPUDescriptorHandleForHeapStart(), D3D12_CPU_DESCRIPTOR_HANDLE{});
+	m_indexGPUBuffer = std::make_unique<DX12Buffer>(ComPtr<ID3D12Resource2>(m_indexBuffer), m_mesh->GetIndexCount(), (UInt32)sizeof(UInt32),
+		m_indexHeap->GetCPUDescriptorHandleForHeapStart(), D3D12_CPU_DESCRIPTOR_HANDLE{});
+
 	return true;
 }
 
@@ -213,6 +218,8 @@ ComPtr<ID3D12Resource2> LuxonEngine::Rendering::DX12::DX12MeshController::Create
 }
 
 void LuxonEngine::Rendering::DX12::DX12MeshController::Release() {
+	m_vertexGPUBuffer.reset();
+	m_indexGPUBuffer.reset();
 	m_vertexHeap->Release();
 	m_indexHeap->Release();
 	m_vertexBuffer->Release();
