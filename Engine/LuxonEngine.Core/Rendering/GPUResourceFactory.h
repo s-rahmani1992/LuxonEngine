@@ -27,6 +27,8 @@ namespace LuxonEngine::Rendering {
 		virtual void DestroyBuffer(Ptr<GPUBuffer>& buffer) = 0;
 		virtual void DestroyTexture(Ptr<GPUTexture>& texture) = 0;
 
+		virtual void BeginFrame() {}
+
 	protected:
 		virtual Ptr<GPUBuffer> CreateStructuredBuffer(const GPUBufferDesc& desc, UInt32 stride, UInt32 count) = 0;
 		virtual Ptr<GPUBuffer> CreateConstantBuffer(const GPUBufferDesc& desc, UInt32 size) = 0;

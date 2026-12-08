@@ -2,7 +2,6 @@
 #include "VulkanRayTracingPipelineModule.h"
 #include "Core/VulkanDeviceManager.h"
 #include "Core/VulkanMeshController.h"
-#include "Core/VulkanGraphicContext.h"
 #include "Core/GameEntity.h"
 #include "Core/Transform.h"
 #include "Rendering/RayTracingComponent.h"

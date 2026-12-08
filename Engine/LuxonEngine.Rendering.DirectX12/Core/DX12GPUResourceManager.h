@@ -46,7 +46,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		void Destroy(Ptr<DX12RenderTexture>& texture);
 		void Destroy(Ptr<DX12DepthTexture>& texture);
 
-		void BeginFrame();
+		void BeginFrame() override;
 
 	protected:
 		Ptr<GPUBuffer> CreateStructuredBuffer(const GPUBufferDesc& desc, UInt32 stride, UInt32 count) override;

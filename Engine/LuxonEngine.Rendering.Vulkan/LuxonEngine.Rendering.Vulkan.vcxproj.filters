@@ -5,9 +5,6 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="vulkan-pch.h" />
-    <ClInclude Include="Core\VulkanGraphicContext.h">
-      <Filter>Core</Filter>
-    </ClInclude>
     <ClInclude Include="Core\VulkanShaderCompiler.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -107,12 +104,6 @@
     <ClInclude Include="RayTracing\SPIRVRayTracingProgram.h">
       <Filter>RayTracing</Filter>
     </ClInclude>
-    <ClInclude Include="RayTracing\VulkanRayTracingContext.h">
-      <Filter>RayTracing</Filter>
-    </ClInclude>
-    <ClInclude Include="Core\VulkanHybridContext.h">
-      <Filter>Core</Filter>
-    </ClInclude>
     <ClInclude Include="RayTracing\SPIRVRayTracingProgramVariant.h">
       <Filter>RayTracing</Filter>
     </ClInclude>
@@ -120,18 +111,12 @@
       <Filter>RayTracing</Filter>
     </ClInclude>
     <ClInclude Include="VulkanAPI.h" />
-    <ClInclude Include="Core\VulkanEditorGraphicContext.h">
-      <Filter>Core</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Core\VulkanDeviceManager.cpp">
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="vulkan-pch.cpp" />
-    <ClCompile Include="Core\VulkanGraphicContext.cpp">
-      <Filter>Core</Filter>
-    </ClCompile>
     <ClCompile Include="Core\VulkanShaderCompiler.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -222,12 +207,6 @@
     <ClCompile Include="RayTracing\SPIRVRayTracingProgram.cpp">
       <Filter>RayTracing</Filter>
     </ClCompile>
-    <ClCompile Include="RayTracing\VulkanRayTracingContext.cpp">
-      <Filter>RayTracing</Filter>
-    </ClCompile>
-    <ClCompile Include="Core\VulkanHybridContext.cpp">
-      <Filter>Core</Filter>
-    </ClCompile>
     <ClCompile Include="RayTracing\SPIRVRayTracingProgramVariant.cpp">
       <Filter>RayTracing</Filter>
     </ClCompile>
@@ -235,9 +214,6 @@
       <Filter>RayTracing</Filter>
     </ClCompile>
     <ClCompile Include="VulkanAPI.cpp" />
-    <ClCompile Include="Core\VulkanEditorGraphicContext.cpp">
-      <Filter>Core</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Core">

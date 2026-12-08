@@ -1,12 +1,12 @@
 #include "pch.h"
 #include "Platform/GraphicWindow.h"
 #include "DX12GPUDeviceManager.h"
-#include "DX12RayTracingContext.h"
-#include "DX12HybridContext.h"
+#include "Rendering/RayTracingRenderContext.h"
+#include "Rendering/HybridRenderContext.h"
+#include "Rendering/EditorRenderContext.h"
 #include "DX12AssetManager.h"
 #include "DX12ShaderCompiler.h"
 #include "DX12MaterialFactory.h"
-#include "DX12EditorGraphicContext.h"
 #include "DX12PipelineFactory.h"
 #include "DX12PassFactory.h"
 #include "Core/DX12SwapChain.h"
@@ -68,10 +68,9 @@ bool LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::Initialize()
 
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateHybridContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
-	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<DX12GraphicContext> context = std::make_shared< DX12HybridContext>(2, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<HybridRenderContext> context = std::make_shared<HybridRenderContext>(CreateRenderContextDesc(window));
 
-	if (context->Initialize(m_device.Get()))
+	if (context->Initialize())
 		return context;
 
 	return nullptr;
@@ -79,11 +78,12 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GP
 
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateRayTracingContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
-	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2, .usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferDestination };
-	ref<DX12GraphicContext> context = std::make_shared<DX12RayTracingContext>(2, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), CreateSwapChain(swapChainDesc));
-	context->RegisterShaderRegistery(m_shaderCompiler);
+	SwapChainRenderContextDesc desc = CreateRenderContextDesc(window, GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferDestination);
+	desc.rayTracingOutputFormat = GPUFormat::R8G8B8A8_UNORM;
+	desc.rayTracingOutputUsage = GPUTextureUsage::UnorderedAccess;
+	ref<RayTracingRenderContext> context = std::make_shared<RayTracingRenderContext>(std::move(desc));
 
-	if (context->Initialize(m_device.Get()))
+	if (context->Initialize())
 		return context;
 
 	return nullptr;
@@ -91,13 +91,29 @@ ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GP
 
 ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateEditorContext(ref<LuxonEngine::Platform::GraphicWindow>& window)
 {
-	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2 };
-	ref<DX12GraphicContext> context = std::make_shared<DX12EditorGraphicContext>(2, window, m_assetManager, m_pipelineFactory, m_passFactory.get(), m_shaderRegistery, CreateSwapChain(swapChainDesc));
+	ref<EditorRenderContext> context = std::make_shared<EditorRenderContext>(CreateRenderContextDesc(window));
 
-	if(context->Initialize(m_device.Get()))
+	if (context->Initialize())
 		return context;
 
 	return nullptr;
+}
+
+LuxonEngine::Rendering::SwapChainRenderContextDesc LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateRenderContextDesc(ref<LuxonEngine::Platform::GraphicWindow>& window, GPUTextureUsage swapChainUsage)
+{
+	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2, .usage = swapChainUsage };
+
+	SwapChainRenderContextDesc desc;
+	desc.resourceFactory = m_resourceManager.get();
+	desc.pipelineFactory = m_pipelineFactory.get();
+	desc.passFactory = m_passFactory.get();
+	desc.assetManager = m_assetManager;
+	desc.shaderRegistery = m_shaderRegistery;
+	desc.swapChain = CreateSwapChain(swapChainDesc);
+	desc.flipProjectionY = false;
+	desc.solidCullMode = GPUCullMode::Front;
+	desc.transformBufferKind = GPUTransformBufferKind::Constant;
+	return desc;
 }
 
 ref<LuxonEngine::Rendering::GPUAssetManager> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateAssetManager()

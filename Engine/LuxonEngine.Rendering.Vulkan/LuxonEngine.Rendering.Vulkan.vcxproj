@@ -189,9 +189,6 @@
     <ClInclude Include="Core\VulkanBufferFactory.h" />
     <ClInclude Include="Core\VulkanResourceTypes.h" />
     <ClInclude Include="Core\VulkanDeviceManager.h" />
-    <ClInclude Include="Core\VulkanEditorGraphicContext.h" />
-    <ClInclude Include="Core\VulkanGraphicContext.h" />
-    <ClInclude Include="Core\VulkanHybridContext.h" />
     <ClInclude Include="Core\VulkanMaterialFactory.h" />
     <ClInclude Include="Core\VulkanMaterialResourceManager.h" />
     <ClInclude Include="Core\VulkanMeshController.h" />
@@ -213,7 +210,6 @@
     <ClInclude Include="RayTracing\SPIRVRayTracingProgram.h" />
     <ClInclude Include="RayTracing\SPIRVRayTracingProgramVariant.h" />
     <ClInclude Include="RayTracing\VulkanBLAS.h" />
-    <ClInclude Include="RayTracing\VulkanRayTracingContext.h" />
     <ClInclude Include="RayTracing\VulkanRayTracingPipelineBuilder.h" />
     <ClInclude Include="RayTracing\VulkanRayTracingPipelineModule.h" />
     <ClInclude Include="vulkan-pch.h" />
@@ -236,9 +232,6 @@
     <ClCompile Include="Core\VulkanSwapChain.cpp" />
     <ClCompile Include="Core\VulkanBufferFactory.cpp" />
     <ClCompile Include="Core\VulkanDeviceManager.cpp" />
-    <ClCompile Include="Core\VulkanEditorGraphicContext.cpp" />
-    <ClCompile Include="Core\VulkanGraphicContext.cpp" />
-    <ClCompile Include="Core\VulkanHybridContext.cpp" />
     <ClCompile Include="Core\VulkanMaterialFactory.cpp" />
     <ClCompile Include="Core\VulkanMaterialResourceManager.cpp" />
     <ClCompile Include="Core\VulkanMeshController.cpp" />
@@ -259,7 +252,6 @@
     <ClCompile Include="RayTracing\SPIRVRayTracingProgram.cpp" />
     <ClCompile Include="RayTracing\SPIRVRayTracingProgramVariant.cpp" />
     <ClCompile Include="RayTracing\VulkanBLAS.cpp" />
-    <ClCompile Include="RayTracing\VulkanRayTracingContext.cpp" />
     <ClCompile Include="RayTracing\VulkanRayTracingPipelineBuilder.cpp" />
     <ClCompile Include="RayTracing\VulkanRayTracingPipelineModule.cpp" />
     <ClCompile Include="vulkan-pch.cpp">

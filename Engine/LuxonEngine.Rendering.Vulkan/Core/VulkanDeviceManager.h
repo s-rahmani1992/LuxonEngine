@@ -2,6 +2,7 @@
 
 #include "vulkan-pch.h"
 #include "Rendering/GPUDeviceManager.h"
+#include "Rendering/SwapChainRenderContext.h"
 
 namespace LuxonEngine {
 	namespace Platform {
@@ -46,6 +47,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkPhysicalDeviceRayTracingPipelinePropertiesKHR* GetRayTracingPipelineProperties() { return &m_rtPipelineProps; }
 		static VulkanDeviceManager* Instance() { return s_instance; }
 	private:
+		SwapChainRenderContextDesc CreateRenderContextDesc(ref<LuxonEngine::Platform::GraphicWindow>& window, GPUTextureUsage swapChainUsage = GPUTextureUsage::None);
 
 #if defined(_DEBUG)
 		static VKAPI_ATTR VkBool32 VKAPI_CALL DebugMessageCallback(

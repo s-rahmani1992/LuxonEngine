@@ -159,6 +159,11 @@
     <ClInclude Include="Rendering\GPUSwapChain.h" />
     <ClInclude Include="Rendering\GPURendererEntity.h" />
     <ClInclude Include="Rendering\GPURendererSetup.h" />
+    <ClInclude Include="Rendering\RenderContext.h" />
+    <ClInclude Include="Rendering\EditorRenderContext.h" />
+    <ClInclude Include="Rendering\RayTracingRenderContext.h" />
+    <ClInclude Include="Rendering\HybridRenderContext.h" />
+    <ClInclude Include="Rendering\SwapChainRenderContext.h" />
     <ClInclude Include="Rendering\SplineVertex.h" />
     <ClInclude Include="Rendering\GPURendererSetupRegistry.h" />
     <ClInclude Include="Rendering\RendererSetup\MeshRendererSetup.h" />
@@ -226,6 +231,11 @@
     <ClCompile Include="Rendering\ShaderRegistery.cpp" />
     <ClCompile Include="Rendering\RendererRegistry.cpp" />
     <ClCompile Include="Rendering\GPURendererSetupRegistry.cpp" />
+    <ClCompile Include="Rendering\RenderContext.cpp" />
+    <ClCompile Include="Rendering\EditorRenderContext.cpp" />
+    <ClCompile Include="Rendering\RayTracingRenderContext.cpp" />
+    <ClCompile Include="Rendering\HybridRenderContext.cpp" />
+    <ClCompile Include="Rendering\SwapChainRenderContext.cpp" />
     <ClCompile Include="Rendering\RendererSetup\MeshRendererSetup.cpp" />
     <ClCompile Include="Rendering\RendererSetup\SpikeMeshRendererSetup.cpp" />
     <ClCompile Include="Rendering\RendererSetup\SurfaceInstanceRendererSetup.cpp" />
