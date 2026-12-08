@@ -60,7 +60,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 			}
 
-			auto* pipeline = static_cast<MeshShading::VulkanMeshPipelineModule*>(abstractPipeline.get());
+			GPUMeshPipeline* pipeline = abstractPipeline.get();
 
 			if (pipeline->Initialize((UInt32)spikeList.size()) == false) {
 				Logger::LogError("Failed to create the descriptors of the spike mesh pipeline");

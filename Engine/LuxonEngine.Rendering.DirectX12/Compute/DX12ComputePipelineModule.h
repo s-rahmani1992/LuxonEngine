@@ -30,6 +30,8 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 		DX12ComputePipelineModule(const DX12ComputePipelineModule&) = delete;
 		DX12ComputePipelineModule& operator=(const DX12ComputePipelineModule&) = delete;
 
+		UInt32 GetThreadGroupSizeX() const override { return m_threadGroupSizeX; }
+
 		bool Initialize(UInt32 entityCount = 0) override;
 
 		void UpdateModifiedTextures() override;
@@ -68,6 +70,7 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 		ComPtr<ID3D12PipelineState> m_pipelineState;
 
 		ID3D12RootSignature* m_rootSignature;
+		UInt32 m_threadGroupSizeX = 1;
 		std::unique_ptr<DX12MaterialResourceManager> m_resourceManager;
 
 		std::vector<std::array<UInt32, 3>> m_threadGroupCounts; // per entity slot of the resource manager

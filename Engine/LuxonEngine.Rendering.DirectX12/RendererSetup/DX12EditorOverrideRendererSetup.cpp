@@ -73,7 +73,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			return;
 		}
 
-		auto* pipeline = static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.get());
+		GPURasterizationPipeline* pipeline = abstractPipeline.get();
 
 		if (pipeline->Initialize((UInt32)entityList.size()) == false)
 			return;
@@ -83,8 +83,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		for (auto& entityData : entityList) {
 			pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
-			pipeline->SetEntityGeometry(entityData.entity, *entityData.meshController->GetVertexView(),
-				*entityData.meshController->GetIndexView(), entityData.meshController->GetMesh()->GetIndexCount());
+			pipeline->SetEntityGeometry(entityData.entity, entityData.meshController.get());
 		}
 
 		context.mainRenderPass->AddPipeline(pipeline);

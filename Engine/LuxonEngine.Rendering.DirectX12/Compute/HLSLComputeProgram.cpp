@@ -6,6 +6,7 @@ LuxonEngine::Rendering::DX12::Compute::HLSLComputeProgram::HLSLComputeProgram(Co
     :m_computeShader(computeShader)
 {
 	AddShaderReflection(m_variableReflection, shaderReflection.Get());
+	FillThreadGroupReflection(m_threadGroupReflection, shaderReflection.Get());
 }
 
 bool LuxonEngine::Rendering::DX12::Compute::HLSLComputeProgram::InitializeRootSignature(const ComPtr<ID3D12Device10>& device, std::string& error)

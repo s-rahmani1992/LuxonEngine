@@ -12,14 +12,6 @@ namespace LuxonEngine::Rendering {
 }
 
 namespace LuxonEngine::Rendering::Vulkan {
-	namespace Rasterization {
-		class VulkanRasterizationPipelineModule;
-	}
-
-	namespace RayTracing {
-		class VulkanRayTracingPipelineModule;
-	}
-
 	class VulkanGBufferRendererSetup : public IVulkanRendererSetup
 	{
 	public:

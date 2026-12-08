@@ -57,7 +57,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			auto* pipeline = static_cast<MeshShading::DX12MeshPipelineModule*>(abstractPipeline.get());
+			GPUMeshPipeline* pipeline = abstractPipeline.get();
 
 			if (pipeline->Initialize((UInt32)spikeList.size()) == false)
 				continue;

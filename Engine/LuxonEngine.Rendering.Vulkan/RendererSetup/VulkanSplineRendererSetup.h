@@ -10,14 +10,6 @@ namespace LuxonEngine::Rendering {
 }
 
 namespace LuxonEngine::Rendering::Vulkan {
-	namespace Rasterization {
-		class VulkanRasterizationPipelineModule;
-	}
-
-	namespace Compute {
-		class VulkanComputePipelineModule;
-	}
-
 	class VulkanSplineRendererSetup : public IVulkanRendererSetup
 	{
 	public:
@@ -32,7 +24,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			GPUBuffer* transformBuffer = nullptr;
 			UInt32 vertexCount = 0;
 			Ptr<VulkanBuffer> vertexBuffer;
-			Rasterization::VulkanRasterizationPipelineModule* rasterModule = nullptr;
+			GPURasterizationPipeline* rasterModule = nullptr;
 		};
 
 		std::vector<SplineGPUData> m_splines;

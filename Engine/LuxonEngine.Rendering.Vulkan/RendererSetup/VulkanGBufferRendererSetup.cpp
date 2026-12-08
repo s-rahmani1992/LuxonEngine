@@ -114,7 +114,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return false;
 		}
 
-		auto* gBufferRasterization = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(m_gBufferRasterization.get());
+		GPURasterizationPipeline* gBufferRasterization = m_gBufferRasterization.get();
 
 		if (gBufferRasterization->Initialize((UInt32)entities.size()) == false) {
 			Logger::LogError("Failed to create the descriptors of the g buffer pipeline");
@@ -136,7 +136,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 
 			gBufferRasterization->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
-			gBufferRasterization->SetEntityGeometry(rendererEntity.entity, meshController->GetVertexBuffer(), meshController->GetIndexBuffer(), mesh->GetIndexCount());
+			gBufferRasterization->SetEntityGeometry(rendererEntity.entity, meshController);
 		}
 
 		m_gBufferPass->AddPipeline(gBufferRasterization);
@@ -188,7 +188,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 
 		auto* rayTracingPipeline = static_cast<RayTracing::VulkanRayTracingPipelineModule*>(m_rayTracingPipeline.get());
-		rayTracingPipeline->SetExtent(context.renderExtent);
+		m_rayTracingPipeline->SetDimensions(context.renderExtent.width, context.renderExtent.height);
 		rayTracingPipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
 		rayTracingPipeline->SetBuffer(INTERNAL_LIGHT_DATA_NAME, context.lightBuffer);
 
@@ -214,7 +214,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 		rayTracingPipeline->SetImage("_PositionTexture", m_renderTextures[Position]->GetView());
 		rayTracingPipeline->SetImage("_NormalTexture", m_renderTextures[Normal]->GetView());
 		rayTracingPipeline->SetImage("_MaskTexture", m_renderTextures[Mask]->GetView());
-		rayTracingPipeline->SetImage(HLSL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput->GetView());
+		m_rayTracingPipeline->SetTexture(INTERNAL_RT_OUTPUT_TEXTURE_NAME, m_rayTracingOutput.get());
 
 		context.computePass->Use(m_rayTracingOutput.get(), GPUResourceUsage::UnorderedAccess, GPUShaderStage::RayTracing);
 		context.mainRenderPass->Use(m_rayTracingOutput.get(), GPUResourceUsage::ShaderResource, GPUShaderStage::Fragment);
@@ -277,7 +277,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 			}
 
-			auto* pipeline = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(abstractPipeline.get());
+			GPURasterizationPipeline* pipeline = abstractPipeline.get();
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false) {
 				Logger::LogError("Failed to create the descriptors of the rasterization pipeline");
@@ -292,7 +292,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 			for (auto& entityData : entityList) {
 				pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
-				pipeline->SetEntityGeometry(entityData.entity, entityData.meshController->GetVertexBuffer(), entityData.meshController->GetIndexBuffer(), entityData.indexCount);
+				pipeline->SetEntityGeometry(entityData.entity, entityData.meshController);
 			}
 
 			context.mainRenderPass->AddPipeline(pipeline);

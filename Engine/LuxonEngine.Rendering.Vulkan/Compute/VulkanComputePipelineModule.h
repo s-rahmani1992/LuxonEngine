@@ -26,6 +26,8 @@ namespace LuxonEngine::Rendering::Vulkan::Compute {
 		VulkanComputePipelineModule(const VulkanComputePipelineModule&) = delete;
 		VulkanComputePipelineModule& operator=(const VulkanComputePipelineModule&) = delete;
 
+		UInt32 GetThreadGroupSizeX() const override;
+
 		bool Initialize(UInt32 entityCount = 0) override;
 
 		void UpdateModifiedTextures() override;

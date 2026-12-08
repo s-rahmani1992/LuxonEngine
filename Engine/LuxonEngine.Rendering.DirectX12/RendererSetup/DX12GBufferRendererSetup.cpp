@@ -105,7 +105,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			return false;
 		}
 
-		m_gBufferRasterization.reset(static_cast<Rasterization::DX12RasterizationPipelineModule*>(gBufferPipeline.release()));
+		m_gBufferRasterization = std::move(gBufferPipeline);
 
 		if (m_gBufferRasterization->Initialize((UInt32)entities.size()) == false)
 			return false;
@@ -141,7 +141,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 
 			m_gBufferRasterization->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
-			m_gBufferRasterization->SetEntityGeometry(rendererEntity.entity, *meshController->GetVertexView(), *meshController->GetIndexView(), meshController->GetMesh()->GetIndexCount());
+			m_gBufferRasterization->SetEntityGeometry(rendererEntity.entity, meshController.get());
 		}
 
 		// the third phase pipelines of the main render pass sample the g buffer textures
@@ -184,7 +184,7 @@ namespace LuxonEngine::Rendering::DX12 {
 			return;
 		}
 
-		m_rayTracingPipeline.reset(static_cast<RayTracing::DX12RayTracingPipelineModule*>(rayTracingPipeline.release()));
+		m_rayTracingPipeline = std::move(rayTracingPipeline);
 
 		m_rayTracingPipeline->SetDimensions(context.renderWidth, context.renderHeight);
 
@@ -273,7 +273,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			auto* pipeline = static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.get());
+			GPURasterizationPipeline* pipeline = abstractPipeline.get();
 
 			if (pipeline->Initialize((UInt32)entityList.size()) == false)
 				continue;
@@ -287,8 +287,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 			for (auto& entityData : entityList) {
 				pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
-				pipeline->SetEntityGeometry(entityData.entity, *entityData.meshController->GetVertexView(),
-					*entityData.meshController->GetIndexView(), entityData.meshController->GetMesh()->GetIndexCount());
+				pipeline->SetEntityGeometry(entityData.entity, entityData.meshController.get());
 			}
 
 			context.mainRenderPass->AddPipeline(pipeline);

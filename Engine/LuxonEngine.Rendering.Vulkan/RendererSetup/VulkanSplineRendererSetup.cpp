@@ -74,7 +74,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return;
 		}
 
-		auto* computeModule = static_cast<Compute::VulkanComputePipelineModule*>(m_computeModule.get());
+		GPUComputePipeline* computeModule = m_computeModule.get();
 
 		if (computeModule->Initialize((UInt32)m_splines.size()) == false) {
 			Logger::LogError("Failed to create the descriptors of the spline compute pipeline");
@@ -82,7 +82,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return;
 		}
 
-		UInt32 threadsPerGroup = (std::max)(1u, (UInt32)computeModule->GetProgram()->GetThreadGroupReflection().xThread);
+		UInt32 threadsPerGroup = (std::max)(1u, computeModule->GetThreadGroupSizeX());
 		std::map<Material*, std::vector<size_t>> materialMap;
 
 		for (size_t i = 0; i < m_splines.size(); i++) {
@@ -114,7 +114,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 				continue;
 			}
 
-			auto* pipeline = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(abstractPipeline.get());
+			GPURasterizationPipeline* pipeline = abstractPipeline.get();
 
 			if (pipeline->Initialize((UInt32)splineIndices.size()) == false) {
 				Logger::LogError("Failed to create the descriptors of the spline rasterization pipeline");
@@ -128,7 +128,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 				auto& spline = m_splines[splineIndex];
 
 				pipeline->SetEntityBuffer(spline.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, spline.transformBuffer);
-				pipeline->SetEntityGeometry(spline.entity, spline.vertexBuffer->GetBuffer(), spline.vertexCount);
+				pipeline->SetEntityGeometry(spline.entity, spline.vertexBuffer.get(), spline.vertexCount);
 				spline.rasterModule = pipeline;
 			}
 

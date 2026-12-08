@@ -60,7 +60,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		std::string error;
 		GPUPipelineFactory* pipelineFactory = context.pipelineFactory;
 		auto abstractCompute = pipelineFactory->CreateComputePipeline(computeProgram.get(), error);
-		m_computeModule.reset(static_cast<Compute::DX12ComputePipelineModule*>(abstractCompute.release()));
+		m_computeModule = std::move(abstractCompute);
 
 		if (m_computeModule == nullptr) {
 			Logger::LogError("Failed to create the spline compute pipeline: " + error);
@@ -73,7 +73,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		}
 
 		// the thread group size of the compute shader
-		constexpr UInt32 threadsPerGroup = 32;
+		UInt32 threadsPerGroup = (std::max)(1u, m_computeModule->GetThreadGroupSizeX());
 		std::map<ref<Material>, std::vector<size_t>> materialMap; // material of the spline renderer -> indices in m_splines
 		std::vector<GPUBuffer*> transformBuffers; // by index in m_splines
 
@@ -132,7 +132,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				continue;
 			}
 
-			auto* pipeline = static_cast<Rasterization::DX12RasterizationPipelineModule*>(abstractPipeline.get());
+			GPURasterizationPipeline* pipeline = abstractPipeline.get();
 
 			if (pipeline->Initialize((UInt32)splineIndices.size()) == false)
 				continue;
@@ -145,7 +145,7 @@ namespace LuxonEngine::Rendering::DX12 {
 				float width = spline.renderer->GetWidth();
 
 				pipeline->SetEntityBuffer(spline.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, transformBuffers[splineIndex]);
-				pipeline->SetEntityGeometry(spline.entity, spline.vertexBuffer->GetVertexBufferView(), (UInt32)spline.renderer->GetSegments() + 1);
+				pipeline->SetEntityGeometry(spline.entity, spline.vertexBuffer.get(), (UInt32)spline.renderer->GetSegments() + 1);
 				pipeline->SetEntityConstant(spline.entity, INTERNAL_SPLINE_WIDTH_NAME, width);
 				spline.rasterModule = pipeline;
 			}

@@ -25,7 +25,10 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 		/// <returns></returns>
 		inline IDxcBlob* GetShader() const { return m_computeShader.Get(); }
 
+		inline const ShaderThreadGroupReflection& GetThreadGroupReflection() const { return m_threadGroupReflection; }
+
 	private:
 		ComPtr<IDxcBlob> m_computeShader;
+		ShaderThreadGroupReflection m_threadGroupReflection = {};
 	};
 }

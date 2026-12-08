@@ -16,6 +16,11 @@ namespace LuxonEngine::Rendering::Vulkan::Compute {
 			vkDestroyPipeline(m_device, m_pipeline, nullptr);
 	}
 
+	UInt32 VulkanComputePipelineModule::GetThreadGroupSizeX() const
+	{
+		return m_program->GetThreadGroupReflection().xThread;
+	}
+
 	bool VulkanComputePipelineModule::Initialize(UInt32 entityCount)
 	{
 		if (m_resourceManager->Initialize(entityCount) == false)

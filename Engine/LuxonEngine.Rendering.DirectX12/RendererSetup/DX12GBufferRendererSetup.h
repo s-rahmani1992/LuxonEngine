@@ -4,6 +4,7 @@
 #include "Core/DX12RenderTexture.h"
 #include "Core/DX12DepthTexture.h"
 #include "Rendering/GPURasterizationPipeline.h"
+#include "Rendering/GPURayTracingPipeline.h"
 #include "Rendering/GPURenderPass.h"
 
 namespace LuxonEngine::Rendering {
@@ -11,14 +12,6 @@ namespace LuxonEngine::Rendering {
 }
 
 namespace LuxonEngine::Rendering::DX12 {
-	namespace Rasterization {
-		class DX12RasterizationPipelineModule;
-	}
-
-	namespace RayTracing {
-		class DX12RayTracingPipelineModule;
-	}
-
 	// The reflection renderer, drawn in three phases:
 	//  1. the renderers are drawn into the g buffer (position, normal, mask) by a render pass of their own
 	//  2. the reflections are traced from the g buffer into the ray tracing output, by the compute pass
@@ -51,12 +44,12 @@ namespace LuxonEngine::Rendering::DX12 {
 		Ptr<DX12RenderTexture> m_renderTextures[TargetCount] = {};
 		Ptr<DX12DepthTexture> m_depthTexture;
 		ref<Material> m_gBufferMaterial;
-		ref<Rasterization::DX12RasterizationPipelineModule> m_gBufferRasterization; // draws the renderers into the g buffer
+		Ptr<GPURasterizationPipeline> m_gBufferRasterization; // draws the renderers into the g buffer
 		Ptr<GPURenderPass> m_gBufferRenderPass;
 		std::vector<Ptr<GPURasterizationPipeline>> m_shadingPipelines; // it points to the textures above
 
 		ref<Material> m_rayTracingMaterial; // the global material of the ray tracing pipeline, that points to it
 		Ptr<DX12Texture> m_rayTracingOutput; // written by the ray tracing phase, sampled by the third phase
-		ref<RayTracing::DX12RayTracingPipelineModule> m_rayTracingPipeline;
+		Ptr<GPURayTracingPipeline> m_rayTracingPipeline;
 	};
 }

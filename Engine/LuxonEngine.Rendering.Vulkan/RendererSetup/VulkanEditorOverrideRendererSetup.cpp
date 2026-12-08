@@ -81,7 +81,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return;
 		}
 
-		auto* pipeline = static_cast<Rasterization::VulkanRasterizationPipelineModule*>(abstractPipeline.get());
+		GPURasterizationPipeline* pipeline = abstractPipeline.get();
 
 		if (pipeline->Initialize((UInt32)entityList.size()) == false) {
 			Logger::LogError("Failed to create the descriptors of the override pipeline");
@@ -93,7 +93,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		for (auto& entityData : entityList) {
 			pipeline->SetEntityBuffer(entityData.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, entityData.transformBuffer);
-			pipeline->SetEntityGeometry(entityData.entity, entityData.meshController->GetVertexBuffer(), entityData.meshController->GetIndexBuffer(), entityData.indexCount);
+			pipeline->SetEntityGeometry(entityData.entity, entityData.meshController);
 		}
 
 		context.mainRenderPass->AddPipeline(pipeline);

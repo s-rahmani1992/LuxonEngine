@@ -9,6 +9,7 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 	{
 		m_resourceManager = std::make_unique<DX12MaterialResourceManager>(device, material, program->GetVariableReflection(),
 			program->GetRootParameterLayout(), DescriptorBindPoint::Compute);
+		m_threadGroupSizeX = program->GetThreadGroupReflection().xThread;
 	}
 
 	DX12ComputePipelineModule::~DX12ComputePipelineModule() = default;
