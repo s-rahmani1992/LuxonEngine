@@ -1,9 +1,6 @@
 #include "pch.h"
 #include "Platform/GraphicWindow.h"
 #include "DX12GPUDeviceManager.h"
-#include "Rendering/RayTracingRenderContext.h"
-#include "Rendering/HybridRenderContext.h"
-#include "Rendering/EditorRenderContext.h"
 #include "DX12AssetManager.h"
 #include "DX12ShaderCompiler.h"
 #include "DX12MaterialFactory.h"
@@ -66,59 +63,20 @@ bool LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::Initialize()
 	return true;
 }
 
-ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateHybridContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
+LuxonEngine::Rendering::GPUAssetManager* LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetAssetManager()
 {
-	ref<HybridRenderContext> context = std::make_shared<HybridRenderContext>(CreateRenderContextDesc(window));
-
-	if (context->Initialize())
-		return context;
-
-	return nullptr;
+	return m_assetManager.get();
 }
 
-ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateRayTracingContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window)
+LuxonEngine::Rendering::GPUApiTraits LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetApiTraits() const
 {
-	SwapChainRenderContextDesc desc = CreateRenderContextDesc(window, GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferDestination);
-	desc.rayTracingOutputFormat = GPUFormat::R8G8B8A8_UNORM;
-	desc.rayTracingOutputUsage = GPUTextureUsage::UnorderedAccess;
-	ref<RayTracingRenderContext> context = std::make_shared<RayTracingRenderContext>(std::move(desc));
-
-	if (context->Initialize())
-		return context;
-
-	return nullptr;
-}
-
-ref<LuxonEngine::Rendering::GraphicContext> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateEditorContext(ref<LuxonEngine::Platform::GraphicWindow>& window)
-{
-	ref<EditorRenderContext> context = std::make_shared<EditorRenderContext>(CreateRenderContextDesc(window));
-
-	if (context->Initialize())
-		return context;
-
-	return nullptr;
-}
-
-LuxonEngine::Rendering::SwapChainRenderContextDesc LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateRenderContextDesc(ref<LuxonEngine::Platform::GraphicWindow>& window, GPUTextureUsage swapChainUsage)
-{
-	GPUSwapChainDesc swapChainDesc{ .window = window.get(), .bufferCount = 2, .usage = swapChainUsage };
-
-	SwapChainRenderContextDesc desc;
-	desc.resourceFactory = m_resourceManager.get();
-	desc.pipelineFactory = m_pipelineFactory.get();
-	desc.passFactory = m_passFactory.get();
-	desc.assetManager = m_assetManager;
-	desc.shaderRegistery = m_shaderRegistery;
-	desc.swapChain = CreateSwapChain(swapChainDesc);
-	desc.flipProjectionY = false;
-	desc.solidCullMode = GPUCullMode::Front;
-	desc.transformBufferKind = GPUTransformBufferKind::Constant;
-	return desc;
-}
-
-ref<LuxonEngine::Rendering::GPUAssetManager> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateAssetManager()
-{
-	return m_assetManager;
+	GPUApiTraits traits;
+	traits.flipProjectionY = false;
+	traits.solidCullMode = GPUCullMode::Front;
+	traits.transformBufferKind = GPUTransformBufferKind::Constant;
+	traits.rayTracingOutputFormat = GPUFormat::R8G8B8A8_UNORM;
+	traits.rayTracingOutputUsage = GPUTextureUsage::UnorderedAccess;
+	return traits;
 }
 
 ref<LuxonEngine::Rendering::ShaderCompiler> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetShaderCompiler()

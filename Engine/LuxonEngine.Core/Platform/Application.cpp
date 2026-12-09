@@ -41,7 +41,7 @@ std::wstring LuxonEngine::Platform::Application::GetExecutablePath()
     return root;
 }
 
-void LuxonEngine::Platform::Application::Run(const ref<LuxonEngine::Platform::GraphicWindow>& win, const ref<LuxonEngine::Rendering::GraphicContext>& renderer, const std::vector<ref<Behaviour>>& behaviours)
+void LuxonEngine::Platform::Application::Run(const ref<LuxonEngine::Platform::GraphicWindow>& win, LuxonEngine::Rendering::GraphicContext* renderer, const std::vector<ref<Behaviour>>& behaviours)
 {
     Int64 countsPerSecond = 0;
     QueryPerformanceFrequency((LARGE_INTEGER*)&countsPerSecond);
@@ -67,7 +67,7 @@ void LuxonEngine::Platform::Application::Run(const ref<LuxonEngine::Platform::Gr
     }
 }
 
-void LuxonEngine::Platform::Application::RunFixed(const ref<GraphicWindow>& win, const ref<Rendering::GraphicContext>& renderer, const std::vector<ref<Behaviour>>& behaviours, UInt32 fps)
+void LuxonEngine::Platform::Application::RunFixed(const ref<GraphicWindow>& win, Rendering::GraphicContext* renderer, const std::vector<ref<Behaviour>>& behaviours, UInt32 fps)
 {
     Int64 countsPerSecond = 0;
     QueryPerformanceFrequency((LARGE_INTEGER*)&countsPerSecond);

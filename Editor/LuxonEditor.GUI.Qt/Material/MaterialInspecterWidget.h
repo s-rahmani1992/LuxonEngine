@@ -26,7 +26,7 @@ private:
 	ref<Scene> m_scene;
 
 	ref<LuxonEngine::Rendering::Material> m_material;
-	ref<LuxonEngine::Rendering::GraphicContext> m_context;
+	Ptr<LuxonEngine::Rendering::GraphicContext> m_context;
 	ref<LuxonEngine::Platform::GraphicWindow> m_window;
 	ref< LuxonEngine::Rendering::Renderer> m_renderer;
 	size_t m_meshDeletedCallbackId;

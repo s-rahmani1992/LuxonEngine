@@ -150,7 +150,11 @@ void MaterialInspecterWidget::UpdateContext()
 	if (shouldCreateContext) {
 		auto defaultMaterial = GetAssetManager()->GetFallbackMaterial();
 		m_renderer->SetMaterial(program == nullptr ? defaultMaterial : m_material);
-		m_context = LuxonEditor::EngineApplication::GetGPUApplication()->CreateHybridContextForWindows(m_window);
+		auto context = std::make_unique<LuxonEngine::Rendering::HybridRenderContext>();
+		if (context->Initialize(LuxonEditor::EngineApplication::GetGPUApplication(), m_window.get()) == false)
+			return;
+
+		m_context = std::move(context);
 		m_context->PrepareScene(m_scene);
 		m_context->Render();
 		return;

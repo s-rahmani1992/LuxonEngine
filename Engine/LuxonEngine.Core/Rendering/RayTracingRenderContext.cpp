@@ -9,23 +9,20 @@
 #include <Core/Logger.h>
 
 namespace LuxonEngine::Rendering {
-	RayTracingRenderContext::RayTracingRenderContext(SwapChainRenderContextDesc&& desc)
-		:RenderContext(desc.flipProjectionY), m_pipelineFactory(desc.pipelineFactory), m_passFactory(desc.passFactory), m_outputFormat(desc.rayTracingOutputFormat),
-		m_outputUsage(desc.rayTracingOutputUsage), m_transformBufferKind(desc.transformBufferKind), m_swapChain(std::move(desc.swapChain))
-	{
-		m_resourceFactory = desc.resourceFactory;
-		m_assetManager = desc.assetManager;
-	}
-
 	RayTracingRenderContext::~RayTracingRenderContext()
 	{
 		Flush();
 		ReleasePasses();
 	}
 
-	bool RayTracingRenderContext::Initialize()
+	bool RayTracingRenderContext::Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window)
 	{
-		if (m_swapChain == nullptr || m_passFactory == nullptr || m_resourceFactory == nullptr)
+		if (RenderContext::Initialize(deviceManager, window) == false)
+			return false;
+
+		m_swapChain = deviceManager->CreateSwapChain(GPUSwapChainDesc{ .window = window, .bufferCount = 2, .usage = GPUTextureUsage::UnorderedAccess | GPUTextureUsage::TransferDestination });
+
+		if (m_swapChain == nullptr)
 			return false;
 
 		m_passSequence = m_passFactory->CreatePassSequence();
@@ -81,6 +78,9 @@ namespace LuxonEngine::Rendering {
 
 	void RayTracingRenderContext::Resize(UInt32 width, UInt32 height)
 	{
+		if (m_swapChain == nullptr)
+			return;
+
 		Flush();
 		ReleasePasses();
 
@@ -101,21 +101,13 @@ namespace LuxonEngine::Rendering {
 		m_swapChain.reset();
 	}
 
-	Ptr<GPUBuffer> RayTracingRenderContext::CreateTransformBuffer()
-	{
-		if (m_transformBufferKind == GPUTransformBufferKind::Structured)
-			return m_resourceFactory->CreateStructuredBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload }, 1);
-
-		return m_resourceFactory->CreateConstantBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload });
-	}
-
 	bool RayTracingRenderContext::CreateOutputTexture()
 	{
 		m_outputTexture = m_resourceFactory->CreateTexture(GPUTextureDesc{
 			.width = m_swapChain->GetWidth(),
 			.height = m_swapChain->GetHeight(),
-			.format = m_outputFormat,
-			.usage = m_outputUsage,
+			.format = m_apiTraits.rayTracingOutputFormat,
+			.usage = m_apiTraits.rayTracingOutputUsage,
 			.name = L"Ray Tracing Output Texture",
 			});
 

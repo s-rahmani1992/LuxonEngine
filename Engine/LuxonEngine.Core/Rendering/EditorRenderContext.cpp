@@ -15,8 +15,7 @@
 #include <set>
 
 namespace LuxonEngine::Rendering {
-	EditorRenderContext::EditorRenderContext(SwapChainRenderContextDesc&& desc)
-		:SwapChainRenderContext(std::move(desc))
+	EditorRenderContext::EditorRenderContext()
 	{
 		m_backgroundColor[0] = 0.2f;
 		m_backgroundColor[1] = 0.4f;

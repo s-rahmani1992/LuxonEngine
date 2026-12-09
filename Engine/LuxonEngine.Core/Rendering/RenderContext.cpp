@@ -10,14 +10,27 @@
 #include <set>
 
 namespace LuxonEngine::Rendering {
-	RenderContext::RenderContext(bool flipProjectionY)
-		:m_flipProjectionY(flipProjectionY)
+	bool RenderContext::Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window)
 	{
+		if (deviceManager == nullptr || window == nullptr)
+			return false;
+
+		m_apiTraits = deviceManager->GetApiTraits();
+		m_resourceFactory = deviceManager->GetResourceFactory();
+		m_pipelineFactory = deviceManager->GetPipelineFactory();
+		m_passFactory = deviceManager->GetPassFactory();
+		m_assetManager = deviceManager->GetAssetManager();
+		m_shaderRegistery = deviceManager->GetShaderRegistery();
+
+		return m_resourceFactory != nullptr && m_pipelineFactory != nullptr && m_passFactory != nullptr && m_assetManager != nullptr;
 	}
 
-	void RenderContext::RegisterAssetManager(const ref<GPUAssetManager>& assetManager)
+	Ptr<GPUBuffer> RenderContext::CreateTransformBuffer()
 	{
-		m_assetManager = assetManager;
+		if (m_apiTraits.transformBufferKind == GPUTransformBufferKind::Structured)
+			return m_resourceFactory->CreateStructuredBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload }, 1);
+
+		return m_resourceFactory->CreateConstantBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload });
 	}
 
 	bool RenderContext::InitializeCameraBuffer(const ref<Camera>& camera)
@@ -32,7 +45,7 @@ namespace LuxonEngine::Rendering {
 		m_cameraGPU.projectionMatrix = m_camera->ProjectionMatrix();
 		m_cameraGPU.inverseProjectionMatrix = m_camera->InverseProjectionMatrix();
 
-		if (m_flipProjectionY)
+		if (m_apiTraits.flipProjectionY)
 			m_cameraGPU.projectionMatrix.SetValue(1, 1, -m_cameraGPU.projectionMatrix(1, 1));
 
 		return true;
@@ -92,7 +105,7 @@ namespace LuxonEngine::Rendering {
 		m_cameraGPU.position = m_camera->GetTransform()->Position();
 		m_cameraGPU.projectionMatrix = m_camera->ProjectionMatrix();
 
-		if (m_flipProjectionY)
+		if (m_apiTraits.flipProjectionY)
 			m_cameraGPU.projectionMatrix.SetValue(1, 1, -m_cameraGPU.projectionMatrix(1, 1));
 
 		void* data = m_cameraBuffer->Map();

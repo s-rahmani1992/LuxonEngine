@@ -80,7 +80,12 @@ void MeshViewWindow::resizeEvent1(QResizeEvent * event)
 		};
 
 		m_window = std::make_shared<LuxonEngine::Platform::GraphicWindow>(props, h);
-		m_context = GetGPUApplication()->CreateHybridContextForWindows(m_window);
+		auto context = std::make_unique<LuxonEngine::Rendering::HybridRenderContext>();
+		if (context->Initialize(GetGPUApplication(), m_window.get()))
+			m_context = std::move(context);
+
+		if (m_context == nullptr)
+			return;
 
 		auto camtransform = std::make_shared<Transform>(Vector3(-5.2f, 2.8f, 3.6f), Vector3(1.0f), Vector3(-0.06f, -0.72f, 0.11f), 121);
 		ref<PerspectiveCamera> mainCamera = std::make_shared<PerspectiveCamera>(camtransform, 0.1f, 1000.0f, (float)props.width / props.height, 45);

@@ -5,26 +5,23 @@
 #include <Core/Logger.h>
 
 namespace LuxonEngine::Rendering {
-	SwapChainRenderContext::SwapChainRenderContext(SwapChainRenderContextDesc&& desc)
-		:RenderContext(desc.flipProjectionY), m_pipelineFactory(desc.pipelineFactory), m_passFactory(desc.passFactory), m_shaderRegistery(desc.shaderRegistery),
-		m_solidCullMode(desc.solidCullMode), m_transformBufferKind(desc.transformBufferKind), m_swapChain(std::move(desc.swapChain))
-	{
-		m_resourceFactory = desc.resourceFactory;
-		m_assetManager = desc.assetManager;
-	}
-
 	SwapChainRenderContext::~SwapChainRenderContext()
 	{
 		Flush();
 		ReleasePasses();
 	}
 
-	bool SwapChainRenderContext::Initialize()
+	bool SwapChainRenderContext::Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window)
 	{
-		RegisterSetups();
-
-		if (m_swapChain == nullptr || m_passFactory == nullptr || m_resourceFactory == nullptr)
+		if (RenderContext::Initialize(deviceManager, window) == false)
 			return false;
+
+		m_swapChain = deviceManager->CreateSwapChain(GPUSwapChainDesc{ .window = window, .bufferCount = 2, .usage = GPUTextureUsage::None });
+
+		if (m_swapChain == nullptr)
+			return false;
+
+		RegisterSetups();
 
 		m_passSequence = m_passFactory->CreatePassSequence();
 
@@ -33,6 +30,9 @@ namespace LuxonEngine::Rendering {
 
 	void SwapChainRenderContext::Render()
 	{
+		if (m_swapChain == nullptr)
+			return;
+
 		m_resourceFactory->BeginFrame();
 
 		SyncEntities();
@@ -64,6 +64,9 @@ namespace LuxonEngine::Rendering {
 
 	void SwapChainRenderContext::Resize(UInt32 width, UInt32 height)
 	{
+		if (m_swapChain == nullptr)
+			return;
+
 		Flush();
 		ReleasePasses();
 
@@ -84,14 +87,6 @@ namespace LuxonEngine::Rendering {
 
 		m_passSequence.reset();
 		m_swapChain.reset();
-	}
-
-	Ptr<GPUBuffer> SwapChainRenderContext::CreateTransformBuffer()
-	{
-		if (m_transformBufferKind == GPUTransformBufferKind::Structured)
-			return m_resourceFactory->CreateStructuredBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload }, 1);
-
-		return m_resourceFactory->CreateConstantBuffer<TransformGPU>(GPUBufferDesc{ .memoryType = GPUMemoryType::Upload });
 	}
 
 	void SwapChainRenderContext::TeardownSetups()
@@ -136,13 +131,13 @@ namespace LuxonEngine::Rendering {
 		m_setupContext = GPURendererSetupContext();
 		m_setupContext.pipelineFactory = m_pipelineFactory;
 		m_setupContext.resourceFactory = m_resourceFactory;
-		m_setupContext.assetManager = m_assetManager.get();
+		m_setupContext.assetManager = m_assetManager;
 		m_setupContext.getInternalProgram = [this](const std::string& identifier) { return FindInternalProgram(m_shaderRegistery, identifier); };
 		m_setupContext.renderWidth = m_swapChain->GetWidth();
 		m_setupContext.renderHeight = m_swapChain->GetHeight();
 		m_setupContext.depthFormat = m_depthFormat;
 		m_setupContext.mainRenderTargetFormat = m_swapChain->GetFormat();
-		m_setupContext.solidCullMode = m_solidCullMode;
+		m_setupContext.solidCullMode = m_apiTraits.solidCullMode;
 		m_setupContext.backgroundColor = { m_backgroundColor[0], m_backgroundColor[1], m_backgroundColor[2], m_backgroundColor[3] };
 		m_setupContext.cameraBuffer = m_cameraBuffer.get();
 		m_setupContext.lightBuffer = m_lightBuffer.get();

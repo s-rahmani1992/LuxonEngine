@@ -162,7 +162,7 @@ void LuxonEditor::AssetRegistry::AddMesh(boost::uuids::uuid guid, const std::str
 	if(it != m_meshEntries.end()) {
 		InvokeMeshChangedCallbacks((*it).second.asset, mesh);
 		(*it).second.asset->Release();
-		EngineApplication::GetGPUApplication()->CreateAssetManager()->UnloadMesh((*it).second.asset);
+		EngineApplication::GetGPUApplication()->GetAssetManager()->UnloadMesh((*it).second.asset);
 		(*it).second.name = name;
 		(*it).second.asset = mesh;
 	}
@@ -176,7 +176,7 @@ void LuxonEditor::AssetRegistry::AddTexture(boost::uuids::uuid guid, const std::
 	auto it = m_textureEntries.find(guid);
 	if(it != m_textureEntries.end()) {
 		(*it).second.asset->Release();
-		EngineApplication::GetGPUApplication()->CreateAssetManager()->UnloadTexture((*it).second.asset);
+		EngineApplication::GetGPUApplication()->GetAssetManager()->UnloadTexture((*it).second.asset);
 		(*it).second.asset = texture;
 	}
 	else {
@@ -305,7 +305,7 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	}
 
 	for(auto [guid, textureEntry] : m_textureEntries) {
-		EngineApplication::GetGPUApplication()->CreateAssetManager()->UploadTextureToGPU(textureEntry.asset);
+		EngineApplication::GetGPUApplication()->GetAssetManager()->UploadTextureToGPU(textureEntry.asset);
 	}
 
 	for (const auto& entry : fs::recursive_directory_iterator(assetPath)) {
@@ -379,7 +379,7 @@ void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path)
 			return;
 		}
 
-		EngineApplication::GetGPUApplication()->CreateAssetManager()->UploadTextureToGPU(texture);
+		EngineApplication::GetGPUApplication()->GetAssetManager()->UploadTextureToGPU(texture);
 	}
 }
 
@@ -437,7 +437,7 @@ void LuxonEditor::AssetRegistry::DeleteAsset(const fs::path& filePath)
 			if(mesh) {
 				InvokeMeshDeletedCallbacks(mesh);
 				mesh->Release();
-				EngineApplication::GetGPUApplication()->CreateAssetManager()->UnloadMesh(mesh);
+				EngineApplication::GetGPUApplication()->GetAssetManager()->UnloadMesh(mesh);
 				m_meshEntries.erase(meshGuid);
 			}
 		}
@@ -453,7 +453,7 @@ void LuxonEditor::AssetRegistry::DeleteAsset(const fs::path& filePath)
 		if (it != m_textureEntries.end()) {
 			it->second.asset->Release();
 			UpdateDependentAssets(it->second.asset);
-			EngineApplication::GetGPUApplication()->CreateAssetManager()->UnloadTexture(it->second.asset);
+			EngineApplication::GetGPUApplication()->GetAssetManager()->UnloadTexture(it->second.asset);
 			m_textureEntries.erase(it);
 		}
 	}

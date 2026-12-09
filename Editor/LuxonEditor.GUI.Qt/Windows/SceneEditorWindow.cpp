@@ -79,7 +79,12 @@ void LuxonEditor::GUI::QT::SceneEditorWindow::resizeEvent(QResizeEvent* event)
 		};
 
 		m_window = std::make_shared<LuxonEngine::Platform::GraphicWindow>(props, h);
-		m_context = GetGPUApplication()->CreateEditorContext(m_window);
+		auto context = std::make_unique<LuxonEngine::Rendering::EditorRenderContext>();
+		if (context->Initialize(GetGPUApplication(), m_window.get()))
+			m_context = std::move(context);
+
+		if (m_context == nullptr)
+			return;
 
 		auto camtransform = std::make_shared<Transform>(Vector3(-5.2f, 1.9f, -1.1f), Vector3(1.0f), Vector3(-0.17f, -0.95f, 0.17f), 84);
 		m_editorCamera = std::make_shared<PerspectiveCamera>(camtransform, 0.1f, 1000.0f, (float)props.width / props.height, 45);

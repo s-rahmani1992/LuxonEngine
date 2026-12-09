@@ -2,11 +2,28 @@
 #include "../BasicTypes.h"
 #include"../Platform/GraphicWindow.h"
 #include "GPUSwapChain.h"
+#include "GPUPipelineTypes.h"
 
 namespace LuxonEngine::Rendering {
 	using namespace Platform;
 
-	class GraphicContext;
+	enum class GPUTransformBufferKind
+	{
+		Constant,
+		Structured,
+	};
+
+	/// <summary>
+	/// the API-specific rendering conventions the graphic contexts adapt to
+	/// </summary>
+	struct GPUApiTraits {
+		bool flipProjectionY = false;
+		GPUCullMode solidCullMode = GPUCullMode::None;
+		GPUTransformBufferKind transformBufferKind = GPUTransformBufferKind::Constant;
+		GPUFormat rayTracingOutputFormat = GPUFormat::R8G8B8A8_UNORM;
+		GPUTextureUsage rayTracingOutputUsage = GPUTextureUsage::UnorderedAccess;
+	};
+
 	class GPUAssetManager;
 	class GPUResourceFactory;
 	class GPUPipelineFactory;
@@ -27,26 +44,16 @@ namespace LuxonEngine::Rendering {
 		virtual bool Initialize() = 0;
 
 		/// <summary>
-		/// Creates a hybrid graphic renderer for window
+		/// Returns the asset manager for uploading and managing GPU assets. the device manager owns it
 		/// </summary>
-		/// <param name="window">target window object</param>
 		/// <returns></returns>
-		virtual ref<GraphicContext> CreateHybridContextForWindows(ref<GraphicWindow>& window) = 0;
-		
-		/// <summary>
-		/// Creates a full ray tracing graphic renderer for window
-		/// </summary>
-		/// <param name="window">target window object</param>
-		/// <returns></returns>
-		virtual ref<GraphicContext> CreateRayTracingContextForWindows(ref<GraphicWindow>& window) = 0;
-		
-		virtual ref<GraphicContext> CreateEditorContext(ref<LuxonEngine::Platform::GraphicWindow>& window) { return nullptr; };
+		virtual GPUAssetManager* GetAssetManager() = 0;
 
 		/// <summary>
-		/// Creates Asset Manager for uploading and managing GPU assets
+		/// Returns the rendering conventions of the graphic API
 		/// </summary>
 		/// <returns></returns>
-		virtual ref<GPUAssetManager> CreateAssetManager() = 0;
+		virtual GPUApiTraits GetApiTraits() const = 0;
 
 		/// <summary>
 		/// Creates Shader Compiler for managing shaders and shader programs
@@ -91,6 +98,8 @@ namespace LuxonEngine::Rendering {
 		/// </summary>
 		/// <param name="shaderRegistery">shader registery</param>
 		void SetShaderRegistery(ShaderRegistery* shaderRegistery) { m_shaderRegistery = shaderRegistery; }
+
+		ShaderRegistery* GetShaderRegistery() const { return m_shaderRegistery; }
 
 	protected:
 		ShaderRegistery* m_shaderRegistery = nullptr;

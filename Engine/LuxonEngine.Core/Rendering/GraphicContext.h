@@ -5,6 +5,10 @@
 #include "../Core/Camera/Camera.h"
 #include <vector>
 
+namespace LuxonEngine::Platform {
+	class GraphicWindow;
+}
+
 namespace LuxonEngine {
 	class Mesh;
 	class GameEntity;
@@ -14,15 +18,15 @@ namespace LuxonEngine {
 
 namespace LuxonEngine::Rendering {
 	class GPUAssetManager;
+	class GPUDeviceManager;
 	class ShaderProgram;
-	class ShaderCompiler;
 
 	class GraphicContext {
 	public:
+		virtual ~GraphicContext() = default;
+		virtual bool Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window) = 0;
 		virtual void Render() = 0;
 		virtual void Flush() = 0;
-		virtual void RegisterAssetManager(const ref<GPUAssetManager>& assetManager) = 0;
-		virtual void RegisterShaderRegistery(const ref<ShaderCompiler>& shaderRegistery) {}
 		virtual bool PrepareScene(const ref<Scene>& scene) = 0;
 		virtual void Resize(UInt32 width, UInt32 height) {}
 		virtual void Detach() {}

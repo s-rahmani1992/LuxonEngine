@@ -4,7 +4,7 @@
 namespace LuxonEngine::Rendering {
 	class LUXON_CORE_API HybridRenderContext : public SwapChainRenderContext {
 	public:
-		explicit HybridRenderContext(SwapChainRenderContextDesc&& desc);
+		HybridRenderContext();
 		HybridRenderContext(const HybridRenderContext&) = delete;
 		HybridRenderContext& operator=(const HybridRenderContext&) = delete;
 

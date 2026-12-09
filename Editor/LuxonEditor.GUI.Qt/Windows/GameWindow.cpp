@@ -7,7 +7,7 @@
 #include <qmessagebox.h>
 
 // Wrap the dangerous call in a standalone function using SEH
-static bool TryRender(const ref<Rendering::GraphicContext>& context)
+static bool TryRender(Rendering::GraphicContext* context)
 {
 #ifdef _DEBUG
 	context->Render();
@@ -25,7 +25,7 @@ static bool TryRender(const ref<Rendering::GraphicContext>& context)
 #endif
 }
 
-static bool TryPrepareScene(const ref<Rendering::GraphicContext>& context, const ref<Scene>& scene)
+static bool TryPrepareScene(Rendering::GraphicContext* context, const ref<Scene>& scene)
 {
 #ifdef _DEBUG
 	context->PrepareScene(scene);
@@ -89,14 +89,25 @@ void GameWindow::initializeContext()
 
 	if(m_renderMode == 1)
 	{
-		m_context = GetGPUApplication()->CreateHybridContextForWindows(m_window);
+		auto context = std::make_unique<LuxonEngine::Rendering::HybridRenderContext>();
+		if (context->Initialize(GetGPUApplication(), m_window.get()))
+			m_context = std::move(context);
 	}
 	else
 	{
-		m_context = GetGPUApplication()->CreateRayTracingContextForWindows(m_window);
+		auto context = std::make_unique<LuxonEngine::Rendering::RayTracingRenderContext>();
+		if (context->Initialize(GetGPUApplication(), m_window.get()))
+			m_context = std::move(context);
 	}
 
-	if (!TryPrepareScene(m_context, m_scene))
+	if (m_context == nullptr)
+	{
+		Logger::LogError("GameWindow::initializeContext: Failed to initialize the graphic context.");
+		QTimer::singleShot(0, this, &QWidget::close);
+		return;
+	}
+
+	if (!TryPrepareScene(m_context.get(), m_scene))
 	{
 		Logger::LogError("GameWindow::initializeContext: Access violation during scene preparation.");
 		QMessageBox::critical(this, "Rendering Error", "Fatal error while preparing the scene.");
@@ -130,7 +141,7 @@ void GameWindow::onRenderTick()
 	}
 
 
-	if (!TryRender(m_context))
+	if (!TryRender(m_context.get()))
 	{
 		Logger::LogError("GameWindow::paintEvent: Access violation during rendering.");
 		m_renderTimer->stop();

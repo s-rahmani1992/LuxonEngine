@@ -1,6 +1,9 @@
 #pragma once
 #include <Rendering/GPUDeviceManager.h>
 #include <Rendering/GraphicContext.h>
+#include <Rendering/HybridRenderContext.h>
+#include <Rendering/EditorRenderContext.h>
+#include <Rendering/RayTracingRenderContext.h>
 #include <Rendering/ShaderProgram.h>
 #include <Rendering/ShaderCompiler.h>
 #include <Rendering/MaterialFactory.h>

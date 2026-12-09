@@ -5,6 +5,7 @@
 #include "GPUAssetManager.h"
 #include "GPUBuffer.h"
 #include "GPUResourceFactory.h"
+#include "GPUDeviceManager.h"
 #include <string>
 #include <vector>
 
@@ -27,12 +28,10 @@ namespace LuxonEngine::Rendering {
 
 	class LUXON_CORE_API RenderContext : public GraphicContext {
 	public:
-		virtual void RegisterAssetManager(const ref<GPUAssetManager>& assetManager) override;
+		virtual bool Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window) override;
 
 	protected:
-		explicit RenderContext(bool flipProjectionY);
-
-		virtual Ptr<GPUBuffer> CreateTransformBuffer() = 0;
+		Ptr<GPUBuffer> CreateTransformBuffer();
 
 		bool InitializeCameraBuffer(const ref<Camera>& camera);
 		bool InitializeLightBuffer(const SceneLightData& lights);
@@ -43,8 +42,12 @@ namespace LuxonEngine::Rendering {
 
 		static ref<ShaderProgram> FindInternalProgram(const ShaderRegistery* registery, const std::string& identifier);
 
+		GPUApiTraits m_apiTraits;
 		GPUResourceFactory* m_resourceFactory = nullptr;
-		ref<GPUAssetManager> m_assetManager;
+		GPUPipelineFactory* m_pipelineFactory = nullptr;
+		GPUPassFactory* m_passFactory = nullptr;
+		ShaderRegistery* m_shaderRegistery = nullptr;
+		GPUAssetManager* m_assetManager = nullptr;
 
 		ref<Camera> m_camera;
 		CameraGPU m_cameraGPU;
@@ -54,7 +57,6 @@ namespace LuxonEngine::Rendering {
 		std::vector<GPUEntityData> m_entityGPUData;
 
 	private:
-		bool m_flipProjectionY;
 		TransformGPU m_transformData;
 	};
 }

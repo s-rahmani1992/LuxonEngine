@@ -7,7 +7,7 @@ namespace LuxonEngine::Rendering {
 
 	class LUXON_CORE_API EditorRenderContext : public SwapChainRenderContext {
 	public:
-		explicit EditorRenderContext(SwapChainRenderContextDesc&& desc);
+		EditorRenderContext();
 		EditorRenderContext(const EditorRenderContext&) = delete;
 		EditorRenderContext& operator=(const EditorRenderContext&) = delete;
 		~EditorRenderContext();

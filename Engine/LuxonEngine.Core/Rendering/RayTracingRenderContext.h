@@ -7,32 +7,23 @@ namespace LuxonEngine::Rendering {
 
 	class LUXON_CORE_API RayTracingRenderContext : public RenderContext {
 	public:
-		explicit RayTracingRenderContext(SwapChainRenderContextDesc&& desc);
+		RayTracingRenderContext() = default;
 		RayTracingRenderContext(const RayTracingRenderContext&) = delete;
 		RayTracingRenderContext& operator=(const RayTracingRenderContext&) = delete;
 		~RayTracingRenderContext();
 
-		bool Initialize();
+		virtual bool Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window) override;
 		virtual bool PrepareScene(const ref<Scene>& scene) override;
 		virtual void Render() override;
 		virtual void Flush() override;
 		virtual void Resize(UInt32 width, UInt32 height) override;
 		virtual void Detach() override;
 
-	protected:
-		virtual Ptr<GPUBuffer> CreateTransformBuffer() override;
-
 	private:
 		bool CreateOutputTexture();
 		bool BuildPipeline();
 		bool CompilePassSequence();
 		void ReleasePasses();
-
-		GPUPipelineFactory* m_pipelineFactory;
-		GPUPassFactory* m_passFactory;
-		GPUFormat m_outputFormat;
-		GPUTextureUsage m_outputUsage;
-		GPUTransformBufferKind m_transformBufferKind;
 
 		Ptr<GPUSwapChain> m_swapChain;
 

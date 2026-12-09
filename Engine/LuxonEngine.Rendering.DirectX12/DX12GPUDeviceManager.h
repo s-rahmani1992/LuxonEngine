@@ -2,7 +2,6 @@
 #include "pch.h"
 #include "BasicTypes.h"
 #include "Rendering/GPUDeviceManager.h"
-#include "Rendering/SwapChainRenderContext.h"
 #include <map>
 
 using namespace Microsoft::WRL;
@@ -31,10 +30,8 @@ namespace LuxonEngine::Rendering::DX12 {
 	{
 	public:
 		virtual bool Initialize() override;
-		virtual ref<GraphicContext> CreateHybridContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window) override;
-		virtual ref<GraphicContext> CreateRayTracingContextForWindows(ref<LuxonEngine::Platform::GraphicWindow>& window) override;
-		virtual ref<GraphicContext> CreateEditorContext(ref<LuxonEngine::Platform::GraphicWindow>& window) override;
-		virtual ref<GPUAssetManager> CreateAssetManager() override;
+		virtual GPUAssetManager* GetAssetManager() override;
+		virtual GPUApiTraits GetApiTraits() const override;
 		virtual ref<ShaderCompiler> GetShaderCompiler() override;
 		virtual ref<MaterialFactory> CreateMaterialFactory() override;
 		virtual GPUResourceFactory* GetResourceFactory() override;
@@ -44,8 +41,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		DX12GPUDeviceManager();
 		~DX12GPUDeviceManager();
 	private:
-		SwapChainRenderContextDesc CreateRenderContextDesc(ref<LuxonEngine::Platform::GraphicWindow>& window, GPUTextureUsage swapChainUsage = GPUTextureUsage::None);
-
 		ComPtr<IDXGIFactory7> m_factory;
 		ComPtr<IDXGIAdapter4> m_adapter;
 		ComPtr<ID3D12Device10> m_device;

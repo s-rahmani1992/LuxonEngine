@@ -13,8 +13,7 @@
 #include <Core/Scene.h>
 
 namespace LuxonEngine::Rendering {
-	HybridRenderContext::HybridRenderContext(SwapChainRenderContextDesc&& desc)
-		:SwapChainRenderContext(std::move(desc))
+	HybridRenderContext::HybridRenderContext()
 	{
 		m_backgroundColor[0] = 0.1f;
 		m_backgroundColor[1] = 0.1f;
