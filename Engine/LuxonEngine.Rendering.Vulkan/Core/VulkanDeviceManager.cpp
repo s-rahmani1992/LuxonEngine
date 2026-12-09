@@ -6,7 +6,6 @@
 #include "VulkanPassFactory.h"
 #include "VulkanSwapChain.h"
 #include "VulkanAssetManager.h"
-#include "VulkanMaterialFactory.h"
 #include "VulkanBufferFactory.h"
 #include <set>
 
@@ -303,12 +302,6 @@ LuxonEngine::Rendering::GPUApiTraits LuxonEngine::Rendering::Vulkan::VulkanDevic
 ref<LuxonEngine::Rendering::ShaderCompiler> LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::GetShaderCompiler()
 {
 	return m_shaderCompiler;
-}
-
-ref<LuxonEngine::Rendering::MaterialFactory> LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CreateMaterialFactory()
-{
-	ref<VulkanMaterialFactory> materialFactory = std::make_shared<VulkanMaterialFactory>();
-	return materialFactory;
 }
 
 LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::VulkanDeviceManager() = default;

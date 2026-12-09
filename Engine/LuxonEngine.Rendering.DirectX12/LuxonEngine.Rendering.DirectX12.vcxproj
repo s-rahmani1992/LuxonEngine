@@ -216,7 +216,6 @@
     <ClInclude Include="DX12AssetManager.h" />
     <ClInclude Include="DX12CommandExecuter.h" />
     <ClInclude Include="DX12GPUDeviceManager.h" />
-    <ClInclude Include="DX12MaterialFactory.h" />
     <ClInclude Include="DX12MeshController.h" />
     <ClInclude Include="DX12Texture2DController.h" />
     <ClInclude Include="DX12Utilities.h" />
@@ -254,7 +253,6 @@
     <ClCompile Include="DX12AssetManager.cpp" />
     <ClCompile Include="DX12CommandExecuter.cpp" />
     <ClCompile Include="DX12GPUDeviceManager.cpp" />
-    <ClCompile Include="DX12MaterialFactory.cpp" />
     <ClCompile Include="DX12MeshController.cpp" />
     <ClCompile Include="DX12Texture2DController.cpp" />
     <ClCompile Include="DX12Utilities.cpp" />

@@ -53,8 +53,7 @@ void LuxonEditor::GUI::QT::SceneEditorWindow::PrepareContextForScene()
 		// do nothing
 		});
 
-	auto materialFactory = GetGPUApplication()->CreateMaterialFactory();
-	auto meshMaterial = materialFactory->CreateMaterial(lightRasterProgram);
+	auto meshMaterial = std::make_shared<LuxonEngine::Rendering::Material>(lightRasterProgram);
 	meshMaterial->SetValue("color", Color(1.0f, 1.0f, 1.0f, 1.0f));
 	meshMaterial->SetValue("ambient", 0.2f);
 	meshMaterial->SetValue("diffuse", 0.5f);

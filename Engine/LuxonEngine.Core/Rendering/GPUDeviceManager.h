@@ -30,7 +30,6 @@ namespace LuxonEngine::Rendering {
 	class GPUPassFactory;
 	class ShaderCompiler;
 	class ShaderRegistery;
-	class MaterialFactory;
 
 	/// <summary>
 	/// an abstract class representing GPU Adapter device
@@ -60,12 +59,6 @@ namespace LuxonEngine::Rendering {
 		/// </summary>
 		/// <returns></returns>
 		virtual ref<ShaderCompiler> GetShaderCompiler() = 0;
-
-		/// <summary>
-		/// Creates Material Factory for creating materials from shader programs
-		/// </summary>
-		/// <returns></returns>
-		virtual ref<MaterialFactory> CreateMaterialFactory() = 0;
 
 		/// <summary>
 		/// Returns the factory for creating GPU buffers and textures. the device manager owns it

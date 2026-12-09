@@ -3,7 +3,6 @@
 #include "DX12GPUDeviceManager.h"
 #include "DX12AssetManager.h"
 #include "DX12ShaderCompiler.h"
-#include "DX12MaterialFactory.h"
 #include "DX12PipelineFactory.h"
 #include "DX12PassFactory.h"
 #include "Core/DX12SwapChain.h"
@@ -82,11 +81,6 @@ LuxonEngine::Rendering::GPUApiTraits LuxonEngine::Rendering::DX12::DX12GPUDevice
 ref<LuxonEngine::Rendering::ShaderCompiler> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::GetShaderCompiler()
 {
 	return m_shaderCompiler;
-}
-
-ref<LuxonEngine::Rendering::MaterialFactory> LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::CreateMaterialFactory()
-{
-	return std::make_shared<DX12MaterialFactory>();
 }
 
 LuxonEngine::Rendering::DX12::DX12GPUDeviceManager::DX12GPUDeviceManager() = default;

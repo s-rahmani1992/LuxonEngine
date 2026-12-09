@@ -4,7 +4,6 @@
 #include <fstream>
 #include <filesystem>
 #include <Platform/Application.h>
-#include <Rendering/MaterialFactory.h>
 #include <Rendering/Material.h>
 #include "JSONUtilities.h"
 #include "EngineApplication.h"
@@ -20,7 +19,6 @@ ref<LuxonEngine::Rendering::Material> LuxonEditor::MaterialImporter::Import(Byte
 	auto gpuDevice = EngineApplication::GetGPUApplication();
 	auto assetManager = EngineApplication::GetAssetManager();
 	auto shaderRegistry = EngineApplication::GetShaderRegistery();
-	auto materialFactory = gpuDevice->CreateMaterialFactory();
 
 	auto programId = materialStream.GetGuid("program_id");
 
@@ -33,7 +31,7 @@ ref<LuxonEngine::Rendering::Material> LuxonEditor::MaterialImporter::Import(Byte
 		return material;
 	}
 
-	auto material = materialFactory->CreateMaterial(std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(program, [](LuxonEngine::Rendering::ShaderProgram*) {}));
+	auto material = std::make_shared<LuxonEngine::Rendering::Material>(std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(program, [](LuxonEngine::Rendering::ShaderProgram*) {}));
 	material->SetProgramGuid(programId);
 	auto materialFieldStream = materialStream.Object("fields");
 
@@ -129,7 +127,7 @@ void LuxonEditor::MaterialImporter::ChangeMaterialProgram(ref<LuxonEngine::Rende
 		return;
 	}
 
-	auto newMaterial = EngineApplication::GetGPUApplication()->CreateMaterialFactory()->CreateMaterial(std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(newProgram, [](LuxonEngine::Rendering::ShaderProgram*) {}));
+	auto newMaterial = std::make_shared<LuxonEngine::Rendering::Material>(std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(newProgram, [](LuxonEngine::Rendering::ShaderProgram*) {}));
 	newMaterial->SetProgramGuid(EngineApplication::GetShaderRegistery()->GetShaderEntry(newProgram)->guid);
 	auto oldValueEntry = material->GetValueFields();
 	

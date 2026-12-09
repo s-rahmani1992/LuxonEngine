@@ -284,9 +284,8 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	ref<Mesh> planeMesh = ShapeBuilder::CreatePlane(5.0f, 5.0f, 2, 2);
 	AddMesh(GuidGenerator::GenerateGUIDFromString("837f517a-9689-4c3f-88a9-0042120f3abd"), "Plane", planeMesh);
 
-	auto materialFactory = EngineApplication::GetGPUApplication()->CreateMaterialFactory();
 	auto fallBackShaderEntry = EngineApplication::GetShaderRegistery()->GetFalllbackShaderProgram();
-	m_fallBackMaterial = materialFactory->CreateMaterial(std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(fallBackShaderEntry->program, [](LuxonEngine::Rendering::ShaderProgram*) {}));
+	m_fallBackMaterial = std::make_shared<LuxonEngine::Rendering::Material>(std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(fallBackShaderEntry->program, [](LuxonEngine::Rendering::ShaderProgram*) {}));
 
 	std::string assetPath = m_projectPath + "/Assets";
 	std::string internalAssetPath = m_projectPath + "/Data/InternalAssets";

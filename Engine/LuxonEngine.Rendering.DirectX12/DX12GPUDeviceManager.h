@@ -33,7 +33,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		virtual GPUAssetManager* GetAssetManager() override;
 		virtual GPUApiTraits GetApiTraits() const override;
 		virtual ref<ShaderCompiler> GetShaderCompiler() override;
-		virtual ref<MaterialFactory> CreateMaterialFactory() override;
 		virtual GPUResourceFactory* GetResourceFactory() override;
 		virtual GPUPipelineFactory* GetPipelineFactory() override;
 		virtual GPUPassFactory* GetPassFactory() override;

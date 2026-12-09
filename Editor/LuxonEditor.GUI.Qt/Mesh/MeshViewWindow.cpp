@@ -101,9 +101,8 @@ void MeshViewWindow::resizeEvent1(QResizeEvent * event)
 			// do nothing
 			});
 
-		auto materialFactory = GetGPUApplication()->CreateMaterialFactory();
 
-		auto meshMaterial = materialFactory->CreateMaterial(lightRasterProgram);
+		auto meshMaterial = std::make_shared<LuxonEngine::Rendering::Material>(lightRasterProgram);
 		meshMaterial->SetValue("color", Color(1.0f, 1.0f, 1.0f, 1.0f));
 		meshMaterial->SetValue("ambient", 0.2f);
 		meshMaterial->SetValue("diffuse", 0.5f);
@@ -122,7 +121,7 @@ void MeshViewWindow::resizeEvent1(QResizeEvent * event)
 		
 		auto gridTex = GetAssetManager()->GetTexture(LuxonEditor::GuidGenerator::GenerateGUIDFromString("c51c0339-7e57-42e6-901d-bc634b212166"));
 
-		auto groundMaterial = materialFactory->CreateMaterial(textureProgramRef);
+		auto groundMaterial = std::make_shared<LuxonEngine::Rendering::Material>(textureProgramRef);
 		groundMaterial->SetTexture2D("mainTexture", gridTex);
 		groundMaterial->SetValue("ambient", 0.1f);
 		groundMaterial->SetValue("diffuse", 0.8f);

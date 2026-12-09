@@ -6,7 +6,7 @@
 #include <Core/MaterialImporter.h>
 #include <Core/GuidUtilities.h>
 #include <Core/SerializationStream.h>
-#include <Rendering/MaterialFactory.h>
+#include <Rendering/Material.h>
 #include <boost/uuid/uuid.hpp>
 #include <qfiledialog.h>
 #include <qfilesystemmodel.h>
@@ -146,10 +146,9 @@ namespace LuxonEditor::GUI::QT {
 			return;
 
 		auto* gpuDevice = LuxonEditor::EngineApplication::GetGPUApplication();
-		auto materialFactory = gpuDevice->CreateMaterialFactory();
 
 		auto program = std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(m_currentProgram);
-		auto material = materialFactory->CreateMaterial(program);
+		auto material = std::make_shared<LuxonEngine::Rendering::Material>(program);
 
 		if (!material)
 			return;

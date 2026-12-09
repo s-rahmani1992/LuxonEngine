@@ -60,9 +60,6 @@
     <ClInclude Include="DX12Utilities.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="DX12MaterialFactory.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="Mesh\HLSLMeshProgram.h">
       <Filter>Mesh</Filter>
     </ClInclude>
@@ -181,9 +178,6 @@
       <Filter>RayTracing</Filter>
     </ClCompile>
     <ClCompile Include="DX12Utilities.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DX12MaterialFactory.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Mesh\HLSLMeshProgram.cpp">

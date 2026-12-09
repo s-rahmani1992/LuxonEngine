@@ -6,7 +6,7 @@
 #include <Rendering/RayTracingRenderContext.h>
 #include <Rendering/ShaderProgram.h>
 #include <Rendering/ShaderCompiler.h>
-#include <Rendering/MaterialFactory.h>
+#include <Rendering/Material.h>
 #include <Rendering/GPUAssetManager.h>
 #include <Rendering/MeshRenderer.h>
 #include <Rendering/SplineRenderer.h>
