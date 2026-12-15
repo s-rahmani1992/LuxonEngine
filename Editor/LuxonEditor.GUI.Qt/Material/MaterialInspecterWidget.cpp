@@ -143,18 +143,27 @@ void MaterialInspecterWidget::UpdateContext()
 
 	if (m_context != nullptr) {
 		m_context->Flush();
-		m_context->Detach();
 		m_context = nullptr;
 	}
+
+	m_swapChain = nullptr;
 
 	if (shouldCreateContext) {
 		auto defaultMaterial = GetAssetManager()->GetFallbackMaterial();
 		m_renderer->SetMaterial(program == nullptr ? defaultMaterial : m_material);
-		auto context = std::make_unique<LuxonEngine::Rendering::HybridRenderContext>();
-		if (context->Initialize(LuxonEditor::EngineApplication::GetGPUApplication(), m_window.get()) == false)
+		auto device = LuxonEditor::EngineApplication::GetGPUApplication();
+		m_swapChain = device->CreateSwapChain({ .window = m_window.get() });
+
+		if (m_swapChain == nullptr)
 			return;
 
-		m_context = std::move(context);
+		m_context = device->CreateRenderContext<LuxonEngine::Rendering::HybridRenderContext>(
+			LuxonEngine::Rendering::GPUTextureDesc{ .width = m_swapChain->GetWidth(), .height = m_swapChain->GetHeight(), .format = LuxonEngine::Rendering::GPUFormat::R8G8B8A8_UNORM },
+			m_swapChain.get());
+
+		if (m_context == nullptr)
+			return;
+
 		m_context->PrepareScene(m_scene);
 		m_context->Render();
 		return;

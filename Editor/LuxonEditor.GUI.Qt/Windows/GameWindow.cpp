@@ -7,7 +7,7 @@
 #include <qmessagebox.h>
 
 // Wrap the dangerous call in a standalone function using SEH
-static bool TryRender(Rendering::GraphicContext* context)
+static bool TryRender(Rendering::RenderContext* context)
 {
 #ifdef _DEBUG
 	context->Render();
@@ -25,7 +25,7 @@ static bool TryRender(Rendering::GraphicContext* context)
 #endif
 }
 
-static bool TryPrepareScene(Rendering::GraphicContext* context, const ref<Scene>& scene)
+static bool TryPrepareScene(Rendering::RenderContext* context, const ref<Scene>& scene)
 {
 #ifdef _DEBUG
 	context->PrepareScene(scene);
@@ -87,17 +87,23 @@ void GameWindow::initializeContext()
 
 	m_window = std::make_shared<LuxonEngine::Platform::GraphicWindow>(props, h);
 
-	if(m_renderMode == 1)
+	auto device = GetGPUApplication();
+	m_swapChain = device->CreateSwapChain({ .window = m_window.get() });
+
+	if (m_swapChain != nullptr)
 	{
-		auto context = std::make_unique<LuxonEngine::Rendering::HybridRenderContext>();
-		if (context->Initialize(GetGPUApplication(), m_window.get()))
-			m_context = std::move(context);
-	}
-	else
-	{
-		auto context = std::make_unique<LuxonEngine::Rendering::RayTracingRenderContext>();
-		if (context->Initialize(GetGPUApplication(), m_window.get()))
-			m_context = std::move(context);
+		if (m_renderMode == 1)
+		{
+			m_context = device->CreateRenderContext<LuxonEngine::Rendering::HybridRenderContext>(
+				LuxonEngine::Rendering::GPUTextureDesc{ .width = m_swapChain->GetWidth(), .height = m_swapChain->GetHeight(), .format = LuxonEngine::Rendering::GPUFormat::R8G8B8A8_UNORM },
+				m_swapChain.get());
+		}
+		else
+		{
+			m_context = device->CreateRenderContext<LuxonEngine::Rendering::RayTracingRenderContext>(
+				LuxonEngine::Rendering::GPUTextureDesc{ .width = m_swapChain->GetWidth(), .height = m_swapChain->GetHeight(), .format = LuxonEngine::Rendering::GPUFormat::R8G8B8A8_UNORM },
+				m_swapChain.get());
+		}
 	}
 
 	if (m_context == nullptr)

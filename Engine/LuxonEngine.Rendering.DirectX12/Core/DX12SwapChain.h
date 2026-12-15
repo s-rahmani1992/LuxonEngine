@@ -8,11 +8,12 @@ namespace LuxonEngine::Rendering::DX12 {
 	using namespace Microsoft::WRL;
 
 	class DX12RenderTexture;
+	class DX12CommandExecuter;
 
 	class DX12SwapChain : public GPUSwapChain
 	{
 	public:
-		DX12SwapChain() = default;
+		DX12SwapChain();
 		~DX12SwapChain() override;
 
 		DX12SwapChain(const DX12SwapChain&) = delete;
@@ -24,18 +25,14 @@ namespace LuxonEngine::Rendering::DX12 {
 		bool Present() override;
 		bool Resize(UInt32 width, UInt32 height) override;
 
-		GPURenderTexture* GetCurrentBackBuffer() override;
-		UInt32 GetCurrentBackBufferIndex() const override;
-		UInt32 GetBackBufferCount() const override { return m_bufferCount; }
+		void CopyToBackBuffer(GPUTexture* sourceTexture) override;
 
-		inline IDXGISwapChain4* GetDXGISwapChain() const { return m_swapChain.Get(); }
-		inline ComPtr<ID3D12CommandQueue> GetQueue() const { return m_queue; }
 
 		UInt32 GetWidth() const override { return m_width; }
 		UInt32 GetHeight() const override { return m_height; }
-		GPUFormat GetFormat() const override { return m_format; }
 
 	private:
+		bool CreateCopyPipeline();
 		bool CreateBackBuffers();
 		void ReleaseBackBuffers();
 
@@ -44,6 +41,13 @@ namespace LuxonEngine::Rendering::DX12 {
 		ComPtr<IDXGISwapChain4> m_swapChain;
 		ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
 		std::vector<Ptr<DX12RenderTexture>> m_backBuffers;
+
+		ComPtr<ID3D12RootSignature> m_copyRootSignature;
+		ComPtr<ID3D12PipelineState> m_copyPipeline;
+		ComPtr<ID3D12DescriptorHeap> m_copySourceHeap;
+		ComPtr<ID3D12CommandAllocator> m_copyAllocator;
+		ComPtr<ID3D12GraphicsCommandList7> m_copyCommandList;
+		Ptr<DX12CommandExecuter> m_copyExecuter;
 
 		UInt32 m_bufferCount = 0;
 		UInt32 m_width = 0;

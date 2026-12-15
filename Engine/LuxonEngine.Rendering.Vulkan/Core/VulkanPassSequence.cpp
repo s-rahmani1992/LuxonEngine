@@ -1,7 +1,6 @@
 #include "vulkan-pch.h"
 #include "VulkanPassSequence.h"
 #include "VulkanTexture.h"
-#include "VulkanSwapChain.h"
 #include <Core/Logger.h>
 #include <unordered_map>
 
@@ -184,8 +183,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 			return;
 		}
 
-		const UInt32 backBufferIndex = m_swapChain != nullptr ? m_swapChain->GetCurrentBackBufferIndex() : 0;
-
 		vkResetFences(m_device, 1, &m_fence);
 		vkResetCommandBuffer(m_commandBuffer, 0);
 
@@ -197,30 +194,13 @@ namespace LuxonEngine::Rendering::Vulkan {
 		};
 
 		vkBeginCommandBuffer(m_commandBuffer, &beginInfo);
-		Record(m_commandBuffer, backBufferIndex);
+		Record(m_commandBuffer);
 		vkEndCommandBuffer(m_commandBuffer);
-
-		VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-		VkSemaphore imageAvailableSemaphore = VK_NULL_HANDLE;
-		VkSemaphore renderFinishedSemaphore = VK_NULL_HANDLE;
-
-		if (m_swapChain != nullptr) {
-			imageAvailableSemaphore = m_swapChain->GetImageAvailableSemaphore();
-			renderFinishedSemaphore = m_swapChain->GetRenderFinishedSemaphore();
-		}
-
-		const UInt32 semaphoreCount = m_swapChain != nullptr ? 1 : 0;
 
 		VkSubmitInfo submitInfo{
 			.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-			.pNext = nullptr,
-			.waitSemaphoreCount = semaphoreCount,
-			.pWaitSemaphores = &imageAvailableSemaphore,
-			.pWaitDstStageMask = &waitStage,
 			.commandBufferCount = 1,
 			.pCommandBuffers = &m_commandBuffer,
-			.signalSemaphoreCount = semaphoreCount,
-			.pSignalSemaphores = &renderFinishedSemaphore,
 		};
 
 		vkQueueSubmit(m_queue, 1, &submitInfo, m_fence);
@@ -238,20 +218,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		AddPass(dynamic_cast<VulkanPass*>(pass));
 	}
 
-	void VulkanPassSequence::SetSwapChain(GPUSwapChain* swapChain)
-	{
-		m_swapChain = static_cast<VulkanSwapChain*>(swapChain);
-		m_backBuffers = m_swapChain != nullptr ? m_swapChain->GetImages() : std::vector<VkImage>{};
-		m_compiled = false;
-	}
-
 	void VulkanPassSequence::Clear()
 	{
 		m_passes.clear();
-		m_backBuffers.clear();
-		m_swapChain = nullptr;
 		m_passBarriers.clear();
-		m_endBarriers.clear();
 		m_prologueBarriers = {};
 		m_entryStates.clear();
 		m_compiled = false;
@@ -263,19 +233,15 @@ namespace LuxonEngine::Rendering::Vulkan {
 		m_compiled = false;
 		m_prologueDone = false;
 		m_passBarriers.clear();
-		m_endBarriers.clear();
 		m_prologueBarriers = {};
 		m_entryStates.clear();
 
-		const UInt32 backBufferCount = m_backBuffers.empty() ? 1 : (UInt32)m_backBuffers.size();
 		const UInt32 passCount = (UInt32)m_passes.size();
-		m_passBarriers.assign(backBufferCount, std::vector<BarrierBatch>(passCount));
-		m_endBarriers.assign(backBufferCount, {});
+		m_passBarriers.assign(passCount, {});
 
 		std::vector<TrackedResource> trackedResources;
 		std::unordered_map<VkImage, size_t> imageIndices;
 		std::unordered_map<VkBuffer, size_t> bufferIndices;
-		std::vector<ResourceUse> backBufferUses;
 
 		const VulkanResourceState unknownState{ VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_ACCESS_MEMORY_WRITE_BIT };
 
@@ -312,15 +278,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 				trackedResources[index].uses.push_back(ResourceUse{ passIndex, usage.state });
 			}
-
-			if (m_passes[passIndex]->UsesBackBuffer()) {
-				if (m_backBuffers.empty()) {
-					Logger::LogError("A pass uses the back buffer but the pass sequence has no back buffers");
-					return false;
-				}
-
-				backBufferUses.push_back(ResourceUse{ passIndex, m_passes[passIndex]->GetBackBufferState() });
-			}
 		}
 
 		for (auto& tracked : trackedResources) {
@@ -345,36 +302,16 @@ namespace LuxonEngine::Rendering::Vulkan {
 			if (tracked.texture != nullptr)
 				m_entryStates.push_back(EntryState{ .texture = tracked.texture, .layout = entryState.layout });
 
-			for (auto& change : changes) {
-				for (auto& barriersOfBackBuffer : m_passBarriers)
-					AddBarrier(barriersOfBackBuffer[change.passIndex], tracked, change.before, change.after);
-			}
-		}
-
-		if (backBufferUses.empty() == false) {
-			const VulkanResourceState acquiredState{ VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0 };
-			const VulkanResourceState presentState{ VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0 };
-
-			std::vector<StateChange> changes;
-			VulkanResourceState endState = Simulate(backBufferUses, acquiredState, &changes);
-
-			for (UInt32 backBufferIndex = 0; backBufferIndex < backBufferCount; backBufferIndex++) {
-				for (auto& change : changes)
-					AddImageBarrier(m_passBarriers[backBufferIndex][change.passIndex], m_backBuffers[backBufferIndex], VK_IMAGE_ASPECT_COLOR_BIT, change.before, change.after);
-
-				AddImageBarrier(m_endBarriers[backBufferIndex], m_backBuffers[backBufferIndex], VK_IMAGE_ASPECT_COLOR_BIT, endState, presentState);
-			}
+			for (auto& change : changes)
+				AddBarrier(m_passBarriers[change.passIndex], tracked, change.before, change.after);
 		}
 
 		m_compiled = true;
 		return true;
 	}
 
-	void VulkanPassSequence::Record(VkCommandBuffer commandBuffer, UInt32 backBufferIndex)
+	void VulkanPassSequence::Record(VkCommandBuffer commandBuffer)
 	{
-		if (backBufferIndex >= m_passBarriers.size())
-			backBufferIndex = 0;
-
 		if (m_prologueDone == false) {
 			Submit(commandBuffer, m_prologueBarriers);
 
@@ -385,11 +322,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		}
 
 		for (UInt32 passIndex = 0; passIndex < m_passes.size(); passIndex++) {
-			Submit(commandBuffer, m_passBarriers[backBufferIndex][passIndex]);
-			m_passes[passIndex]->SetBackBufferIndex(backBufferIndex);
+			Submit(commandBuffer, m_passBarriers[passIndex]);
 			m_passes[passIndex]->Execute(commandBuffer);
 		}
-
-		Submit(commandBuffer, m_endBarriers[backBufferIndex]);
 	}
 }

@@ -25,15 +25,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		void Use(DX12Texture* texture, D3D12_RESOURCE_STATES state);
 		void Use(DX12Buffer* buffer, D3D12_RESOURCE_STATES state);
 
-		void UseBackBuffer(D3D12_RESOURCE_STATES state);
-
 		void Use(GPUTexture* texture, GPUResourceUsage usage, GPUShaderStage stages) override;
 		void Use(GPUBuffer* buffer, GPUResourceUsage usage, GPUShaderStage stages) override;
-		void UseBackBuffer(GPUResourceUsage usage, GPUShaderStage stages) override;
 
 		inline const std::vector<DX12ResourceUsage>& GetUsages() const { return m_usages; }
-		inline bool UsesBackBuffer() const { return m_usesBackBuffer; }
-		inline D3D12_RESOURCE_STATES GetBackBufferState() const { return m_backBufferState; }
 
 		virtual void Execute(ID3D12GraphicsCommandList7* commandList) = 0;
 
@@ -44,7 +39,5 @@ namespace LuxonEngine::Rendering::DX12 {
 		void AddUsage(const DX12ResourceUsage& usage);
 
 		std::vector<DX12ResourceUsage> m_usages;
-		bool m_usesBackBuffer = false;
-		D3D12_RESOURCE_STATES m_backBufferState = D3D12_RESOURCE_STATE_COMMON;
 	};
 }

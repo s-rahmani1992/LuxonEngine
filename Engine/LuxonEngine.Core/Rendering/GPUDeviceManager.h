@@ -94,6 +94,17 @@ namespace LuxonEngine::Rendering {
 
 		ShaderRegistery* GetShaderRegistery() const { return m_shaderRegistery; }
 
+		template<typename TContext, class ...Args>
+		Ptr<TContext> CreateRenderContext(const GPUTextureDesc& textureDesc, GPUSwapChain* swapChain, Args && ...args)
+		{
+			auto context = std::make_unique<TContext>(std::forward<Args>(args)...);
+			if (context->InitializeInternal(this, textureDesc, swapChain))
+			{
+				return context;
+			}
+			return nullptr;
+		}
+
 	protected:
 		ShaderRegistery* m_shaderRegistery = nullptr;
 	};

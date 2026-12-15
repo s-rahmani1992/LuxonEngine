@@ -12,7 +12,6 @@ namespace LuxonEngine::Rendering {
 		Platform::GraphicWindow* window = nullptr;
 		UInt32 bufferCount = 2;
 		GPUFormat format = GPUFormat::R8G8B8A8_UNORM;
-		GPUTextureUsage usage = GPUTextureUsage::None;
 		bool vsync = true;
 	};
 
@@ -25,12 +24,8 @@ namespace LuxonEngine::Rendering {
 		virtual bool Present() = 0;
 		virtual bool Resize(UInt32 width, UInt32 height) = 0;
 
-		virtual GPURenderTexture* GetCurrentBackBuffer() = 0;
-		virtual UInt32 GetCurrentBackBufferIndex() const = 0;
-		virtual UInt32 GetBackBufferCount() const = 0;
-
+		virtual void CopyToBackBuffer(GPUTexture* sourceTexture) = 0;
 		virtual UInt32 GetWidth() const = 0;
 		virtual UInt32 GetHeight() const = 0;
-		virtual GPUFormat GetFormat() const = 0;
 	};
 }

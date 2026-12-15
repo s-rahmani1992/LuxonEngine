@@ -57,8 +57,7 @@ namespace LuxonEngine::Rendering::DX12 {
 		virtual void Execute(ID3D12GraphicsCommandList7* commandList) override;
 
 	protected:
-		virtual void Reset();
-		virtual const D3D12_RENDER_PASS_RENDER_TARGET_DESC* GetRenderTargetDescs() { return m_renderTargetDescs.data(); }
+		void Reset();
 
 		void BuildDepthDesc(const DX12RenderPassParams& params);
 		void SetDefaultViewport(UInt32 width, UInt32 height);
@@ -79,20 +78,6 @@ namespace LuxonEngine::Rendering::DX12 {
 
 		std::vector<Rasterization::DX12RasterizationPipelineModule*> m_pipelines;
 		std::vector<MeshShading::DX12MeshPipelineModule*> m_meshPipelines;
-	};
-
-	class DX12SwapChainRenderPass : public DX12RenderPass
-	{
-	public:
-		bool Initialize(IDXGISwapChain3* swapChain, const DX12RenderPassParams& params = {});
-
-	protected:
-		void Reset() override;
-		const D3D12_RENDER_PASS_RENDER_TARGET_DESC* GetRenderTargetDescs() override;
-
-	private:
-		IDXGISwapChain3* m_swapChain = nullptr;
-		ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
 	};
 
 	class DX12TextureRenderPass : public DX12RenderPass

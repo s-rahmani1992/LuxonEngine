@@ -4,7 +4,6 @@
 #include "GPUPipelineFactory.h"
 #include "GPURendererSetup.h"
 #include "GPURendererSetupRegistry.h"
-#include "GPUSwapChain.h"
 #include "GPUDeviceManager.h"
 #include <vector>
 
@@ -15,14 +14,15 @@ namespace LuxonEngine::Rendering {
 		SwapChainRenderContext& operator=(const SwapChainRenderContext&) = delete;
 		~SwapChainRenderContext();
 
-		virtual bool Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window) override;
-		virtual void Render() override;
 		virtual void Flush() override;
-		virtual void Resize(UInt32 width, UInt32 height) override;
-		virtual void Detach() override;
 
 	protected:
 		SwapChainRenderContext() = default;
+
+		virtual bool InitializeCompoents() override;
+		virtual bool RenderToTarget() override;
+		virtual void ReleaseTargetResources() override;
+		virtual bool CreateTargetResources() override;
 
 		virtual void RegisterSetups() = 0;
 		virtual void RunRendererSetups() = 0;
@@ -33,8 +33,6 @@ namespace LuxonEngine::Rendering {
 		void ReleasePasses();
 		void FillSetupContext();
 		GPURendererEntity MakeRendererEntity(GPUEntityData& entityData) const;
-
-		Ptr<GPUSwapChain> m_swapChain;
 
 		GPUFormat m_depthFormat = GPUFormat::D32_FLOAT;
 		Ptr<GPUDepthTexture> m_depthTexture;

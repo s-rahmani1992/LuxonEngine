@@ -29,7 +29,8 @@ private:
 	void initializeContext();
 
 	ref<Scene> m_scene;
-	Ptr<LuxonEngine::Rendering::GraphicContext> m_context;
+	Ptr<LuxonEngine::Rendering::GPUSwapChain> m_swapChain;
+	Ptr<LuxonEngine::Rendering::RenderContext> m_context;
 	ref<LuxonEngine::Platform::GraphicWindow> m_window;
 
 	QWidget* m_renderSurface = nullptr;

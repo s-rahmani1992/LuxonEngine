@@ -55,74 +55,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		ClearUsages();
 	}
 
-	void DX12SwapChainRenderPass::Reset()
-	{
-		DX12RenderPass::Reset();
-		m_swapChain = nullptr;
-		m_rtvHeap.Reset();
-	}
-
-	const D3D12_RENDER_PASS_RENDER_TARGET_DESC* DX12SwapChainRenderPass::GetRenderTargetDescs()
-	{
-		return &m_renderTargetDescs[m_swapChain->GetCurrentBackBufferIndex()];
-	}
-
-	bool DX12SwapChainRenderPass::Initialize(IDXGISwapChain3* swapChain, const DX12RenderPassParams& params)
-	{
-		Reset();
-		DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
-		if (swapChain == nullptr || FAILED(swapChain->GetDesc1(&swapChainDesc)))
-			return false;
-
-		// the device that owns the back buffers
-		ComPtr<ID3D12Resource> firstBuffer;
-		ComPtr<ID3D12Device10> device;
-
-		if (FAILED(swapChain->GetBuffer(0, IID_PPV_ARGS(&firstBuffer))) || FAILED(firstBuffer->GetDevice(IID_PPV_ARGS(&device))))
-			return false;
-
-		D3D12_DESCRIPTOR_HEAP_DESC heapDesc{
-			.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-			.NumDescriptors = swapChainDesc.BufferCount,
-			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-			.NodeMask = 0,
-		};
-		if (FAILED(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_rtvHeap)))) {
-			Reset();
-			return false;
-		}
-
-		const D3D12_CPU_DESCRIPTOR_HANDLE heapStart = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
-		const UInt32 incrementSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-		D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{
-			.Format = swapChainDesc.Format,
-			.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D,
-			.Texture2D = { .MipSlice = 0, .PlaneSlice = 0 },
-		};
-
-		for (UInt32 i = 0; i < swapChainDesc.BufferCount; i++) {
-			ComPtr<ID3D12Resource> backBuffer;
-			if (FAILED(swapChain->GetBuffer(i, IID_PPV_ARGS(&backBuffer)))) {
-				Reset();
-				return false;
-			}
-
-			D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = heapStart;
-			rtvHandle.ptr += static_cast<SIZE_T>(i) * incrementSize;
-			device->CreateRenderTargetView(backBuffer.Get(), &rtvDesc, rtvHandle);
-
-			// every back buffer is cleared with the first clear color
-			m_renderTargetDescs.push_back(BuildRenderTargetDesc(rtvHandle, swapChainDesc.Format, params, 0));
-		}
-
-		m_swapChain = swapChain;
-		m_renderTargetCount = 1;
-		UseBackBuffer(D3D12_RESOURCE_STATE_RENDER_TARGET);
-		SetDefaultViewport(swapChainDesc.Width, swapChainDesc.Height);
-		BuildDepthDesc(params);
-		return true;
-	}
-
 	bool DX12TextureRenderPass::Initialize(const std::vector<DX12RenderTexture*>& renderTargets, const DX12RenderPassParams& params)
 	{
 		Reset();
@@ -205,7 +137,7 @@ namespace LuxonEngine::Rendering::DX12 {
 
 	void DX12RenderPass::BeginRenderPass(ID3D12GraphicsCommandList7* commandList)
 	{
-		commandList->BeginRenderPass(m_renderTargetCount, GetRenderTargetDescs(),
+		commandList->BeginRenderPass(m_renderTargetCount, m_renderTargetDescs.data(),
 			m_hasDepth ? &m_depthDesc : nullptr, D3D12_RENDER_PASS_FLAG_NONE);
 		m_inRenderPass = true;
 

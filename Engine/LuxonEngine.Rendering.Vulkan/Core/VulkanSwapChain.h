@@ -10,7 +10,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanSwapChain : public GPUSwapChain
 	{
 	public:
-		VulkanSwapChain(VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, UInt32 presentQueueFamilyIndex);
+		VulkanSwapChain(VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, UInt32 graphicsQueueFamilyIndex, UInt32 presentQueueFamilyIndex);
 		~VulkanSwapChain() override;
 
 		VulkanSwapChain(const VulkanSwapChain&) = delete;
@@ -22,22 +22,15 @@ namespace LuxonEngine::Rendering::Vulkan {
 		bool Present() override;
 		bool Resize(UInt32 width, UInt32 height) override;
 
-		GPURenderTexture* GetCurrentBackBuffer() override;
-		UInt32 GetCurrentBackBufferIndex() const override { return m_currentIndex; }
-		UInt32 GetBackBufferCount() const override { return (UInt32)m_backBuffers.size(); }
+		void CopyToBackBuffer(GPUTexture* sourceTexture) override;
 
 		UInt32 GetWidth() const override { return m_extent.width; }
 		UInt32 GetHeight() const override { return m_extent.height; }
-		GPUFormat GetFormat() const override;
-
-		std::vector<VkImage> GetImages() const;
-		std::vector<VkImageView> GetImageViews() const;
-		inline VkFormat GetVkFormat() const { return m_surfaceFormat.format; }
-
-		inline VkSemaphore GetImageAvailableSemaphore() const { return m_imageAvailableSemaphore; }
-		inline VkSemaphore GetRenderFinishedSemaphore() const { return m_renderFinishedSemaphore; }
 
 	private:
+		bool CreateCopyResources(UInt32 graphicsQueueFamilyIndex);
+		bool CreateCopyRenderPass();
+		bool CreateCopyPipeline();
 		bool CreateSwapChain(VkSwapchainKHR oldSwapChain, UInt32 fallbackWidth, UInt32 fallbackHeight);
 		void ReleaseBackBuffers();
 
@@ -50,7 +43,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkSwapchainKHR m_swapChain = VK_NULL_HANDLE;
 		VkSurfaceFormatKHR m_surfaceFormat = {};
 		VkExtent2D m_extent = {};
-		VkImageUsageFlags m_imageUsage = 0;
 		VkPresentModeKHR m_presentMode = VK_PRESENT_MODE_FIFO_KHR;
 		UInt32 m_bufferCount = 0;
 		UInt32 m_currentIndex = 0;
@@ -59,5 +51,19 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VkSemaphore m_renderFinishedSemaphore = VK_NULL_HANDLE;
 
 		std::vector<Ptr<VulkanRenderTexture>> m_backBuffers;
+
+		UInt32 m_graphicsQueueFamilyIndex = 0;
+		VkQueue m_graphicsQueue = VK_NULL_HANDLE;
+		VkCommandPool m_copyCommandPool = VK_NULL_HANDLE;
+		VkCommandBuffer m_copyCommandBuffer = VK_NULL_HANDLE;
+		VkFence m_copyFence = VK_NULL_HANDLE;
+		VkSampler m_copySampler = VK_NULL_HANDLE;
+		VkDescriptorSetLayout m_copySetLayout = VK_NULL_HANDLE;
+		VkDescriptorPool m_copyDescriptorPool = VK_NULL_HANDLE;
+		VkDescriptorSet m_copyDescriptorSet = VK_NULL_HANDLE;
+		VkPipelineLayout m_copyPipelineLayout = VK_NULL_HANDLE;
+		VkRenderPass m_copyRenderPass = VK_NULL_HANDLE;
+		VkPipeline m_copyPipeline = VK_NULL_HANDLE;
+		std::vector<VkFramebuffer> m_copyFramebuffers;
 	};
 }

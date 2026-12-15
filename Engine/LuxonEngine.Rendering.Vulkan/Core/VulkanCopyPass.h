@@ -12,17 +12,11 @@ namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanCopyPass : public VulkanPass, public GPUCopyPass
 	{
 	public:
-		void Initialize(const std::vector<VkImage>& backBuffers, VkExtent2D extent);
-
 		void CopyTexture(VulkanTexture* source, VulkanTexture* destination);
 		void CopyBuffer(VulkanBuffer* source, VulkanBuffer* destination);
-		void CopyTextureToBackBuffer(VulkanTexture* source);
 
 		void CopyTexture(GPUTexture* source, GPUTexture* destination) override;
 		void CopyBuffer(GPUBuffer* source, GPUBuffer* destination) override;
-		void CopyTextureToBackBuffer(GPUTexture* source) override;
-
-		void SetBackBufferIndex(UInt32 backBufferIndex) override;
 
 		virtual void Execute(VkCommandBuffer commandBuffer) override;
 
@@ -33,7 +27,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 			VkImage destination = VK_NULL_HANDLE;
 			VkExtent2D sourceExtent = {};
 			VkExtent2D destinationExtent = {};
-			bool toBackBuffer = false;
 		};
 
 		struct BufferStep
@@ -45,9 +38,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		std::vector<TextureStep> m_textureSteps;
 		std::vector<BufferStep> m_bufferSteps;
-		std::vector<VkImage> m_backBuffers;
-		VkExtent2D m_backBufferExtent = {};
-		UInt32 m_imageIndex = 0;
 	};
 #pragma warning(pop)
 }

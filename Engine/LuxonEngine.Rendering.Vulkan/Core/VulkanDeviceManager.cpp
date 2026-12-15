@@ -436,7 +436,7 @@ LuxonEngine::Rendering::GPUPassFactory* LuxonEngine::Rendering::Vulkan::VulkanDe
 
 Ptr<LuxonEngine::Rendering::GPUSwapChain> LuxonEngine::Rendering::Vulkan::VulkanDeviceManager::CreateSwapChain(const GPUSwapChainDesc& desc)
 {
-	auto swapChain = std::make_unique<VulkanSwapChain>(m_instance, m_physicalDevice, m_graphicDevice, m_surfaceQueueFamilyIndex);
+	auto swapChain = std::make_unique<VulkanSwapChain>(m_instance, m_physicalDevice, m_graphicDevice, m_graphicsQueueFamilyIndex, m_surfaceQueueFamilyIndex);
 
 	if (swapChain->Initialize(desc) == false)
 		return nullptr;

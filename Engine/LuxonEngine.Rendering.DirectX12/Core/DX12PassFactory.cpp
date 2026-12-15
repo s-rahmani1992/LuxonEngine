@@ -6,7 +6,6 @@
 #include "DX12PassSequence.h"
 #include "DX12RenderTexture.h"
 #include "DX12DepthTexture.h"
-#include "DX12SwapChain.h"
 #include "DX12CommandExecuter.h"
 
 namespace LuxonEngine::Rendering::DX12 {
@@ -81,32 +80,14 @@ namespace LuxonEngine::Rendering::DX12 {
 		return pass;
 	}
 
-	Ptr<GPURenderPass> DX12PassFactory::CreateRenderPass(GPUSwapChain* swapChain, const GPURenderPassParams& params)
-	{
-		if (swapChain == nullptr)
-			return nullptr;
-
-		auto pass = std::make_unique<DX12SwapChainRenderPass>();
-
-		if (pass->Initialize(static_cast<DX12SwapChain*>(swapChain)->GetDXGISwapChain(), ToParams(params)) == false)
-			return nullptr;
-
-		return pass;
-	}
-
 	Ptr<GPUComputePass> DX12PassFactory::CreateComputePass()
 	{
 		return std::make_unique<DX12ComputePass>();
 	}
 
-	Ptr<GPUCopyPass> DX12PassFactory::CreateCopyPass(GPUSwapChain* swapChain)
+	Ptr<GPUCopyPass> DX12PassFactory::CreateCopyPass()
 	{
-		auto pass = std::make_unique<DX12CopyPass>();
-
-		if (swapChain != nullptr && pass->Initialize(static_cast<DX12SwapChain*>(swapChain)->GetDXGISwapChain()) == false)
-			return nullptr;
-
-		return pass;
+		return std::make_unique<DX12CopyPass>();
 	}
 
 	Ptr<GPUPassSequence> DX12PassFactory::CreatePassSequence()

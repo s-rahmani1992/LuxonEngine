@@ -25,17 +25,10 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void Use(VulkanTexture* texture, const VulkanResourceState& state);
 		void Use(VulkanBuffer* buffer, const VulkanResourceState& state);
 
-		void UseBackBuffer(const VulkanResourceState& state);
-
 		void Use(GPUTexture* texture, GPUResourceUsage usage, GPUShaderStage stages) override;
 		void Use(GPUBuffer* buffer, GPUResourceUsage usage, GPUShaderStage stages) override;
-		void UseBackBuffer(GPUResourceUsage usage, GPUShaderStage stages) override;
 
 		inline const std::vector<VulkanResourceUsage>& GetUsages() const { return m_usages; }
-		inline bool UsesBackBuffer() const { return m_usesBackBuffer; }
-		inline const VulkanResourceState& GetBackBufferState() const { return m_backBufferState; }
-
-		virtual void SetBackBufferIndex(UInt32 backBufferIndex) {}
 
 		virtual void Execute(VkCommandBuffer commandBuffer) = 0;
 
@@ -46,7 +39,5 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void AddUsage(const VulkanResourceUsage& usage);
 
 		std::vector<VulkanResourceUsage> m_usages;
-		bool m_usesBackBuffer = false;
-		VulkanResourceState m_backBufferState;
 	};
 }

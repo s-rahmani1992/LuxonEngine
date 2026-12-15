@@ -11,39 +11,21 @@ namespace LuxonEngine::Rendering {
 		ReleasePasses();
 	}
 
-	bool SwapChainRenderContext::Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window)
+	bool SwapChainRenderContext::InitializeCompoents()
 	{
-		if (RenderContext::Initialize(deviceManager, window) == false)
-			return false;
-
-		m_swapChain = deviceManager->CreateSwapChain(GPUSwapChainDesc{ .window = window, .bufferCount = 2, .usage = GPUTextureUsage::None });
-
-		if (m_swapChain == nullptr)
-			return false;
-
 		RegisterSetups();
 
 		m_passSequence = m_passFactory->CreatePassSequence();
 
-		return InitializeDepthBuffer();
+		return m_passSequence != nullptr && InitializeDepthBuffer();
 	}
 
-	void SwapChainRenderContext::Render()
+	bool SwapChainRenderContext::RenderToTarget()
 	{
-		if (m_swapChain == nullptr)
-			return;
-
-		m_resourceFactory->BeginFrame();
-
 		SyncEntities();
 
 		if (m_mainRenderPass == nullptr)
-			return;
-
-		if (m_swapChain->AcquireNextImage() == false) {
-			Resize(m_swapChain->GetWidth(), m_swapChain->GetHeight());
-			return;
-		}
+			return false;
 
 		UpdateCameraBuffer();
 		UpdateEntityTransforms();
@@ -51,9 +33,7 @@ namespace LuxonEngine::Rendering {
 		m_setupRegistry.Update();
 
 		m_passSequence->Execute();
-
-		if (m_swapChain->Present() == false)
-			Resize(m_swapChain->GetWidth(), m_swapChain->GetHeight());
+		return true;
 	}
 
 	void SwapChainRenderContext::Flush()
@@ -62,31 +42,18 @@ namespace LuxonEngine::Rendering {
 			m_passSequence->WaitForIdle();
 	}
 
-	void SwapChainRenderContext::Resize(UInt32 width, UInt32 height)
+	void SwapChainRenderContext::ReleaseTargetResources()
 	{
-		if (m_swapChain == nullptr)
-			return;
-
-		Flush();
 		ReleasePasses();
-
 		m_depthTexture.reset();
-
-		m_swapChain->Resize(width, height);
-
-		InitializeDepthBuffer();
-
-		if (m_scenePrepared)
-			InitializePasses();
 	}
 
-	void SwapChainRenderContext::Detach()
+	bool SwapChainRenderContext::CreateTargetResources()
 	{
-		Flush();
-		ReleasePasses();
+		if (InitializeDepthBuffer() == false)
+			return false;
 
-		m_passSequence.reset();
-		m_swapChain.reset();
+		return m_scenePrepared == false || InitializePasses();
 	}
 
 	void SwapChainRenderContext::TeardownSetups()
@@ -133,10 +100,10 @@ namespace LuxonEngine::Rendering {
 		m_setupContext.resourceFactory = m_resourceFactory;
 		m_setupContext.assetManager = m_assetManager;
 		m_setupContext.getInternalProgram = [this](const std::string& identifier) { return FindInternalProgram(m_shaderRegistery, identifier); };
-		m_setupContext.renderWidth = m_swapChain->GetWidth();
-		m_setupContext.renderHeight = m_swapChain->GetHeight();
+		m_setupContext.renderWidth = m_mainRenderTexture->GetWidth();
+		m_setupContext.renderHeight = m_mainRenderTexture->GetHeight();
 		m_setupContext.depthFormat = m_depthFormat;
-		m_setupContext.mainRenderTargetFormat = m_swapChain->GetFormat();
+		m_setupContext.mainRenderTargetFormat = m_mainRenderTexture->GetGPUFormat();
 		m_setupContext.solidCullMode = m_apiTraits.solidCullMode;
 		m_setupContext.backgroundColor = { m_backgroundColor[0], m_backgroundColor[1], m_backgroundColor[2], m_backgroundColor[3] };
 		m_setupContext.cameraBuffer = m_cameraBuffer.get();
@@ -158,8 +125,8 @@ namespace LuxonEngine::Rendering {
 	bool SwapChainRenderContext::InitializeDepthBuffer()
 	{
 		m_depthTexture = m_resourceFactory->CreateDepthTexture(GPUTextureDesc{
-			.width = m_swapChain->GetWidth(),
-			.height = m_swapChain->GetHeight(),
+			.width = m_mainRenderTexture->GetWidth(),
+			.height = m_mainRenderTexture->GetHeight(),
 			.format = m_depthFormat,
 			.name = L"Main Depth Texture",
 			});
@@ -174,7 +141,7 @@ namespace LuxonEngine::Rendering {
 		params.depthStoreOp = GPUStoreOp::DontCare;
 		params.clearColors = { { m_backgroundColor[0], m_backgroundColor[1], m_backgroundColor[2], m_backgroundColor[3] } };
 
-		m_mainRenderPass = m_passFactory->CreateRenderPass(m_swapChain.get(), params);
+		m_mainRenderPass = m_passFactory->CreateRenderPass({ m_mainRenderTexture.get() }, params);
 
 		if (m_mainRenderPass == nullptr) {
 			Logger::LogError("Failed to initialize the main render pass");
@@ -187,8 +154,6 @@ namespace LuxonEngine::Rendering {
 	bool SwapChainRenderContext::CompilePassSequence()
 	{
 		m_passSequence->Clear();
-		m_passSequence->SetSwapChain(m_swapChain.get());
-
 		if (m_setupContext.gBufferRenderPass != nullptr)
 			m_passSequence->AddPass(m_setupContext.gBufferRenderPass);
 

@@ -65,11 +65,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		Use(static_cast<VulkanBuffer*>(buffer), ToResourceState(usage, stages));
 	}
 
-	void VulkanPass::UseBackBuffer(GPUResourceUsage usage, GPUShaderStage stages)
-	{
-		UseBackBuffer(ToResourceState(usage, stages));
-	}
-
 	void VulkanPass::Use(VulkanTexture* texture, const VulkanResourceState& state)
 	{
 		if (texture == nullptr || texture->GetImage() == VK_NULL_HANDLE)
@@ -86,17 +81,6 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VulkanResourceState bufferState = state;
 		bufferState.layout = VK_IMAGE_LAYOUT_UNDEFINED;
 		AddUsage(VulkanResourceUsage{ .buffer = buffer->GetBuffer(), .state = bufferState });
-	}
-
-	void VulkanPass::UseBackBuffer(const VulkanResourceState& state)
-	{
-		if (m_usesBackBuffer && (m_backBufferState.layout != state.layout || m_backBufferState.stages != state.stages || m_backBufferState.access != state.access)) {
-			Logger::LogError("A pass declares two different states for the back buffer, the first one is used");
-			return;
-		}
-
-		m_usesBackBuffer = true;
-		m_backBufferState = state;
 	}
 
 	void VulkanPass::AddUsage(const VulkanResourceUsage& usage)
@@ -124,7 +108,5 @@ namespace LuxonEngine::Rendering::Vulkan {
 	void VulkanPass::ClearUsages()
 	{
 		m_usages.clear();
-		m_usesBackBuffer = false;
-		m_backBufferState = VulkanResourceState();
 	}
 }

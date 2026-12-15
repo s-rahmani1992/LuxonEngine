@@ -14,16 +14,12 @@ namespace LuxonEngine::Rendering::DX12 {
 		bool Initialize(const ComPtr<ID3D12Device10>& device, Ptr<DX12CommandExecuter> commandExecuter);
 
 		void AddPass(DX12Pass* pass);
-		void SetSwapChain(IDXGISwapChain3* swapChain);
 
 		void AddPass(GPUPass* pass) override;
-		void SetSwapChain(GPUSwapChain* swapChain) override;
 		void Clear() override;
 		bool Compile() override;
 		void Execute() override;
 		void WaitForIdle() override;
-		void Execute(ID3D12GraphicsCommandList7* commandList);
-
 
 	private:
 		void Record(ID3D12GraphicsCommandList7* commandList);
@@ -40,11 +36,8 @@ namespace LuxonEngine::Rendering::DX12 {
 		};
 
 		std::vector<DX12Pass*> m_passes;
-		IDXGISwapChain3* m_swapChain = nullptr;
 
-		std::vector<std::vector<std::vector<D3D12_RESOURCE_BARRIER>>> m_passBarriers;
-		std::vector<std::vector<D3D12_RESOURCE_BARRIER>> m_beginBarriers;
-		std::vector<std::vector<D3D12_RESOURCE_BARRIER>> m_endBarriers;
+		std::vector<std::vector<D3D12_RESOURCE_BARRIER>> m_passBarriers;
 		std::vector<D3D12_RESOURCE_BARRIER> m_prologueBarriers;
 		std::vector<EntryState> m_entryStates;
 

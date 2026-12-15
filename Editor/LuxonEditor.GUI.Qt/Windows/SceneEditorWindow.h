@@ -30,7 +30,8 @@ namespace LuxonEditor::GUI::QT {
 
 		ref<LuxonEngine::Scene> m_scene;
 
-		Ptr<LuxonEngine::Rendering::GraphicContext> m_context;
+		Ptr<LuxonEngine::Rendering::GPUSwapChain> m_swapChain;
+		Ptr<LuxonEngine::Rendering::RenderContext> m_context;
 		ref<PerspectiveCamera> m_editorCamera;
 		ref<LuxonEngine::Platform::GraphicWindow> m_window;
 

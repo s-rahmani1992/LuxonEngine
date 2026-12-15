@@ -1,7 +1,7 @@
 #include "Application.h"
 #include "GraphicWindow.h"
 #include "../Core/Behaviour.h"
-#include "../Rendering/GraphicContext.h"
+#include "../Rendering/RenderContext.h"
 #include "../Core/AssetRegistry.h"
 
 //TODO Move icon to common resource file
@@ -41,7 +41,7 @@ std::wstring LuxonEngine::Platform::Application::GetExecutablePath()
     return root;
 }
 
-void LuxonEngine::Platform::Application::Run(const ref<LuxonEngine::Platform::GraphicWindow>& win, LuxonEngine::Rendering::GraphicContext* renderer, const std::vector<ref<Behaviour>>& behaviours)
+void LuxonEngine::Platform::Application::Run(const ref<LuxonEngine::Platform::GraphicWindow>& win, LuxonEngine::Rendering::RenderContext* renderer, const std::vector<ref<Behaviour>>& behaviours)
 {
     Int64 countsPerSecond = 0;
     QueryPerformanceFrequency((LARGE_INTEGER*)&countsPerSecond);
@@ -67,7 +67,7 @@ void LuxonEngine::Platform::Application::Run(const ref<LuxonEngine::Platform::Gr
     }
 }
 
-void LuxonEngine::Platform::Application::RunFixed(const ref<GraphicWindow>& win, Rendering::GraphicContext* renderer, const std::vector<ref<Behaviour>>& behaviours, UInt32 fps)
+void LuxonEngine::Platform::Application::RunFixed(const ref<GraphicWindow>& win, Rendering::RenderContext* renderer, const std::vector<ref<Behaviour>>& behaviours, UInt32 fps)
 {
     Int64 countsPerSecond = 0;
     QueryPerformanceFrequency((LARGE_INTEGER*)&countsPerSecond);

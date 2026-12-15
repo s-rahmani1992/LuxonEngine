@@ -185,7 +185,7 @@
     <ClInclude Include="Rendering\GPUTexture.h" />
     <ClInclude Include="Rendering\GPUMeshController.h" />
     <ClInclude Include="Rendering\GPUTexture2DController.h" />
-    <ClInclude Include="Rendering\GraphicContext.h" />
+    <ClInclude Include="Rendering\BackBufferCopyShader.h" />
     <ClInclude Include="Rendering\Material.h" />
     <ClInclude Include="Rendering\MeshRenderer.h" />
     <ClInclude Include="Rendering\RayTracingComponent.h" />

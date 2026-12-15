@@ -4,15 +4,21 @@
 #include "ShaderRegistery.h"
 #include <Core/GameEntity.h>
 #include <Core/Light/Lights.h>
+#include <Core/Logger.h>
 #include <Core/Mesh.h>
 #include <Core/Transform.h>
 #include <cstring>
 #include <set>
 
 namespace LuxonEngine::Rendering {
-	bool RenderContext::Initialize(GPUDeviceManager* deviceManager, Platform::GraphicWindow* window)
+	RenderContext::~RenderContext()
 	{
-		if (deviceManager == nullptr || window == nullptr)
+		DestroyMainRenderTexture();
+	}
+
+	bool RenderContext::InitializeInternal(GPUDeviceManager* deviceManager, const GPUTextureDesc& textureDesc, GPUSwapChain* swapChain)
+	{
+		if (deviceManager == nullptr)
 			return false;
 
 		m_apiTraits = deviceManager->GetApiTraits();
@@ -22,7 +28,82 @@ namespace LuxonEngine::Rendering {
 		m_assetManager = deviceManager->GetAssetManager();
 		m_shaderRegistery = deviceManager->GetShaderRegistery();
 
-		return m_resourceFactory != nullptr && m_pipelineFactory != nullptr && m_passFactory != nullptr && m_assetManager != nullptr;
+		if (m_resourceFactory == nullptr || m_pipelineFactory == nullptr || m_passFactory == nullptr || m_assetManager == nullptr)
+			return false;
+
+		m_swapChain = swapChain;
+		m_targetDesc = textureDesc;
+		m_targetDesc.usage = m_targetDesc.usage | GPUTextureUsage::ShaderResource | GPUTextureUsage::TransferSource;
+		AdjustTargetDesc(m_targetDesc);
+
+		return CreateMainRenderTexture() && InitializeCompoents();
+	}
+
+	void RenderContext::Render()
+	{
+		if (m_mainRenderTexture == nullptr)
+			return;
+
+		m_resourceFactory->BeginFrame();
+
+		if (RenderToTarget())
+			PresentTarget();
+	}
+
+	void RenderContext::Resize(UInt32 width, UInt32 height)
+	{
+		if (width == 0 || height == 0)
+			return;
+
+		Flush();
+		ReleaseTargetResources();
+		DestroyMainRenderTexture();
+
+		m_targetDesc.width = width;
+		m_targetDesc.height = height;
+
+		if (m_swapChain != nullptr)
+			m_swapChain->Resize(width, height);
+
+		if (CreateMainRenderTexture())
+			CreateTargetResources();
+	}
+
+	bool RenderContext::CreateMainRenderTexture()
+	{
+		m_mainRenderTexture = m_resourceFactory->CreateRenderTexture(m_targetDesc);
+
+		if (m_mainRenderTexture == nullptr) {
+			Logger::LogError("Failed to create the main render texture");
+			return false;
+		}
+
+		return true;
+	}
+
+	void RenderContext::DestroyMainRenderTexture()
+	{
+		if (m_mainRenderTexture == nullptr)
+			return;
+
+		Ptr<GPUTexture> texture = std::move(m_mainRenderTexture);
+		m_resourceFactory->DestroyTexture(texture);
+	}
+
+	void RenderContext::PresentTarget()
+	{
+		if (m_swapChain == nullptr)
+			return;
+
+		if (m_swapChain->AcquireNextImage() == false) {
+			m_swapChain->Resize(m_swapChain->GetWidth(), m_swapChain->GetHeight());
+			return;
+		}
+
+		m_swapChain->CopyToBackBuffer(m_mainRenderTexture.get());
+
+		if (m_swapChain->Present() == false)
+			m_swapChain->Resize(m_swapChain->GetWidth(), m_swapChain->GetHeight());
 	}
 
 	Ptr<GPUBuffer> RenderContext::CreateTransformBuffer()

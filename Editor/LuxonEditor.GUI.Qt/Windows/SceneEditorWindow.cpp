@@ -78,9 +78,13 @@ void LuxonEditor::GUI::QT::SceneEditorWindow::resizeEvent(QResizeEvent* event)
 		};
 
 		m_window = std::make_shared<LuxonEngine::Platform::GraphicWindow>(props, h);
-		auto context = std::make_unique<LuxonEngine::Rendering::EditorRenderContext>();
-		if (context->Initialize(GetGPUApplication(), m_window.get()))
-			m_context = std::move(context);
+		auto device = GetGPUApplication();
+		m_swapChain = device->CreateSwapChain({ .window = m_window.get() });
+
+		if (m_swapChain != nullptr)
+			m_context = device->CreateRenderContext<LuxonEngine::Rendering::EditorRenderContext>(
+				LuxonEngine::Rendering::GPUTextureDesc{ .width = m_swapChain->GetWidth(), .height = m_swapChain->GetHeight(), .format = LuxonEngine::Rendering::GPUFormat::R8G8B8A8_UNORM },
+				m_swapChain.get());
 
 		if (m_context == nullptr)
 			return;

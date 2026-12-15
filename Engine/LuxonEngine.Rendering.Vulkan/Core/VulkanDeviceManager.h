@@ -8,9 +8,6 @@ namespace LuxonEngine {
 		class GraphicWindow;
 	}
 
-	namespace Rendering {
-		class GraphicContext;
-	}
 }
 
 namespace LuxonEngine::Rendering::Vulkan {

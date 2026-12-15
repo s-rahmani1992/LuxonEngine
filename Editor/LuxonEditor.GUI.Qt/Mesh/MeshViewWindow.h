@@ -36,7 +36,8 @@ private:
 
 	ref<Scene> m_scene;
 	SerializationStream* m_stream;
-	Ptr<LuxonEngine::Rendering::GraphicContext> m_context;
+	Ptr<LuxonEngine::Rendering::GPUSwapChain> m_swapChain;
+	Ptr<LuxonEngine::Rendering::RenderContext> m_context;
 	ref<LuxonEngine::Platform::GraphicWindow> m_window;
 	ref<Mesh> m_mesh;
 

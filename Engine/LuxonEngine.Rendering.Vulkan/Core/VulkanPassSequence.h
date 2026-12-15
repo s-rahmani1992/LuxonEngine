@@ -5,7 +5,6 @@
 
 namespace LuxonEngine::Rendering::Vulkan {
 	class VulkanTexture;
-	class VulkanSwapChain;
 
 	class VulkanPassSequence : public GPUPassSequence
 	{
@@ -17,20 +16,18 @@ namespace LuxonEngine::Rendering::Vulkan {
 		void AddPass(VulkanPass* pass);
 
 		void AddPass(GPUPass* pass) override;
-		void SetSwapChain(GPUSwapChain* swapChain) override;
 		void Clear() override;
 		bool Compile() override;
 		void Execute() override;
 		void WaitForIdle() override;
 	private:
-		void Record(VkCommandBuffer commandBuffer, UInt32 backBufferIndex);
+		void Record(VkCommandBuffer commandBuffer);
 
 		VkDevice m_device = VK_NULL_HANDLE;
 		VkQueue m_queue = VK_NULL_HANDLE;
 		VkCommandPool m_commandPool = VK_NULL_HANDLE;
 		VkCommandBuffer m_commandBuffer = VK_NULL_HANDLE;
 		VkFence m_fence = VK_NULL_HANDLE;
-		VulkanSwapChain* m_swapChain = nullptr;
 
 		struct BarrierBatch
 		{
@@ -47,10 +44,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		};
 
 		std::vector<VulkanPass*> m_passes;
-		std::vector<VkImage> m_backBuffers;
 
-		std::vector<std::vector<BarrierBatch>> m_passBarriers;
-		std::vector<BarrierBatch> m_endBarriers;
+		std::vector<BarrierBatch> m_passBarriers;
 		BarrierBatch m_prologueBarriers;
 		std::vector<EntryState> m_entryStates;
 

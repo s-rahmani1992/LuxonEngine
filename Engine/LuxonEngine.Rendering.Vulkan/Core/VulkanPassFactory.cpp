@@ -6,7 +6,6 @@
 #include "VulkanPassSequence.h"
 #include "VulkanRenderTexture.h"
 #include "VulkanDepthTexture.h"
-#include "VulkanSwapChain.h"
 
 namespace LuxonEngine::Rendering::Vulkan {
 	namespace {
@@ -60,33 +59,14 @@ namespace LuxonEngine::Rendering::Vulkan {
 		return pass;
 	}
 
-	Ptr<GPURenderPass> VulkanPassFactory::CreateRenderPass(GPUSwapChain* swapChain, const GPURenderPassParams& params)
-	{
-		if (swapChain == nullptr)
-			return nullptr;
-
-		auto* vulkanSwapChain = static_cast<VulkanSwapChain*>(swapChain);
-		auto pass = std::make_unique<VulkanSwapChainRenderPass>();
-
-		if (pass->Initialize(m_device, vulkanSwapChain->GetVkFormat(), VkExtent2D{ swapChain->GetWidth(), swapChain->GetHeight() }, vulkanSwapChain->GetImageViews(), ToParams(params)) == false)
-			return nullptr;
-
-		return pass;
-	}
-
 	Ptr<GPUComputePass> VulkanPassFactory::CreateComputePass()
 	{
 		return std::make_unique<VulkanComputePass>();
 	}
 
-	Ptr<GPUCopyPass> VulkanPassFactory::CreateCopyPass(GPUSwapChain* swapChain)
+	Ptr<GPUCopyPass> VulkanPassFactory::CreateCopyPass()
 	{
-		auto pass = std::make_unique<VulkanCopyPass>();
-
-		if (swapChain != nullptr)
-			pass->Initialize(static_cast<VulkanSwapChain*>(swapChain)->GetImages(), VkExtent2D{ swapChain->GetWidth(), swapChain->GetHeight() });
-
-		return pass;
+		return std::make_unique<VulkanCopyPass>();
 	}
 
 	Ptr<GPUPassSequence> VulkanPassFactory::CreatePassSequence()

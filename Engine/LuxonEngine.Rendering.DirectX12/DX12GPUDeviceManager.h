@@ -12,10 +12,6 @@ namespace LuxonEngine {
 	namespace Platform {
 		class GraphicWindow;
 	}
-
-	namespace Rendering {
-		class GraphicContext;
-	}
 }
 
 namespace LuxonEngine::Rendering::DX12 {

@@ -9,9 +9,8 @@ namespace LuxonEngine::Rendering::Vulkan {
 		VulkanPassFactory(VkDevice device, UInt32 graphicsQueueFamilyIndex);
 
 		Ptr<GPURenderPass> CreateRenderPass(const std::vector<GPURenderTexture*>& colorTargets, const GPURenderPassParams& params) override;
-		Ptr<GPURenderPass> CreateRenderPass(GPUSwapChain* swapChain, const GPURenderPassParams& params) override;
 		Ptr<GPUComputePass> CreateComputePass() override;
-		Ptr<GPUCopyPass> CreateCopyPass(GPUSwapChain* swapChain = nullptr) override;
+		Ptr<GPUCopyPass> CreateCopyPass() override;
 		Ptr<GPUPassSequence> CreatePassSequence() override;
 
 	private:

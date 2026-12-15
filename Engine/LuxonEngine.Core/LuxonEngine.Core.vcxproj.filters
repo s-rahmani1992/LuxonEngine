@@ -133,7 +133,7 @@
     <ClInclude Include="Rendering\GPUTexture.h">
       <Filter>Rendering</Filter>
     </ClInclude>
-    <ClInclude Include="Rendering\GraphicContext.h">
+    <ClInclude Include="Rendering\BackBufferCopyShader.h">
       <Filter>Rendering</Filter>
     </ClInclude>
     <ClInclude Include="Rendering\Shader.h">

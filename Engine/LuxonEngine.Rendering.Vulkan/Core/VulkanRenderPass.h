@@ -59,22 +59,13 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 		VkDevice m_device = VK_NULL_HANDLE;
 		VkRenderPass m_renderPass = VK_NULL_HANDLE;
-		std::vector<VkFramebuffer> m_framebuffers;
+		VkFramebuffer m_framebuffer = VK_NULL_HANDLE;
 		std::vector<VkClearValue> m_clearValues;
 		VkExtent2D m_extent = {};
-		UInt32 m_imageIndex = 0;
 
 	private:
 		std::vector<Rasterization::VulkanRasterizationPipelineModule*> m_pipelines;
 		std::vector<MeshShading::VulkanMeshPipelineModule*> m_meshPipelines;
-	};
-
-	class VulkanSwapChainRenderPass : public VulkanRenderPass
-	{
-	public:
-		bool Initialize(VkDevice device, VkFormat format, VkExtent2D extent, const std::vector<VkImageView>& imageViews, const VulkanRenderPassParams& params = {});
-
-		void SetBackBufferIndex(UInt32 backBufferIndex) override;
 	};
 
 	class VulkanTextureRenderPass : public VulkanRenderPass

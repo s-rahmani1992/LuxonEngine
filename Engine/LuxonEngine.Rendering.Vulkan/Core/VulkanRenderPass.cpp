@@ -20,47 +20,18 @@ namespace LuxonEngine::Rendering::Vulkan {
 
 	void VulkanRenderPass::Reset()
 	{
-		for (VkFramebuffer framebuffer : m_framebuffers)
-			vkDestroyFramebuffer(m_device, framebuffer, nullptr);
+		if (m_framebuffer != VK_NULL_HANDLE)
+			vkDestroyFramebuffer(m_device, m_framebuffer, nullptr);
 
 		if (m_renderPass != VK_NULL_HANDLE)
 			vkDestroyRenderPass(m_device, m_renderPass, nullptr);
 
-		m_framebuffers.clear();
+		m_framebuffer = VK_NULL_HANDLE;
 		m_clearValues.clear();
 		m_renderPass = VK_NULL_HANDLE;
 		m_device = VK_NULL_HANDLE;
 		m_extent = {};
-		m_imageIndex = 0;
 		ClearUsages();
-	}
-
-	bool VulkanSwapChainRenderPass::Initialize(VkDevice device, VkFormat format, VkExtent2D extent, const std::vector<VkImageView>& imageViews, const VulkanRenderPassParams& params)
-	{
-		Reset();
-		if (device == VK_NULL_HANDLE || imageViews.empty())
-			return false;
-
-		m_device = device;
-		m_extent = extent;
-
-		if (CreateRenderPass({ format }, params) == false) {
-			Reset();
-			return false;
-		}
-
-		for (VkImageView imageView : imageViews) {
-			if (CreateFramebuffer({ imageView }, params) == false) {
-				Reset();
-				return false;
-			}
-		}
-
-		UseBackBuffer(VulkanStates::ColorAttachment());
-		Use(params.depthTarget, VulkanStates::DepthAttachment());
-
-		BuildClearValues(1, params);
-		return true;
 	}
 
 	bool VulkanTextureRenderPass::Initialize(VkDevice device, const std::vector<VulkanRenderTexture*>& renderTargets, const VulkanRenderPassParams& params)
@@ -190,12 +161,7 @@ namespace LuxonEngine::Rendering::Vulkan {
 			.layers = 1,
 		};
 
-		VkFramebuffer framebuffer = VK_NULL_HANDLE;
-		if (vkCreateFramebuffer(m_device, &framebufferInfo, nullptr, &framebuffer) != VK_SUCCESS)
-			return false;
-
-		m_framebuffers.push_back(framebuffer);
-		return true;
+		return vkCreateFramebuffer(m_device, &framebufferInfo, nullptr, &m_framebuffer) == VK_SUCCESS;
 	}
 
 	void VulkanRenderPass::BuildClearValues(size_t colorCount, const VulkanRenderPassParams& params)
@@ -237,20 +203,15 @@ namespace LuxonEngine::Rendering::Vulkan {
 		AddPipeline(static_cast<MeshShading::VulkanMeshPipelineModule*>(pipeline));
 	}
 
-	void VulkanSwapChainRenderPass::SetBackBufferIndex(UInt32 backBufferIndex)
-	{
-		m_imageIndex = backBufferIndex;
-	}
-
 	void VulkanRenderPass::Execute(VkCommandBuffer commandBuffer)
 	{
-		if (m_renderPass == VK_NULL_HANDLE || m_imageIndex >= m_framebuffers.size())
+		if (m_renderPass == VK_NULL_HANDLE || m_framebuffer == VK_NULL_HANDLE)
 			return;
 
 		VkRenderPassBeginInfo beginInfo{
 			.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
 			.renderPass = m_renderPass,
-			.framebuffer = m_framebuffers[m_imageIndex],
+			.framebuffer = m_framebuffer,
 			.renderArea = { .offset = { 0, 0 }, .extent = m_extent },
 			.clearValueCount = (UInt32)m_clearValues.size(),
 			.pClearValues = m_clearValues.data(),

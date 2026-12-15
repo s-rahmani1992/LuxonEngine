@@ -12,7 +12,7 @@ namespace LuxonEngine {
 }
 
 namespace LuxonEngine::Rendering {
-	class GraphicContext;
+	class RenderContext;
 }
 
 namespace LuxonEngine::Platform {
@@ -26,7 +26,6 @@ namespace LuxonEngine::Platform {
 	public:
 		static void CreateApplication(HINSTANCE hInstance); //Creates singleton for apploication 
 		static ref<GraphicWindow> CreateGraphicWindow(const WindowProperties& properties); // Creates new window object with properties
-		inline static ref<Rendering::GPUDeviceManager> GetGPUDevice() { return m_instance.m_gpu_device; } 
 		inline static ref<AssetRegistry> GetAssetRegistry() { return m_instance.m_assetRegistry; }
 
 		template<class T>
@@ -37,8 +36,8 @@ namespace LuxonEngine::Platform {
 		}
 
 		static std::wstring GetExecutablePath();
-		static void Run(const ref<GraphicWindow>& window, Rendering::GraphicContext* renderer, const std::vector<ref<Behaviour>>& behaviours);
-		static void RunFixed(const ref<GraphicWindow>& window, Rendering::GraphicContext* renderer, const std::vector<ref<Behaviour>>& behaviours, UInt32 fps = 60);
+		static void Run(const ref<GraphicWindow>& window, Rendering::RenderContext* renderer, const std::vector<ref<Behaviour>>& behaviours);
+		static void RunFixed(const ref<GraphicWindow>& window, Rendering::RenderContext* renderer, const std::vector<ref<Behaviour>>& behaviours, UInt32 fps = 60);
 		static void Release();
 	private:
 		void CreateWindowClass();

@@ -2,7 +2,6 @@
 #include "DX12PassSequence.h"
 #include "DX12Buffer.h"
 #include "DX12Texture.h"
-#include "DX12SwapChain.h"
 #include "DX12ResourceState.h"
 #include <Core/Logger.h>
 #include <string>
@@ -126,29 +125,10 @@ namespace LuxonEngine::Rendering::DX12 {
 		AddPass(dynamic_cast<DX12Pass*>(pass));
 	}
 
-	void DX12PassSequence::SetSwapChain(GPUSwapChain* swapChain)
-	{
-		if (swapChain != nullptr && m_commandExecuter != nullptr) {
-			m_commandExecuter->WaitForIdle();
-			m_commandExecuter->SetQueue(static_cast<DX12SwapChain*>(swapChain)->GetQueue());
-		}
-
-		SetSwapChain(swapChain != nullptr ? static_cast<DX12SwapChain*>(swapChain)->GetDXGISwapChain() : nullptr);
-	}
-
-	void DX12PassSequence::SetSwapChain(IDXGISwapChain3* swapChain)
-	{
-		m_swapChain = swapChain;
-		m_compiled = false;
-	}
-
 	void DX12PassSequence::Clear()
 	{
 		m_passes.clear();
-		m_swapChain = nullptr;
 		m_passBarriers.clear();
-		m_beginBarriers.clear();
-		m_endBarriers.clear();
 		m_prologueBarriers.clear();
 		m_entryStates.clear();
 		m_compiled = false;
@@ -160,45 +140,15 @@ namespace LuxonEngine::Rendering::DX12 {
 		m_compiled = false;
 		m_prologueDone = false;
 		m_passBarriers.clear();
-		m_beginBarriers.clear();
-		m_endBarriers.clear();
 		m_prologueBarriers.clear();
 		m_entryStates.clear();
 
-		UInt32 backBufferCount = 1;
-		std::vector<ID3D12Resource*> backBuffers;
-
-		if (m_swapChain != nullptr) {
-			DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
-
-			if (FAILED(m_swapChain->GetDesc1(&swapChainDesc))) {
-				Logger::LogError("The pass sequence cannot read the description of the swap chain");
-				return false;
-			}
-
-			backBufferCount = swapChainDesc.BufferCount;
-
-			for (UInt32 i = 0; i < backBufferCount; i++) {
-				ComPtr<ID3D12Resource> backBuffer;
-
-				if (FAILED(m_swapChain->GetBuffer(i, IID_PPV_ARGS(&backBuffer)))) {
-					Logger::LogError("The pass sequence cannot get a back buffer of the swap chain");
-					return false;
-				}
-
-				backBuffers.push_back(backBuffer.Get());
-			}
-		}
-
 		const UInt32 passCount = static_cast<UInt32>(m_passes.size());
-		m_passBarriers.assign(backBufferCount, std::vector<std::vector<D3D12_RESOURCE_BARRIER>>(passCount));
-		m_beginBarriers.assign(backBufferCount, {});
-		m_endBarriers.assign(backBufferCount, {});
+		m_passBarriers.assign(passCount, {});
 
 		// the uses of every resource in the order of the passes
 		std::vector<TrackedResource> trackedResources;
 		std::unordered_map<ID3D12Resource*, size_t> trackedIndices;
-		std::vector<ResourceUse> backBufferUses;
 
 		for (UInt32 passIndex = 0; passIndex < passCount; passIndex++) {
 			for (auto& usage : m_passes[passIndex]->GetUsages()) {
@@ -217,15 +167,6 @@ namespace LuxonEngine::Rendering::DX12 {
 				}
 
 				trackedResources[it->second].uses.push_back(ResourceUse{ passIndex, usage.state });
-			}
-
-			if (m_passes[passIndex]->UsesBackBuffer()) {
-				if (m_swapChain == nullptr) {
-					Logger::LogError("A pass uses the back buffer but the pass sequence has no swap chain");
-					return false;
-				}
-
-				backBufferUses.push_back(ResourceUse{ passIndex, m_passes[passIndex]->GetBackBufferState() });
 			}
 		}
 
@@ -252,31 +193,8 @@ namespace LuxonEngine::Rendering::DX12 {
 			if (tracked.texture != nullptr || tracked.buffer != nullptr)
 				m_entryStates.push_back(EntryState{ .texture = tracked.texture, .buffer = tracked.buffer, .state = entryState });
 
-			for (auto& change : changes) {
-				D3D12_RESOURCE_BARRIER barrier = CreateBarrier(tracked.resource, change);
-
-				for (auto& barriersOfBackBuffer : m_passBarriers)
-					barriersOfBackBuffer[change.passIndex].push_back(barrier);
-			}
-		}
-
-		if (backBufferUses.empty() == false) {
-			std::vector<StateChange> changes;
-			D3D12_RESOURCE_STATES endState = Simulate(backBufferUses, D3D12_RESOURCE_STATE_PRESENT, &changes);
-
-			for (UInt32 backBufferIndex = 0; backBufferIndex < backBufferCount; backBufferIndex++) {
-				for (auto& change : changes) {
-					D3D12_RESOURCE_BARRIER barrier = CreateBarrier(backBuffers[backBufferIndex], change);
-
-					if (change.passIndex == backBufferUses.front().passIndex)
-						m_beginBarriers[backBufferIndex].push_back(barrier);
-					else
-						m_passBarriers[backBufferIndex][change.passIndex].push_back(barrier);
-				}
-
-				if (endState != D3D12_RESOURCE_STATE_PRESENT)
-					m_endBarriers[backBufferIndex].push_back(CreateTransitionBarrier(backBuffers[backBufferIndex], endState, D3D12_RESOURCE_STATE_PRESENT));
-			}
+			for (auto& change : changes)
+				m_passBarriers[change.passIndex].push_back(CreateBarrier(tracked.resource, change));
 		}
 
 		m_compiled = true;
@@ -326,11 +244,6 @@ namespace LuxonEngine::Rendering::DX12 {
 			return;
 		}
 
-		UInt32 backBufferIndex = m_swapChain != nullptr ? m_swapChain->GetCurrentBackBufferIndex() : 0;
-
-		if (backBufferIndex >= m_passBarriers.size())
-			backBufferIndex = 0;
-
 		if (m_prologueDone == false) {
 			Submit(commandList, m_prologueBarriers);
 
@@ -344,13 +257,9 @@ namespace LuxonEngine::Rendering::DX12 {
 			m_prologueDone = true;
 		}
 
-		Submit(commandList, m_beginBarriers[backBufferIndex]);
-
 		for (UInt32 passIndex = 0; passIndex < m_passes.size(); passIndex++) {
-			Submit(commandList, m_passBarriers[backBufferIndex][passIndex]);
+			Submit(commandList, m_passBarriers[passIndex]);
 			m_passes[passIndex]->Execute(commandList);
 		}
-
-		Submit(commandList, m_endBarriers[backBufferIndex]);
 	}
 }

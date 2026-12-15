@@ -36,11 +36,6 @@ namespace LuxonEngine::Rendering::DX12 {
 		Use(static_cast<DX12Buffer*>(buffer), ToResourceState(usage, stages));
 	}
 
-	void DX12Pass::UseBackBuffer(GPUResourceUsage usage, GPUShaderStage stages)
-	{
-		UseBackBuffer(ToResourceState(usage, stages));
-	}
-
 	void DX12Pass::Use(DX12Texture* texture, D3D12_RESOURCE_STATES state)
 	{
 		if (texture == nullptr || texture->GetResource() == nullptr)
@@ -55,17 +50,6 @@ namespace LuxonEngine::Rendering::DX12 {
 			return;
 
 		AddUsage(DX12ResourceUsage{ .resource = buffer->GetResource(), .buffer = buffer, .state = state });
-	}
-
-	void DX12Pass::UseBackBuffer(D3D12_RESOURCE_STATES state)
-	{
-		if (m_usesBackBuffer && m_backBufferState != state) {
-			Logger::LogError("A pass declares two different states for the back buffer, the first one is used");
-			return;
-		}
-
-		m_usesBackBuffer = true;
-		m_backBufferState = state;
 	}
 
 	void DX12Pass::AddUsage(const DX12ResourceUsage& usage)
@@ -91,7 +75,5 @@ namespace LuxonEngine::Rendering::DX12 {
 	void DX12Pass::ClearUsages()
 	{
 		m_usages.clear();
-		m_usesBackBuffer = false;
-		m_backBufferState = D3D12_RESOURCE_STATE_COMMON;
 	}
 }
