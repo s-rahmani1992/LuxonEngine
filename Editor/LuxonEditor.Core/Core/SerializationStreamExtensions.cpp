@@ -7,6 +7,10 @@
 #include "../Behaviours/EntityRotator.h"
 #include "../Behaviours/EntityPositionController.h"
 #include "../Behaviours/EntityMover.h"
+#include "../Behaviours/DecalController.h"
+#include "GuidUtilities.h"
+#include <Core/PostProcess.h>
+#include <Rendering/DecalReceiver.h>
 
 namespace LuxonEditor {
 	ref<LuxonEngine::Transform> DeserializeTransform(LuxonEngine::SerializationStream& stream)
@@ -202,6 +206,21 @@ namespace LuxonEditor {
 		}
 	}
 
+	Ptr<LuxonEngine::Component> DeserializeComponent(LuxonEngine::SerializationStream& stream)
+	{
+		if (stream.GetInt("component-type", -1) != 0) {
+			return nullptr;
+		}
+
+		return std::make_unique<LuxonEngine::Rendering::DecalReceiver>();
+	}
+
+	void SerializeComponent(LuxonEngine::SerializationStream& stream, const LuxonEngine::Component& component)
+	{
+		const bool isDecalReceiver = dynamic_cast<const LuxonEngine::Rendering::DecalReceiver*>(&component) != nullptr;
+		stream.SetInt("component-type", isDecalReceiver ? 0 : -1);
+	}
+
 	ref<LuxonEngine::GameEntity> DeserializeGameEntity(LuxonEngine::SerializationStream& stream)
 	{
 		auto transformStream = stream.Object("transform");
@@ -222,6 +241,14 @@ namespace LuxonEditor {
 
 		auto entity = std::make_shared<LuxonEngine::GameEntity>(transform, renderer, rtComponent);
 		entity->SetName(name);
+
+		for (auto& componentStream : stream.Array("components")) {
+			auto component = DeserializeComponent(componentStream);
+			if (component) {
+				entity->AddComponent(std::move(component));
+			}
+		}
+
 		return entity;
 	}
 
@@ -241,6 +268,14 @@ namespace LuxonEditor {
 		stream.SetObject("transform", transformStream);
 		stream.SetObject("renderer", rendererStream);
 		stream.SetString("name", entity->GetName());
+
+		std::vector<LuxonEngine::SerializationStream> componentsArray;
+		for (const auto& component : entity->GetComponents()) {
+			auto componentStream = LuxonEngine::SerializationStream();
+			SerializeComponent(componentStream, *component);
+			componentsArray.push_back(componentStream);
+		}
+		stream.SetArray("components", componentsArray);
 
 		auto rtComponent = entity->GetRayTracingComponent();
 		if(rtComponent) {
@@ -364,6 +399,12 @@ namespace LuxonEditor {
 			auto speed = stream.GetFloat("speed", 0.0f);
 			return std::make_shared<EntityMover>(transform, point1, point2, start, speed);
 		}
+		case 5: {
+			auto decal = EngineApplication::GetSceneManager()->GetDecalByGUID(stream.GetGuid("post-process-guid"));
+			auto speed = stream.GetFloat("speed", 2.0f);
+			auto rotateSpeed = stream.GetFloat("rotate-speed", 45.0f);
+			return std::make_shared<DecalController>(decal, speed, rotateSpeed);
+		}
 		default:
 			return nullptr;
 		}
@@ -424,8 +465,66 @@ namespace LuxonEditor {
 			stream.SetFloat("start", entityMover->GetStart());
 			stream.SetFloat("speed", entityMover->GetSpeed());
 		}
+		else if(auto decalController = std::dynamic_pointer_cast<DecalController>(behaviour)) {
+			stream.SetInt("behaviour-type", 5);
+			if (auto decal = decalController->GetDecal()) {
+				stream.SetGuid("post-process-guid", decal->guid);
+			}
+			stream.SetFloat("speed", decalController->GetMoveSpeed());
+			stream.SetFloat("rotate-speed", decalController->GetRotateSpeed());
+		}
 		else {
 			stream.SetInt("behaviour-type", -1);
 		}
+	}
+
+	Ptr<LuxonEngine::PostProcess> DeserializePostProcess(LuxonEngine::SerializationStream& stream)
+	{
+		if (stream.GetInt("post-process-type", -1) != 0) {
+			return nullptr;
+		}
+
+		auto decal = std::make_unique<LuxonEngine::DecalPostProcess>();
+		auto textureGuid = stream.GetGuid("texture-guid");
+
+		if (textureGuid.is_nil() == false) {
+			decal->texture = EngineApplication::GetAssetManager()->GetTexture(textureGuid);
+		}
+
+		decal->guid = stream.GetGuid("guid");
+		if (decal->guid.is_nil()) {
+			decal->guid = GuidGenerator::GenerateGUID();
+		}
+
+		stream.GetVector2("position", decal->position);
+		stream.GetVector2("scale", decal->scale);
+		decal->angleDeg = stream.GetFloat("angle-deg", 0.0f);
+		decal->alpha = stream.GetFloat("alpha", 1.0f);
+		return decal;
+	}
+
+	void SerializePostProcess(LuxonEngine::SerializationStream& stream, const LuxonEngine::PostProcess& postProcess)
+	{
+		auto decal = dynamic_cast<const LuxonEngine::DecalPostProcess*>(&postProcess);
+
+		if (decal == nullptr) {
+			stream.SetInt("post-process-type", -1);
+			return;
+		}
+
+		stream.SetInt("post-process-type", 0);
+		stream.SetGuid("guid", decal->guid);
+
+		if (decal->texture) {
+			auto textureEntry = EngineApplication::GetAssetManager()->GetTextureEntry(decal->texture);
+			if (textureEntry) {
+				stream.SetGuid("texture-guid", textureEntry->guid);
+			}
+		}
+
+		stream.SetVector2("position", decal->position);
+		stream.SetVector2("scale", decal->scale);
+		stream.SetFloat("angle-deg", decal->angleDeg);
+		stream.SetFloat("alpha", decal->alpha);
 	}
 }

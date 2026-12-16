@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClInclude Include="Behaviours\BasicCameraNavigator.h" />
     <ClInclude Include="Behaviours\EntityMover.h" />
+    <ClInclude Include="Behaviours\DecalController.h" />
     <ClInclude Include="Behaviours\EntityPositionController.h" />
     <ClInclude Include="Behaviours\EntityRotator.h" />
     <ClInclude Include="Behaviours\MaterialValueModifier.h" />
@@ -41,6 +42,7 @@
   <ItemGroup>
     <ClCompile Include="Behaviours\BasicCameraNavigator.cpp" />
     <ClCompile Include="Behaviours\EntityMover.cpp" />
+    <ClCompile Include="Behaviours\DecalController.cpp" />
     <ClCompile Include="Behaviours\EntityPositionController.cpp" />
     <ClCompile Include="Behaviours\EntityRotator.cpp" />
     <ClCompile Include="Behaviours\MaterialValueModifier.cpp" />

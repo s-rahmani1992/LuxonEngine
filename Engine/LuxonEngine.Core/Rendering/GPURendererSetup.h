@@ -46,7 +46,9 @@ namespace LuxonEngine::Rendering {
 		GPUComputePass* computePass = nullptr;
 		GPURenderPass* mainRenderPass = nullptr;
 
-		GPURenderPass* gBufferRenderPass = nullptr;
+		std::vector<GPUPass*> prePasses;
+		std::vector<GPUPass*> postPasses;
+		GPUTexture* mainRenderTarget = nullptr;
 	};
 
 	class GPURendererSetup {

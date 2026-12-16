@@ -10,6 +10,7 @@
 #include "../Renderer/SurfaceInstanceRendererWidget.h"
 #include <qline.h>
 #include <LuxonEditorAPI.h>
+#include "../Components/ComponentListWidget.h"
 #include <QMenu>
 
 namespace LuxonEditor::GUI::QT {
@@ -154,6 +155,8 @@ namespace LuxonEditor::GUI::QT {
 			}
 			UpdateRTComponentSection();
 			});
+
+		layout->addWidget(new ComponentListWidget(this, m_entity));
 
 		layout->addStretch(1);
 	}

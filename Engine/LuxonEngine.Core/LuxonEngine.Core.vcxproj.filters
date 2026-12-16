@@ -112,6 +112,12 @@
     <ClInclude Include="Rendering\RendererSetup\SplineRendererSetup.h">
       <Filter>Rendering</Filter>
     </ClInclude>
+    <ClInclude Include="Rendering\RendererSetup\DecalPostProcessSetup.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="Rendering\DecalReceiver.h">
+      <Filter>Rendering</Filter>
+    </ClInclude>
     <ClInclude Include="Rendering\RendererSetup\GBufferRendererSetup.h">
       <Filter>Rendering</Filter>
     </ClInclude>
@@ -245,6 +251,12 @@
     <ClInclude Include="Core\Behaviour.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\PostProcess.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Component.h">
+      <Filter>Core</Filter>
+    </ClInclude>
     <ClInclude Include="Core\Scene.h">
       <Filter>Core</Filter>
     </ClInclude>
@@ -366,6 +378,9 @@
       <Filter>Rendering</Filter>
     </ClCompile>
     <ClCompile Include="Rendering\RendererSetup\SplineRendererSetup.cpp">
+      <Filter>Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="Rendering\RendererSetup\DecalPostProcessSetup.cpp">
       <Filter>Rendering</Filter>
     </ClCompile>
     <ClCompile Include="Rendering\RendererSetup\GBufferRendererSetup.cpp">

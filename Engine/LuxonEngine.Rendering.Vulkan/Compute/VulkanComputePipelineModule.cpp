@@ -69,6 +69,11 @@ namespace LuxonEngine::Rendering::Vulkan::Compute {
 		return true;
 	}
 
+	void VulkanComputePipelineModule::SetThreadGroupCount(UInt32 x, UInt32 y, UInt32 z)
+	{
+		m_globalThreadGroupCount = { x, y, z };
+	}
+
 	void VulkanComputePipelineModule::BindGlobal(VkCommandBuffer commandBuffer)
 	{
 		m_resourceManager->UpdateModifiedTextures();
@@ -106,6 +111,9 @@ namespace LuxonEngine::Rendering::Vulkan::Compute {
 	void VulkanComputePipelineModule::Dispatch(VkCommandBuffer commandBuffer)
 	{
 		BindGlobal(commandBuffer);
+
+		if (m_globalThreadGroupCount[0] > 0)
+			vkCmdDispatch(commandBuffer, m_globalThreadGroupCount[0], m_globalThreadGroupCount[1], m_globalThreadGroupCount[2]);
 
 		for (UInt32 slot = 0; slot < m_resourceManager->GetEntitySlotCount(); slot++)
 			DispatchSlot(commandBuffer, slot);

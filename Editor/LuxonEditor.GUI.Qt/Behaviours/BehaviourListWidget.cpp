@@ -86,6 +86,11 @@ BehaviourListWidget::BehaviourListWidget(QWidget *parent, ref<LuxonEngine::Scene
 		AddWidgetForBehaviour(newBehaviour);
 		});
 
+	menu->addAction("Decal Controller", [this]() {
+		auto newBehaviour = LuxonEditor::EngineApplication::GetSceneManager()->AddBehaviour<DecalController>();
+		AddWidgetForBehaviour(newBehaviour);
+		});
+
 	addBehaviourButton->setMenu(menu);
 	layout->addWidget(addBehaviourButton);
 }

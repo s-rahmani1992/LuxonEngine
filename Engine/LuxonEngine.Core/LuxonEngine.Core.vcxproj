@@ -132,6 +132,9 @@
     <ClInclude Include="Core\Matrix4.h" />
     <ClInclude Include="Core\Mesh.h" />
     <ClInclude Include="Core\Model3DAsset.h" />
+    <ClInclude Include="Core\PostProcess.h" />
+    <ClInclude Include="Core\Component.h" />
+    <ClInclude Include="Rendering\DecalReceiver.h" />
     <ClInclude Include="Core\Scene.h" />
     <ClInclude Include="Core\SerializationStream.h" />
     <ClInclude Include="Core\ShapeBuilder.h" />
@@ -170,6 +173,7 @@
     <ClInclude Include="Rendering\RendererSetup\SpikeMeshRendererSetup.h" />
     <ClInclude Include="Rendering\RendererSetup\SurfaceInstanceRendererSetup.h" />
     <ClInclude Include="Rendering\RendererSetup\SplineRendererSetup.h" />
+    <ClInclude Include="Rendering\RendererSetup\DecalPostProcessSetup.h" />
     <ClInclude Include="Rendering\RendererSetup\GBufferRendererSetup.h" />
     <ClInclude Include="Rendering\RendererSetup\EditorOverrideRendererSetup.h" />
     <ClInclude Include="Rendering\RendererSetup\EditorSurfaceInstanceRendererSetup.h" />
@@ -239,6 +243,7 @@
     <ClCompile Include="Rendering\RendererSetup\SpikeMeshRendererSetup.cpp" />
     <ClCompile Include="Rendering\RendererSetup\SurfaceInstanceRendererSetup.cpp" />
     <ClCompile Include="Rendering\RendererSetup\SplineRendererSetup.cpp" />
+    <ClCompile Include="Rendering\RendererSetup\DecalPostProcessSetup.cpp" />
     <ClCompile Include="Rendering\RendererSetup\GBufferRendererSetup.cpp" />
     <ClCompile Include="Rendering\RendererSetup\EditorOverrideRendererSetup.cpp" />
     <ClCompile Include="Rendering\RendererSetup\EditorSurfaceInstanceRendererSetup.cpp" />

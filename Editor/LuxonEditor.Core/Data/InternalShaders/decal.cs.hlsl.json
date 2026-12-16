@@ -1,0 +1,10 @@
+{
+    "uuid" : "4c7e2b91-3d5f-4a86-b1c2-8e9f0a6d5c37",
+    "data" : {
+        "model" : "6_6",
+        "usage" : "Internal",
+        "identifier" : "Decal_Compute_Program",
+        "type" : "Compute",
+        "csMain" : "cs_main"
+    }
+}

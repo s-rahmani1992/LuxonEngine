@@ -35,5 +35,6 @@ namespace LuxonEditor::GUI::QT {
 		QListWidgetItem* m_cameraItem = nullptr;
 		QListWidgetItem* m_rtItem = nullptr;
 		QListWidgetItem* m_behaviourItem = nullptr;
+		QListWidgetItem* m_postProcessItem = nullptr;
 	};
 }

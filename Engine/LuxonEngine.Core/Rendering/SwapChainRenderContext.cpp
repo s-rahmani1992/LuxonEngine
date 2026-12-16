@@ -111,6 +111,7 @@ namespace LuxonEngine::Rendering {
 		m_setupContext.passFactory = m_passFactory;
 		m_setupContext.computePass = m_computePass.get();
 		m_setupContext.mainRenderPass = m_mainRenderPass.get();
+		m_setupContext.mainRenderTarget = m_mainRenderTexture.get();
 	}
 
 	GPURendererEntity SwapChainRenderContext::MakeRendererEntity(GPUEntityData& entityData) const
@@ -154,11 +155,14 @@ namespace LuxonEngine::Rendering {
 	bool SwapChainRenderContext::CompilePassSequence()
 	{
 		m_passSequence->Clear();
-		if (m_setupContext.gBufferRenderPass != nullptr)
-			m_passSequence->AddPass(m_setupContext.gBufferRenderPass);
+		for (auto* pass : m_setupContext.prePasses)
+			m_passSequence->AddPass(pass);
 
 		m_passSequence->AddPass(m_computePass.get());
 		m_passSequence->AddPass(m_mainRenderPass.get());
+
+		for (auto* pass : m_setupContext.postPasses)
+			m_passSequence->AddPass(pass);
 
 		if (m_passSequence->Compile() == false) {
 			Logger::LogError("Failed to create the resource barriers of the passes");

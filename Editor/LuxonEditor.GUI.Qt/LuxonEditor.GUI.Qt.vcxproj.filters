@@ -312,7 +312,25 @@
     <ClCompile Include="Scene\RenderSettingWidget.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
+    <ClCompile Include="Components\ComponentListWidget.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\DecalReceiverWidget.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
+    <ClCompile Include="PostProcess\DecalPostProcessWidget.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
+    <ClCompile Include="PostProcess\QDecalPostProcessField.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
+    <ClCompile Include="PostProcess\PostProcessListWidget.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
     <ClCompile Include="Behaviours\BehaviourListWidget.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
+    <ClCompile Include="Behaviours\DecalControllerWidget.cpp">
       <Filter>Behaviours</Filter>
     </ClCompile>
     <ClCompile Include="Behaviours\BehaviourItemWidget.cpp">
@@ -521,7 +539,25 @@
     <QtMoc Include="Scene\RenderSettingWidget.h">
       <Filter>Scene</Filter>
     </QtMoc>
+    <QtMoc Include="Components\ComponentListWidget.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
+    <QtMoc Include="Components\DecalReceiverWidget.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
+    <QtMoc Include="PostProcess\DecalPostProcessWidget.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
+    <QtMoc Include="PostProcess\QDecalPostProcessField.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
+    <QtMoc Include="PostProcess\PostProcessListWidget.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
     <QtMoc Include="Behaviours\BehaviourListWidget.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
+    <QtMoc Include="Behaviours\DecalControllerWidget.h">
       <Filter>Behaviours</Filter>
     </QtMoc>
     <QtMoc Include="Behaviours\BehaviourItemWidget.h">

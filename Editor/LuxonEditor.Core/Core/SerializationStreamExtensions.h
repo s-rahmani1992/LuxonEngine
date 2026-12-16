@@ -9,6 +9,9 @@ namespace LuxonEditor {
 	ref<LuxonEngine::Rendering::Renderer> DeserializeRenderer(LuxonEngine::SerializationStream& stream);
 	void SerializeRenderer(LuxonEngine::SerializationStream& stream, const ref<LuxonEngine::Rendering::Renderer>& renderer);
 
+	Ptr<LuxonEngine::Component> DeserializeComponent(LuxonEngine::SerializationStream& stream);
+	void SerializeComponent(LuxonEngine::SerializationStream& stream, const LuxonEngine::Component& component);
+
 	ref<LuxonEngine::GameEntity> DeserializeGameEntity(LuxonEngine::SerializationStream& stream);
 	void SerializeGameEntity(LuxonEngine::SerializationStream& stream, const ref<LuxonEngine::GameEntity>& entity);
 
@@ -23,4 +26,7 @@ namespace LuxonEditor {
 
 	ref<LuxonEngine::Behaviour> DeserializeBehaviour(LuxonEngine::SerializationStream& stream);
 	void SerializeBehaviour(LuxonEngine::SerializationStream& stream, const ref<LuxonEngine::Behaviour>& behaviour);
+
+	Ptr<LuxonEngine::PostProcess> DeserializePostProcess(LuxonEngine::SerializationStream& stream);
+	void SerializePostProcess(LuxonEngine::SerializationStream& stream, const LuxonEngine::PostProcess& postProcess);
 }

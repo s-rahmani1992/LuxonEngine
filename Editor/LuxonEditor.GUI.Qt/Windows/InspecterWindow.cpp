@@ -10,6 +10,7 @@
 #include "../Core/PerspectiveCameraWidget.h"
 #include "../Lights/SceneLightInspecterWidget.h"
 #include "../Behaviours/BehaviourListWidget.h"
+#include "../PostProcess/PostProcessListWidget.h"
 #include <filesystem>
 
 LuxonEditor::GUI::QT::InspecterWindow::InspecterWindow(QWidget* parent)
@@ -78,6 +79,16 @@ LuxonEditor::GUI::QT::InspecterWindow::InspecterWindow(QWidget* parent)
 			ui.fileLabel->setText("Behaviours");
 			BehaviourListWidget* behaviourWidget = new BehaviourListWidget(ui.container, EngineApplication::GetSceneManager()->GetCurrentScene());
 			m_currentWidget = behaviourWidget;
+			m_currentWidget->show();
+			ui.container->layout()->addWidget(m_currentWidget);
+			return;
+		}
+
+		if(selectedObject == "PostProcesses")
+		{
+			ui.fileLabel->setText("Post Processes");
+			PostProcessListWidget* postProcessWidget = new PostProcessListWidget(ui.container, EngineApplication::GetSceneManager()->GetCurrentScene());
+			m_currentWidget = postProcessWidget;
 			m_currentWidget->show();
 			ui.container->layout()->addWidget(m_currentWidget);
 			return;

@@ -2,6 +2,7 @@
 #include <EngineAPI.h>
 #include <functional>
 #include "AssetRegistry.h"
+#include "GuidUtilities.h"
 
 namespace LuxonEditor {
 	class __declspec(dllexport) EngineSceneManager {
@@ -60,6 +61,12 @@ namespace LuxonEditor {
 
 		void RemoveBehaviour(const ref<LuxonEngine::Behaviour>& behaviour);
 
+		template<class T>
+		T* AddPostProcess();
+
+		void RemovePostProcess(const LuxonEngine::PostProcess* postProcess);
+		LuxonEngine::DecalPostProcess* GetDecalByGUID(const boost::uuids::uuid& guid) const;
+
 		ref<LuxonEngine::Transform> GetTransformOfEntity(const boost::uuids::uuid& uuid) const;
 		boost::uuids::uuid GetEntityGUIDFromTransform(const ref<LuxonEngine::Transform>& transform) const;
 	
@@ -90,6 +97,16 @@ namespace LuxonEditor {
 		std::string m_currentScenePath;
 		SceneEditor m_currentSceneEditor;
 	};
+
+	template<class T>
+	inline T* EngineSceneManager::AddPostProcess()
+	{
+		auto postProcess = std::make_unique<T>();
+		T* result = postProcess.get();
+		result->guid = GuidGenerator::GenerateGUID();
+		m_currentSceneEditor.scene->postProcesses.push_back(std::move(postProcess));
+		return result;
+	}
 
 	template<class T, class ...Args>
 	inline ref<T> EngineSceneManager::AddBehaviour(Args && ...args)

@@ -1,4 +1,5 @@
 #include "EngineSceneManager.h"
+#include "../Behaviours/DecalController.h"
 #include "GuidUtilities.h"
 #include "EngineApplication.h"
 #include <filesystem>
@@ -112,6 +113,13 @@ namespace LuxonEditor {
 			}
 		}
 
+		for (auto& postProcessStream : stream.Array("post-processes")) {
+			auto postProcess = DeserializePostProcess(postProcessStream);
+			if (postProcess) {
+				m_currentSceneEditor.scene->postProcesses.push_back(std::move(postProcess));
+			}
+		}
+
 		for(auto& behaviourStream : stream.Array("behaviours")) {
 			auto behaviour = DeserializeBehaviour(behaviourStream);
 			if(behaviour) {
@@ -190,6 +198,16 @@ namespace LuxonEditor {
 			behavioursArray.push_back(behaviourStream);
 		}
 		stream.SetArray("behaviours", behavioursArray);
+
+		std::vector<LuxonEngine::SerializationStream> postProcessesArray;
+
+		for (const auto& postProcess : sceneEditor.scene->postProcesses)
+		{
+			LuxonEngine::SerializationStream postProcessStream;
+			SerializePostProcess(postProcessStream, *postProcess);
+			postProcessesArray.push_back(postProcessStream);
+		}
+		stream.SetArray("post-processes", postProcessesArray);
 
 		if(sceneEditor.scene->rtGlobalMaterial)
 		{
@@ -481,5 +499,25 @@ namespace LuxonEditor {
 	{
 		for (auto& kv : m_renderSettingChangedCallbacks)
 			kv.second(m_currentSceneEditor.scene);
+	}
+
+	LuxonEngine::DecalPostProcess* EngineSceneManager::GetDecalByGUID(const boost::uuids::uuid& guid) const
+	{
+		for (auto& postProcess : m_currentSceneEditor.scene->postProcesses) {
+			if (postProcess->guid == guid)
+				return dynamic_cast<LuxonEngine::DecalPostProcess*>(postProcess.get());
+		}
+		return nullptr;
+	}
+
+	void EngineSceneManager::RemovePostProcess(const LuxonEngine::PostProcess* postProcess)
+	{
+		for (auto& behaviour : m_currentSceneEditor.scene->behaviours) {
+			auto controller = std::dynamic_pointer_cast<DecalController>(behaviour);
+			if (controller && controller->GetDecal() == postProcess)
+				controller->SetDecal(nullptr);
+		}
+
+		std::erase_if(m_currentSceneEditor.scene->postProcesses, [postProcess](const auto& entry) { return entry.get() == postProcess; });
 	}
 }

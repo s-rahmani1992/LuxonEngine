@@ -35,6 +35,9 @@ namespace LuxonEngine::Rendering {
 		m_backgroundColor[3] = colorArray[3];
 
 		m_sceneEntities = scene->entities;
+
+		m_scene = scene.get();
+
 		m_entityGPUData.clear();
 
 		UploadTexturesAndMeshes(m_sceneEntities);
@@ -74,5 +77,31 @@ namespace LuxonEngine::Rendering {
 		m_setupContext.allEntities = std::span<const GPURendererEntity>(m_allEntities);
 
 		m_setupRegistry.Setup(rendererEntities, m_setupContext);
+
+		std::vector<PostProcess*> postProcesses;
+
+		for (auto& postProcess : m_scene->postProcesses)
+			postProcesses.push_back(postProcess.get());
+
+		m_decalSetup.Setup(postProcesses, m_setupContext);
+	}
+
+	bool HybridRenderContext::RenderToTarget()
+	{
+		if (m_scene != nullptr)
+			m_decalSetup.Update(m_scene->postProcesses);
+
+		return SwapChainRenderContext::RenderToTarget();
+	}
+
+	void HybridRenderContext::TeardownSetups()
+	{
+		m_decalSetup.Teardown();
+		SwapChainRenderContext::TeardownSetups();
+	}
+
+	void HybridRenderContext::AdjustTargetDesc(GPUTextureDesc& textureDesc) const
+	{
+		textureDesc.usage = textureDesc.usage | GPUTextureUsage::UnorderedAccess;
 	}
 }

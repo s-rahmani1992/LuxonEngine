@@ -1,6 +1,9 @@
 #pragma once
 #include "../BasicTypes.h"
+#include "Component.h"
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace LuxonEngine {
 	class Mesh;
@@ -20,6 +23,22 @@ namespace LuxonEngine {
 			:m_transform(transform), m_renderer(renderer), m_rtComponent(rtComponent), m_name("new_entity") { }
 
 		void SetName(const std::string& name) { m_name = name; }
+		void AddComponent(Ptr<Component> component) { m_components.push_back(std::move(component)); }
+
+		void RemoveComponent(const Component* component) {
+			std::erase_if(m_components, [component](const Ptr<Component>& entry) { return entry.get() == component; });
+		}
+
+		const std::vector<Ptr<Component>>& GetComponents() const { return m_components; }
+
+		template<typename T>
+		T* GetComponent() const {
+			for (auto& component : m_components) {
+				if (auto result = dynamic_cast<T*>(component.get()))
+					return result;
+			}
+			return nullptr;
+		}
 	public:
 		inline std::string GetName() const { return m_name; }
 		inline ref<Transform> GetTransform() const { return m_transform; }
@@ -32,5 +51,6 @@ namespace LuxonEngine {
 		ref<Rendering::Renderer> m_renderer;
 		ref<Rendering::RayTracingComponent> m_rtComponent;
 		std::string m_name;
+		std::vector<Ptr<Component>> m_components;
 	};
 }

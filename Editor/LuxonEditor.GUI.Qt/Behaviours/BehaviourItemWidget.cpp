@@ -5,6 +5,7 @@
 #include "EntityRotatorWidget.h"
 #include "EntityPositionControllerWidget.h"
 #include "EntityMoverWidget.h"
+#include "DecalControllerWidget.h"
 #include <QLabel>
 #include <QBoxLayout>
 #include <QFont>
@@ -86,6 +87,12 @@ BehaviourItemWidget::BehaviourItemWidget(QWidget* parent, ref<LuxonEngine::Behav
 		titleLabel->setText("Entity Position Controller");
 		EntityPositionControllerWidget* entityPositionControllerWidget = new EntityPositionControllerWidget(behaviourContainer, entityPositionController);
 		addBehaviourWidget(entityPositionControllerWidget);
+		return;
+	}
+
+	if (auto decalController = std::dynamic_pointer_cast<DecalController>(behaviour)) {
+		titleLabel->setText("Decal Controller");
+		addBehaviourWidget(new DecalControllerWidget(behaviourContainer, decalController));
 		return;
 	}
 

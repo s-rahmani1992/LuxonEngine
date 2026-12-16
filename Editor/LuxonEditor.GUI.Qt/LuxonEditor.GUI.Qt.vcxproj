@@ -154,6 +154,12 @@
     <ClCompile Include="Behaviours\BasicCameraNavigatorWidget.cpp" />
     <ClCompile Include="Behaviours\BehaviourItemWidget.cpp" />
     <ClCompile Include="Behaviours\BehaviourListWidget.cpp" />
+    <ClCompile Include="Behaviours\DecalControllerWidget.cpp" />
+    <ClCompile Include="Components\ComponentListWidget.cpp" />
+    <ClCompile Include="Components\DecalReceiverWidget.cpp" />
+    <ClCompile Include="PostProcess\DecalPostProcessWidget.cpp" />
+    <ClCompile Include="PostProcess\QDecalPostProcessField.cpp" />
+    <ClCompile Include="PostProcess\PostProcessListWidget.cpp" />
     <ClCompile Include="Behaviours\EntityMoverWidget.cpp" />
     <ClCompile Include="Behaviours\EntityPositionControllerWidget.cpp" />
     <ClCompile Include="Behaviours\EntityRotatorWidget.cpp" />
@@ -309,6 +315,12 @@
     <QtMoc Include="AssetBrowser\AddressBarButton.h" />
     <ClInclude Include="AssetBrowser\PathItemStyle.h" />
     <QtMoc Include="Behaviours\BehaviourListWidget.h" />
+    <QtMoc Include="Behaviours\DecalControllerWidget.h" />
+    <QtMoc Include="Components\ComponentListWidget.h" />
+    <QtMoc Include="Components\DecalReceiverWidget.h" />
+    <QtMoc Include="PostProcess\DecalPostProcessWidget.h" />
+    <QtMoc Include="PostProcess\QDecalPostProcessField.h" />
+    <QtMoc Include="PostProcess\PostProcessListWidget.h" />
     <QtMoc Include="Behaviours\BehaviourItemWidget.h" />
     <QtMoc Include="Behaviours\MaterialValueModifierWidget.h" />
     <QtMoc Include="Behaviours\BasicCameraNavigatorWidget.h" />

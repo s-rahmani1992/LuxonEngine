@@ -52,6 +52,11 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 		return true;
 	}
 
+	void DX12ComputePipelineModule::SetThreadGroupCount(UInt32 x, UInt32 y, UInt32 z)
+	{
+		m_globalThreadGroupCount = { x, y, z };
+	}
+
 	void DX12ComputePipelineModule::BindGlobal(ID3D12GraphicsCommandList7* commandList)
 	{
 		commandList->SetPipelineState(m_pipelineState.Get());
@@ -88,6 +93,9 @@ namespace LuxonEngine::Rendering::DX12::Compute {
 	void DX12ComputePipelineModule::Dispatch(ID3D12GraphicsCommandList7* commandList)
 	{
 		BindGlobal(commandList);
+
+		if (m_globalThreadGroupCount[0] > 0)
+			commandList->Dispatch(m_globalThreadGroupCount[0], m_globalThreadGroupCount[1], m_globalThreadGroupCount[2]);
 
 		// every registered entity is dispatched with its own group count
 		for (UInt32 slot = 0; slot < m_resourceManager->GetEntitySlotCount(); slot++)

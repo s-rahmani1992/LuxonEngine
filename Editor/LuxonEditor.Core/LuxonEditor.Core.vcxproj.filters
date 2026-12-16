@@ -61,6 +61,9 @@
     <ClInclude Include="Behaviours\EntityMover.h">
       <Filter>Core\Behaviours</Filter>
     </ClInclude>
+    <ClInclude Include="Behaviours\DecalController.h">
+      <Filter>Core\Behaviours</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Core\AssetRegistry.cpp">
@@ -113,6 +116,9 @@
       <Filter>Core\Behaviours</Filter>
     </ClCompile>
     <ClCompile Include="Behaviours\EntityMover.cpp">
+      <Filter>Core\Behaviours</Filter>
+    </ClCompile>
+    <ClCompile Include="Behaviours\DecalController.cpp">
       <Filter>Core\Behaviours</Filter>
     </ClCompile>
   </ItemGroup>

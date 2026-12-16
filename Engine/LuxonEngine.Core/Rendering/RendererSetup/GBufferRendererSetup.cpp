@@ -23,7 +23,7 @@ namespace LuxonEngine::Rendering {
 			return;
 		}
 
-		context.gBufferRenderPass = m_gBufferRenderPass.get();
+		context.prePasses.push_back(m_gBufferRenderPass.get());
 
 		context.globalTextures.push_back({ INTERNAL_GBUFFER_POSITION_TEXTURE_NAME, m_renderTextures[Position].get() });
 		context.globalTextures.push_back({ INTERNAL_GBUFFER_NORMAL_TEXTURE_NAME, m_renderTextures[Normal].get() });

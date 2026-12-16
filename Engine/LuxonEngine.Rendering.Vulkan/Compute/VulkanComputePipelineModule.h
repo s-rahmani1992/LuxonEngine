@@ -42,6 +42,8 @@ namespace LuxonEngine::Rendering::Vulkan::Compute {
 
 		bool SetEntityThreadGroupCount(GameEntity* entity, UInt32 x, UInt32 y = 1, UInt32 z = 1) override;
 
+		void SetThreadGroupCount(UInt32 x, UInt32 y = 1, UInt32 z = 1) override;
+
 		template<typename T>
 		bool SetEntityConstant(GameEntity* entity, const char* name, const T& value) {
 			return m_resourceManager->SetEntityConstant(entity, name, value);
@@ -78,5 +80,6 @@ namespace LuxonEngine::Rendering::Vulkan::Compute {
 
 		Ptr<VulkanMaterialResourceManager> m_resourceManager;
 		std::vector<std::array<UInt32, 3>> m_threadGroupCounts;
+		std::array<UInt32, 3> m_globalThreadGroupCount = {};
 	};
 }

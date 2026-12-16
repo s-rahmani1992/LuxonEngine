@@ -12,6 +12,7 @@
 #include "Behaviours/EntityRotator.h"
 #include "Behaviours/EntityPositionController.h"
 #include "Behaviours/EntityMover.h"
+#include "Behaviours/DecalController.h"
 
 LUXON_ENGINE_API LuxonEditor::EngineApplication* CreateEngineApplication(const LuxonEditor::ApplicationConfig& config, std::string& errorString);
 
