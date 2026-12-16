@@ -78,6 +78,9 @@ GameWindow::~GameWindow()
 
 void GameWindow::initializeContext()
 {
+	if (m_context != nullptr)
+		return;
+
 	HWND h = (HWND)m_renderSurface->winId();
 
 	LuxonEngine::Platform::WindowProperties props{
@@ -160,7 +163,7 @@ bool GameWindow::eventFilter(QObject* obj, QEvent* event)
 	if (obj == m_renderSurface && event->type() == QEvent::Resize)
 	{
 		if (m_context == nullptr)
-			initializeContext();
+			QTimer::singleShot(0, this, &GameWindow::initializeContext);
 	}
 	return false;
 }
