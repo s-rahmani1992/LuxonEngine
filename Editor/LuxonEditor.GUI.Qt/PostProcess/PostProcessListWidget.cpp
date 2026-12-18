@@ -1,5 +1,6 @@
 #include "PostProcessListWidget.h"
 #include "DecalPostProcessWidget.h"
+#include "RainPostProcessWidget.h"
 #include <LuxonEditorAPI.h>
 #include <QMenu>
 #include <QToolButton>
@@ -23,6 +24,8 @@ PostProcessListWidget::PostProcessListWidget(QWidget* parent, ref<LuxonEngine::S
 	for (auto& postProcess : m_scene->postProcesses) {
 		if (auto decal = dynamic_cast<LuxonEngine::DecalPostProcess*>(postProcess.get()))
 			AddDecalWidget(decal);
+		else if (auto rain = dynamic_cast<LuxonEngine::RainPostProcess*>(postProcess.get()))
+			AddRainWidget(rain);
 	}
 
 	QToolButton* addButton = new QToolButton(this);
@@ -37,6 +40,10 @@ PostProcessListWidget::PostProcessListWidget(QWidget* parent, ref<LuxonEngine::S
 		AddDecalWidget(LuxonEditor::EngineApplication::GetSceneManager()->AddPostProcess<LuxonEngine::DecalPostProcess>());
 		});
 
+	menu->addAction("Rain", [this]() {
+		AddRainWidget(LuxonEditor::EngineApplication::GetSceneManager()->AddPostProcess<LuxonEngine::RainPostProcess>());
+		});
+
 	addButton->setMenu(menu);
 	layout->addWidget(addButton);
 }
@@ -47,4 +54,9 @@ PostProcessListWidget::~PostProcessListWidget()
 void PostProcessListWidget::AddDecalWidget(LuxonEngine::DecalPostProcess* decal)
 {
 	m_containerLayout->addWidget(new DecalPostProcessWidget(this, m_scene, decal));
+}
+
+void PostProcessListWidget::AddRainWidget(LuxonEngine::RainPostProcess* rain)
+{
+	m_containerLayout->addWidget(new RainPostProcessWidget(this, m_scene, rain));
 }

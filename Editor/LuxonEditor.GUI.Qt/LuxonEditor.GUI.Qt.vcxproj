@@ -157,7 +157,9 @@
     <ClCompile Include="Behaviours\DecalControllerWidget.cpp" />
     <ClCompile Include="Components\ComponentListWidget.cpp" />
     <ClCompile Include="Components\DecalReceiverWidget.cpp" />
+    <ClCompile Include="Components\RainReceiverWidget.cpp" />
     <ClCompile Include="PostProcess\DecalPostProcessWidget.cpp" />
+    <ClCompile Include="PostProcess\RainPostProcessWidget.cpp" />
     <ClCompile Include="PostProcess\QDecalPostProcessField.cpp" />
     <ClCompile Include="PostProcess\PostProcessListWidget.cpp" />
     <ClCompile Include="Behaviours\EntityMoverWidget.cpp" />
@@ -318,7 +320,9 @@
     <QtMoc Include="Behaviours\DecalControllerWidget.h" />
     <QtMoc Include="Components\ComponentListWidget.h" />
     <QtMoc Include="Components\DecalReceiverWidget.h" />
+    <QtMoc Include="Components\RainReceiverWidget.h" />
     <QtMoc Include="PostProcess\DecalPostProcessWidget.h" />
+    <QtMoc Include="PostProcess\RainPostProcessWidget.h" />
     <QtMoc Include="PostProcess\QDecalPostProcessField.h" />
     <QtMoc Include="PostProcess\PostProcessListWidget.h" />
     <QtMoc Include="Behaviours\BehaviourItemWidget.h" />

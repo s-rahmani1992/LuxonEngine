@@ -11,6 +11,7 @@
 #include "GuidUtilities.h"
 #include <Core/PostProcess.h>
 #include <Rendering/DecalReceiver.h>
+#include <Rendering/RainReceiver.h>
 
 namespace LuxonEditor {
 	ref<LuxonEngine::Transform> DeserializeTransform(LuxonEngine::SerializationStream& stream)
@@ -208,17 +209,27 @@ namespace LuxonEditor {
 
 	Ptr<LuxonEngine::Component> DeserializeComponent(LuxonEngine::SerializationStream& stream)
 	{
-		if (stream.GetInt("component-type", -1) != 0) {
-			return nullptr;
-		}
+		const int type = stream.GetInt("component-type", -1);
 
-		return std::make_unique<LuxonEngine::Rendering::DecalReceiver>();
+		if (type == 0)
+			return std::make_unique<LuxonEngine::Rendering::DecalReceiver>();
+
+		if (type == 1)
+			return std::make_unique<LuxonEngine::Rendering::RainReceiver>();
+
+		return nullptr;
 	}
 
 	void SerializeComponent(LuxonEngine::SerializationStream& stream, const LuxonEngine::Component& component)
 	{
-		const bool isDecalReceiver = dynamic_cast<const LuxonEngine::Rendering::DecalReceiver*>(&component) != nullptr;
-		stream.SetInt("component-type", isDecalReceiver ? 0 : -1);
+		int type = -1;
+
+		if (dynamic_cast<const LuxonEngine::Rendering::DecalReceiver*>(&component) != nullptr)
+			type = 0;
+		else if (dynamic_cast<const LuxonEngine::Rendering::RainReceiver*>(&component) != nullptr)
+			type = 1;
+
+		stream.SetInt("component-type", type);
 	}
 
 	ref<LuxonEngine::GameEntity> DeserializeGameEntity(LuxonEngine::SerializationStream& stream)
@@ -480,7 +491,28 @@ namespace LuxonEditor {
 
 	Ptr<LuxonEngine::PostProcess> DeserializePostProcess(LuxonEngine::SerializationStream& stream)
 	{
-		if (stream.GetInt("post-process-type", -1) != 0) {
+		const int type = stream.GetInt("post-process-type", -1);
+
+		if (type == 1) {
+			auto rain = std::make_unique<LuxonEngine::RainPostProcess>();
+			rain->guid = stream.GetGuid("guid");
+			if (rain->guid.is_nil()) {
+				rain->guid = GuidGenerator::GenerateGUID();
+			}
+			stream.GetVector2("area-position", rain->areaPosition);
+			rain->areaSize = stream.GetFloat("area-size", rain->areaSize);
+			rain->dropSize = stream.GetFloat("drop-size", rain->dropSize);
+			rain->waveSize = stream.GetFloat("wave-size", rain->dropSize);
+			rain->density = stream.GetFloat("density", rain->density);
+			rain->refraction = stream.GetFloat("refraction", rain->refraction);
+			rain->wetness = stream.GetFloat("wetness", rain->wetness);
+			rain->dropLife = stream.GetFloat("drop-life", rain->dropLife);
+			rain->waveLife = stream.GetFloat("wave-life", rain->waveLife);
+			rain->slideSpeed = stream.GetFloat("slide-speed", rain->slideSpeed);
+			return rain;
+		}
+
+		if (type != 0) {
 			return nullptr;
 		}
 
@@ -506,6 +538,22 @@ namespace LuxonEditor {
 	void SerializePostProcess(LuxonEngine::SerializationStream& stream, const LuxonEngine::PostProcess& postProcess)
 	{
 		auto decal = dynamic_cast<const LuxonEngine::DecalPostProcess*>(&postProcess);
+
+		if (auto rain = dynamic_cast<const LuxonEngine::RainPostProcess*>(&postProcess)) {
+			stream.SetInt("post-process-type", 1);
+			stream.SetGuid("guid", rain->guid);
+			stream.SetVector2("area-position", rain->areaPosition);
+			stream.SetFloat("area-size", rain->areaSize);
+			stream.SetFloat("drop-size", rain->dropSize);
+			stream.SetFloat("wave-size", rain->waveSize);
+			stream.SetFloat("density", rain->density);
+			stream.SetFloat("refraction", rain->refraction);
+			stream.SetFloat("wetness", rain->wetness);
+			stream.SetFloat("drop-life", rain->dropLife);
+			stream.SetFloat("wave-life", rain->waveLife);
+			stream.SetFloat("slide-speed", rain->slideSpeed);
+			return;
+		}
 
 		if (decal == nullptr) {
 			stream.SetInt("post-process-type", -1);

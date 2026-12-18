@@ -1,0 +1,10 @@
+{
+    "uuid": "8e2b6c71-4a9d-4b35-9f62-d1c7a0e5b489",
+    "data": {
+        "model": "6_6",
+        "usage": "Internal",
+        "identifier": "Rain_Compute_Program",
+        "type": "Compute",
+        "csMain": "cs_main"
+    }
+}

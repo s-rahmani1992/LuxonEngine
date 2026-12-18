@@ -318,7 +318,13 @@
     <ClCompile Include="Components\DecalReceiverWidget.cpp">
       <Filter>Behaviours</Filter>
     </ClCompile>
+    <ClCompile Include="Components\RainReceiverWidget.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
     <ClCompile Include="PostProcess\DecalPostProcessWidget.cpp">
+      <Filter>Behaviours</Filter>
+    </ClCompile>
+    <ClCompile Include="PostProcess\RainPostProcessWidget.cpp">
       <Filter>Behaviours</Filter>
     </ClCompile>
     <ClCompile Include="PostProcess\QDecalPostProcessField.cpp">
@@ -545,7 +551,13 @@
     <QtMoc Include="Components\DecalReceiverWidget.h">
       <Filter>Behaviours</Filter>
     </QtMoc>
+    <QtMoc Include="Components\RainReceiverWidget.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
     <QtMoc Include="PostProcess\DecalPostProcessWidget.h">
+      <Filter>Behaviours</Filter>
+    </QtMoc>
+    <QtMoc Include="PostProcess\RainPostProcessWidget.h">
       <Filter>Behaviours</Filter>
     </QtMoc>
     <QtMoc Include="PostProcess\QDecalPostProcessField.h">

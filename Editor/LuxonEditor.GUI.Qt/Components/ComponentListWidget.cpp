@@ -1,5 +1,6 @@
 #include "ComponentListWidget.h"
 #include "DecalReceiverWidget.h"
+#include "RainReceiverWidget.h"
 #include <QLabel>
 #include <QMenu>
 #include <QToolButton>
@@ -30,6 +31,8 @@ ComponentListWidget::ComponentListWidget(QWidget* parent, ref<LuxonEngine::GameE
 	for (auto& component : m_entity->GetComponents()) {
 		if (auto receiver = dynamic_cast<LuxonEngine::Rendering::DecalReceiver*>(component.get()))
 			AddDecalReceiverWidget(receiver);
+		else if (auto rainReceiver = dynamic_cast<LuxonEngine::Rendering::RainReceiver*>(component.get()))
+			AddRainReceiverWidget(rainReceiver);
 	}
 
 	QToolButton* addButton = new QToolButton(this);
@@ -49,7 +52,15 @@ ComponentListWidget::ComponentListWidget(QWidget* parent, ref<LuxonEngine::GameE
 		AddDecalReceiverWidget(added);
 		});
 
-	connect(menu, &QMenu::aboutToShow, this, [this, decalReceiverAction]() {
+	QAction* rainReceiverAction = menu->addAction("Rain Receiver", [this]() {
+		auto receiver = std::make_unique<LuxonEngine::Rendering::RainReceiver>();
+		auto* added = receiver.get();
+		m_entity->AddComponent(std::move(receiver));
+		AddRainReceiverWidget(added);
+		});
+
+	connect(menu, &QMenu::aboutToShow, this, [this, decalReceiverAction, rainReceiverAction]() {
+		rainReceiverAction->setEnabled(m_entity->GetComponent<LuxonEngine::Rendering::RainReceiver>() == nullptr);
 		decalReceiverAction->setEnabled(m_entity->GetComponent<LuxonEngine::Rendering::DecalReceiver>() == nullptr);
 		});
 
@@ -64,4 +75,9 @@ ComponentListWidget::~ComponentListWidget()
 void ComponentListWidget::AddDecalReceiverWidget(LuxonEngine::Rendering::DecalReceiver* receiver)
 {
 	m_containerLayout->addWidget(new DecalReceiverWidget(this, m_entity, receiver));
+}
+
+void ComponentListWidget::AddRainReceiverWidget(LuxonEngine::Rendering::RainReceiver* receiver)
+{
+	m_containerLayout->addWidget(new RainReceiverWidget(this, m_entity, receiver));
 }

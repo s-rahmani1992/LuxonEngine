@@ -1,0 +1,10 @@
+{
+    "uuid": "5f1d9a34-2c6b-4f8e-b07a-91e4d3c85a2f",
+    "data": {
+        "model": "6_6",
+        "usage": "Internal",
+        "identifier": "Copy_Color_Program",
+        "type": "Compute",
+        "csMain": "cs_main"
+    }
+}

@@ -15,6 +15,7 @@ public:
 
 private:
 	void AddDecalWidget(LuxonEngine::DecalPostProcess* decal);
+	void AddRainWidget(LuxonEngine::RainPostProcess* rain);
 
 	ref<LuxonEngine::Scene> m_scene;
 	QVBoxLayout* m_containerLayout;

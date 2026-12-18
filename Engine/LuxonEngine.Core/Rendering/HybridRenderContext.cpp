@@ -83,20 +83,20 @@ namespace LuxonEngine::Rendering {
 		for (auto& postProcess : m_scene->postProcesses)
 			postProcesses.push_back(postProcess.get());
 
-		m_decalSetup.Setup(postProcesses, m_setupContext);
+		m_postProcessSetup.Setup(postProcesses, m_setupContext);
 	}
 
 	bool HybridRenderContext::RenderToTarget()
 	{
 		if (m_scene != nullptr)
-			m_decalSetup.Update(m_scene->postProcesses);
+			m_postProcessSetup.Update(m_scene->postProcesses);
 
 		return SwapChainRenderContext::RenderToTarget();
 	}
 
 	void HybridRenderContext::TeardownSetups()
 	{
-		m_decalSetup.Teardown();
+		m_postProcessSetup.Teardown();
 		SwapChainRenderContext::TeardownSetups();
 	}
 

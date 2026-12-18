@@ -16,10 +16,10 @@ struct VS_OUTPUT
 OBJECT_TRANSFORM_VAR(b0)
 
 CONSTANT_VARIABLES_BEGIN
-    float2 decalPosition;
-    float2 decalScale;
-    float decalAngle;
-CONSTANT_VARIABLES_END(DecalProps, b1)
+    float2 areaPosition;
+    float2 areaScale;
+    float areaAngle;
+CONSTANT_VARIABLES_END(AreaProps, b1)
 
 static const float HeightLimit = 1000.0f;
 
@@ -27,13 +27,13 @@ static const float HeightLimit = 1000.0f;
 VS_OUTPUT vs_main(VS_INPUT vertexIn)
 {
     float3 worldPos = mul(float4(vertexIn.pos, 1.0f), transformData.modelMatrix).xyz;
-    float2 offset = worldPos.xz - DecalProps.decalPosition;
-    float s = sin(DecalProps.decalAngle);
-    float c = cos(DecalProps.decalAngle);
+    float2 offset = worldPos.xz - AreaProps.areaPosition;
+    float s = sin(AreaProps.areaAngle);
+    float c = cos(AreaProps.areaAngle);
     float2 local = float2(c * offset.x - s * offset.y, s * offset.x + c * offset.y);
 
     VS_OUTPUT vsOut;
-    vsOut.pos = float4(local / DecalProps.decalScale * 2.0f, 0.5f - worldPos.y / (2.0f * HeightLimit), 1.0f);
+    vsOut.pos = float4(local / AreaProps.areaScale * 2.0f, 0.5f - worldPos.y / (2.0f * HeightLimit), 1.0f);
 #ifdef _VULKAN
     vsOut.pos.y = -vsOut.pos.y;
 #endif

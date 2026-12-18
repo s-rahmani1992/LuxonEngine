@@ -13,7 +13,7 @@ TEXTURE(_MaskTexture, uint, t1)
 
 TEXTURE(decalTexture, float4, t2)
 
-TEXTURE(_DecalHeightTexture, float4, t3)
+TEXTURE(_HeightTexture, float4, t3)
 
 SAMPLER(decalSampler, s0)
 
@@ -33,7 +33,7 @@ void cs_main(uint3 id : SV_DispatchThreadID)
     uint height;
     _OutputTexture.GetDimensions(width, height);
 
-    if (id.x >= width || id.y >= height || _MaskTexture.Load(int3(id.xy, 0)) == 0)
+    if (id.x >= width || id.y >= height || (_MaskTexture.Load(int3(id.xy, 0)) & 1) == 0)
         return;
 
     float3 position = _PositionTexture.Load(int3(id.xy, 0)).xyz;
@@ -47,7 +47,7 @@ void cs_main(uint3 id : SV_DispatchThreadID)
         return;
 
     uint2 heightSize;
-    _DecalHeightTexture.GetDimensions(heightSize.x, heightSize.y);
+    _HeightTexture.GetDimensions(heightSize.x, heightSize.y);
     int2 texel = int2(uv * heightSize);
     float visibility = 0.0f;
 
@@ -56,7 +56,7 @@ void cs_main(uint3 id : SV_DispatchThreadID)
         for (int x = -1; x <= 1; x++)
         {
             int2 sampleTexel = clamp(texel + int2(x, y), int2(0, 0), int2(heightSize) - 1);
-            visibility += position.y >= _DecalHeightTexture.Load(int3(sampleTexel, 0)).r - HeightBias ? 1.0f / 9.0f : 0.0f;
+            visibility += position.y >= _HeightTexture.Load(int3(sampleTexel, 0)).r - HeightBias ? 1.0f / 9.0f : 0.0f;
         }
     }
 
