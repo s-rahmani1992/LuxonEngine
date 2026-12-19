@@ -1,0 +1,38 @@
+{
+    "program_id" : "a8d35f02-17be-4c69-b4e0-6f92c1a7d835",
+    "fields" : {
+        "waterColor" : {
+            "data" : {
+                "r" : 0.02,
+                "g" : 0.12,
+                "b" : 0.18,
+                "a" : 1.0
+            },
+            "type" : "color"
+        },
+        "reflectivity" : {
+            "data" : 0.1,
+            "type" : "float"
+        },
+        "fresnelPower" : {
+            "data" : 5.0,
+            "type" : "float"
+        },
+        "rippleDensity" : {
+            "data" : 0.5,
+            "type" : "float"
+        },
+        "rippleSize" : {
+            "data" : 1.0,
+            "type" : "float"
+        },
+        "rippleStrength" : {
+            "data" : 1.0,
+            "type" : "float"
+        },
+        "rippleSpeed" : {
+            "data" : 1.0,
+            "type" : "float"
+        }
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "uuid" : "a8d35f02-17be-4c69-b4e0-6f92c1a7d835",
+    "data" : {
+        "model" : "6_6",
+        "usage" : "User",
+        "name" : "water-reflection",
+        "type" : "Rasterization",
+        "vsMain" : "vs_main",
+        "psMain" : "ps_main"
+    }
+}

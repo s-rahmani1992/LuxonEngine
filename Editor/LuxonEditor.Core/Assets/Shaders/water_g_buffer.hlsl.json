@@ -1,0 +1,11 @@
+{
+    "uuid" : "4b7e2d19-6c83-4a50-8f1e-d2a95b0c3e67",
+    "data" : {
+        "model" : "6_6",
+        "usage" : "Internal",
+        "identifier" : "Water_G_Buffer_Program",
+        "type" : "Rasterization",
+        "vsMain" : "vs_main",
+        "psMain" : "ps_main"
+    }
+}

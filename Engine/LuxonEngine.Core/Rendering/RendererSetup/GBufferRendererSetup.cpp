@@ -8,14 +8,24 @@
 #include <Rendering/Material.h>
 #include <Rendering/RayTracingComponent.h>
 #include <Rendering/ShaderInternalNames.h>
+#include <boost/uuid/string_generator.hpp>
 #include <map>
 #include <memory>
 
 namespace LuxonEngine::Rendering {
+	namespace {
+		bool IsWaterMaterial(const ref<Material>& material)
+		{
+			static const boost::uuids::uuid waterProgramGuid = boost::uuids::string_generator()(INTERNAL_WATER_PROGRAM_GUID);
+			return material != nullptr && material->GetProgramGuid() == waterProgramGuid;
+		}
+	}
+
 	void GBufferRendererSetup::Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context)
 	{
 		Teardown();
 		m_resourceFactory = context.resourceFactory;
+		m_startTime = std::chrono::steady_clock::now();
 
 		if (SetupGBuffer(entities, context) == false) {
 			Logger::LogError("Failed to initialize the g buffer pipeline, the g buffer renderers are not drawn");
@@ -33,11 +43,25 @@ namespace LuxonEngine::Rendering {
 		SetupShading(entities, context);
 	}
 
+	void GBufferRendererSetup::Update()
+	{
+		const float time = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
+
+		for (auto& water : m_waterGBuffers) {
+			water.gBufferMaterial->SetValue("time", time);
+			water.gBufferMaterial->SetValue("rippleDensity", water.source->GetValue("rippleDensity", 0.0f));
+			water.gBufferMaterial->SetValue("rippleSize", water.source->GetValue("rippleSize", 1.0f));
+			water.gBufferMaterial->SetValue("rippleStrength", water.source->GetValue("rippleStrength", 1.0f));
+			water.gBufferMaterial->SetValue("rippleSpeed", water.source->GetValue("rippleSpeed", 1.0f));
+		}
+	}
+
 	void GBufferRendererSetup::Teardown()
 	{
 		// the passes and the pipelines point to the textures
 		m_gBufferRenderPass = nullptr;
 		m_gBufferRasterization = nullptr;
+		m_waterGBuffers.clear();
 		m_shadingPipelines.clear();
 		m_gBufferMaterial = nullptr;
 		m_rayTracingPipeline = nullptr;
@@ -134,6 +158,9 @@ namespace LuxonEngine::Rendering {
 		// the camera view of the base context is in a non shader visible heap, so it can be the source of a descriptor copy
 		m_gBufferRasterization->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
 
+		auto waterProgram = context.getInternalProgram ? context.getInternalProgram("Water_G_Buffer_Program") : nullptr;
+		std::map<ref<Material>, std::vector<GPURendererEntity*>> waterEntities;
+
 		for (auto& rendererEntity : entities) {
 			auto renderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity.renderer);
 
@@ -145,9 +172,39 @@ namespace LuxonEngine::Rendering {
 			if (meshController == nullptr) // the mesh is not uploaded to the GPU, the entity is not drawn
 				continue;
 
+			if (waterProgram != nullptr && IsWaterMaterial(renderer->GetMaterial())) {
+				waterEntities[renderer->GetMaterial()].push_back(&rendererEntity);
+				continue;
+			}
+
 			m_gBufferRasterization->SetEntityBuffer(rendererEntity.entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity.transformBuffer);
 			m_gBufferRasterization->SetEntityGeometry(rendererEntity.entity, meshController.get());
 		}
+
+		for (auto& [source, waterList] : waterEntities) {
+			WaterGBuffer water;
+			water.source = source;
+			water.gBufferMaterial = std::make_shared<Material>(waterProgram);
+			water.pipeline = pipelineFactory->CreateRasterizationPipeline(water.gBufferMaterial.get(), properties, error);
+
+			if (water.pipeline == nullptr || water.pipeline->Initialize((UInt32)waterList.size()) == false) {
+				Logger::LogError("Failed to create the water g buffer pipeline: " + error);
+				continue;
+			}
+
+			water.pipeline->SetBuffer(INTERNAL_CAMERA_DATA_NAME, context.cameraBuffer);
+
+			for (auto* rendererEntity : waterList) {
+				auto renderer = RendererCast<GBufferRTReflectionRenderer>(rendererEntity->renderer);
+				water.pipeline->SetEntityBuffer(rendererEntity->entity, INTERNAL_OBJECT_TRANSFORM_DATA_NAME, rendererEntity->transformBuffer);
+				water.pipeline->SetEntityGeometry(rendererEntity->entity, renderer->GetMesh()->GetGPUHandle().get());
+			}
+
+			m_gBufferRenderPass->AddPipeline(water.pipeline.get());
+			m_waterGBuffers.push_back(std::move(water));
+		}
+
+		Update();
 
 		// the third phase pipelines of the main render pass sample the g buffer textures
 		for (auto& renderTexture : m_renderTextures)

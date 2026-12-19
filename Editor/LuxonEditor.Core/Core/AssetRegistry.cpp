@@ -284,6 +284,9 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	ref<Mesh> planeMesh = ShapeBuilder::CreatePlane(5.0f, 5.0f, 2, 2);
 	AddMesh(GuidGenerator::GenerateGUIDFromString("837f517a-9689-4c3f-88a9-0042120f3abd"), "Plane", planeMesh);
 
+	ref<Mesh> skyboxMesh = ShapeBuilder::CreateSkyboxCube(1.0f);
+	AddMesh(GuidGenerator::GenerateGUIDFromString("4310af0d-a00e-4849-bdf7-4c2ba7e1c671"), "Skybox", skyboxMesh);
+
 	auto fallBackShaderEntry = EngineApplication::GetShaderRegistery()->GetFalllbackShaderProgram();
 	m_fallBackMaterial = std::make_shared<LuxonEngine::Rendering::Material>(std::shared_ptr<LuxonEngine::Rendering::ShaderProgram>(fallBackShaderEntry->program, [](LuxonEngine::Rendering::ShaderProgram*) {}));
 

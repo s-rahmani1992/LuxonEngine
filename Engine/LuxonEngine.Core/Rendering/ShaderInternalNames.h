@@ -16,6 +16,7 @@
 #define INTERNAL_HEIGHT_TEXTURE_NAME			"_HeightTexture"
 #define INTERNAL_LOCAL_POSITION_TEXTURE_NAME	"_LocalPositionTexture"
 #define INTERNAL_SCENE_COLOR_TEXTURE_NAME		"_SceneColorTexture"
+#define INTERNAL_WATER_PROGRAM_GUID				"a8d35f02-17be-4c69-b4e0-6f92c1a7d835"
 
 #define INTERNAL_OBJECT_TRANSFORM_DATA_NAME		"_ObjectTransformData"
 #define INTERNAL_VERTEX_BUFFER_NAME				"_vertexBuffer"

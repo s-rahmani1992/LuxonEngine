@@ -72,6 +72,35 @@ ref<LuxonEngine::Mesh> LuxonEngine::ShapeBuilder::CreateCompleteCube(Float size)
     return std::make_shared<Mesh>(cubeVertices, cubeIndices);
 }
 
+ref<LuxonEngine::Mesh> LuxonEngine::ShapeBuilder::CreateSkyboxCube(Float size)
+{
+    std::vector<Vertex> skyBoxVertices = {
+        Vertex(size * Vector3(-1.0f, -1.0f, -1.0f), Vector2(1.0f, 2.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(1.0f, -1.0f, -1.0f), Vector2(0.75f, 2.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(1.0f, 1.0f, -1.0f), Vector2(0.75f, 1.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(-1.0f, 1.0f, -1.0f), Vector2(1.0f, 1.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(-1.0f, -1.0f, 1.0f), Vector2(0.25f, 2.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(1.0f, -1.0f, 1.0f), Vector2(0.5f, 2.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(1.0f, 1.0f, 1.0f), Vector2(0.5f, 1.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(-1.0f, 1.0f, 1.0f), Vector2(0.25f, 1.0f / 3), Vector3(0.0f)),
+        Vertex(size * Vector3(-1.0f, 1.0f, -1.0f), Vector2(0.25f, 0.0f), Vector3(0.0f)),
+        Vertex(size * Vector3(1.0f, 1.0f, -1.0f), Vector2(0.5f, 0.0f), Vector3(0.0f)),
+        Vertex(size * Vector3(1.0f, -1.0f, -1.0f), Vector2(0.25f, 1.0f), Vector3(0.0f)),
+        Vertex(size * Vector3(-1.0f, -1.0f, -1.0f), Vector2(0.5f, 1.0f), Vector3(0.0f)),
+    };
+
+    std::vector<UInt32> skyBoxIndices = {
+        0, 2, 1, 0, 3, 2,
+        4, 5, 6, 4, 6, 7,
+        2, 6, 5, 2, 5, 1,
+        0, 4, 7, 0, 7, 3,
+        6, 8, 7, 6, 9, 8,
+        4, 10, 5, 4, 11, 10,
+    };
+
+    return std::make_shared<Mesh>(skyBoxVertices, skyBoxIndices);
+}
+
 ref<LuxonEngine::Mesh> LuxonEngine::ShapeBuilder::CreateSphere(Float radius, UInt32 hSegments, UInt32 vSegment)
 {
 	std::vector<Vertex> sphereVertices;

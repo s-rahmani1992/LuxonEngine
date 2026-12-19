@@ -4,6 +4,7 @@
 #include "../GPURasterizationPipeline.h"
 #include "../GPURayTracingPipeline.h"
 #include "../GPURenderPass.h"
+#include <chrono>
 
 namespace LuxonEngine::Rendering {
 	class Material;
@@ -24,6 +25,7 @@ namespace LuxonEngine::Rendering {
 		GBufferRendererSetup& operator=(const GBufferRendererSetup&) = delete;
 
 		virtual void Setup(std::span<GPURendererEntity> entities, GPURendererSetupContext& context) override;
+		virtual void Update() override;
 		virtual void Teardown() override;
 
 	private:
@@ -34,6 +36,12 @@ namespace LuxonEngine::Rendering {
 
 		template<typename TextureType>
 		void DestroyTexture(Ptr<TextureType>& texture);
+
+		struct WaterGBuffer {
+			ref<Material> source;
+			ref<Material> gBufferMaterial;
+			Ptr<GPURasterizationPipeline> pipeline;
+		};
 
 		bool SetupGBuffer(std::span<GPURendererEntity> entities, GPURendererSetupContext& context);
 		void SetupRayTracing(GPURendererSetupContext& context);
@@ -51,6 +59,8 @@ namespace LuxonEngine::Rendering {
 		ref<Material> m_gBufferMaterial;
 		Ptr<GPURasterizationPipeline> m_gBufferRasterization; // draws the renderers into the g buffer
 		Ptr<GPURenderPass> m_gBufferRenderPass;
+		std::vector<WaterGBuffer> m_waterGBuffers;
+		std::chrono::steady_clock::time_point m_startTime;
 		std::vector<Ptr<GPURasterizationPipeline>> m_shadingPipelines; // it points to the textures above
 
 		ref<Material> m_rayTracingMaterial; // the global material of the ray tracing pipeline, that points to it
