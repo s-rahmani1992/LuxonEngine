@@ -1,0 +1,9 @@
+{
+    "program_id" : "41875a04-213e-4e96-83bb-b9dc98b2531e",
+    "fields" : {
+        "mainTexture" : {
+            "data" : "5fae2a92-64f0-4784-b775-81e08416d0b1",
+            "type" : "texture"
+        }
+    }
+}

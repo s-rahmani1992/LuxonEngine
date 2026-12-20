@@ -1,38 +1,38 @@
 {
     "program_id" : "a8d35f02-17be-4c69-b4e0-6f92c1a7d835",
     "fields" : {
-        "waterColor" : {
-            "data" : {
-                "r" : 0.02,
-                "g" : 0.12,
-                "b" : 0.18,
-                "a" : 1.0
-            },
-            "type" : "color"
-        },
-        "reflectivity" : {
-            "data" : 0.1,
+        "fresnelPower" : {
+            "data" : 5.0000000000000000,
             "type" : "float"
         },
-        "fresnelPower" : {
-            "data" : 5.0,
+        "reflectivity" : {
+            "data" : 0.60000002384185791,
             "type" : "float"
         },
         "rippleDensity" : {
-            "data" : 0.5,
+            "data" : 0.50000000000000000,
             "type" : "float"
         },
         "rippleSize" : {
-            "data" : 1.0,
-            "type" : "float"
-        },
-        "rippleStrength" : {
-            "data" : 1.0,
+            "data" : 0.10000000149011612,
             "type" : "float"
         },
         "rippleSpeed" : {
-            "data" : 1.0,
+            "data" : 1.0000000000000000,
             "type" : "float"
+        },
+        "rippleStrength" : {
+            "data" : 1.0000000000000000,
+            "type" : "float"
+        },
+        "waterColor" : {
+            "data" : {
+                "r" : 0.31372550129890442,
+                "g" : 0.80784314870834351,
+                "b" : 0.81568628549575806,
+                "a" : 1.0000000000000000
+            },
+            "type" : "color"
         }
     }
 }

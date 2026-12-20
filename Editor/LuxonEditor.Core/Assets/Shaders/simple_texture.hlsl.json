@@ -1,0 +1,8 @@
+{
+    "uuid" : "aa7202c2-f8b1-43cc-a6af-0e86ae83a75f",
+    "data" : {
+        "usage" : "User",
+        "name" : "simple_texture",
+        "type" : "Rasterization"
+    }
+}

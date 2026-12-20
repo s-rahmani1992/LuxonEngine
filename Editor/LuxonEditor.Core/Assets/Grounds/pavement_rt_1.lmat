@@ -1,0 +1,25 @@
+{
+    "program_id" : "68b8282a-be04-494d-a907-ddc302280459",
+    "fields" : {
+        "ambient" : {
+            "data" : 0.30000001192092896,
+            "type" : "float"
+        },
+        "castShadow" : {
+            "data" : 0.0000000000000000,
+            "type" : "float"
+        },
+        "diffuse" : {
+            "data" : 0.20000000298023224,
+            "type" : "float"
+        },
+        "specular" : {
+            "data" : 0.20000000298023224,
+            "type" : "float"
+        },
+        "mainTexture" : {
+            "data" : "b33a53b1-1067-4e12-bbbc-d80c013169f7",
+            "type" : "texture"
+        }
+    }
+}

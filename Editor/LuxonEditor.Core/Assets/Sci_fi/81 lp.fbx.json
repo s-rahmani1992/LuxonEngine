@@ -1,0 +1,58 @@
+{
+    "transform" : {
+        "position" : {
+            "x" : 0.0000000000000000,
+            "y" : 0.0000000000000000,
+            "z" : 0.0000000000000000
+        },
+        "axis" : {
+            "x" : 0.0000000000000000,
+            "y" : 0.0000000000000000,
+            "z" : 1.0000000000000000
+        },
+        "angle" : 0.0000000000000000,
+        "scale" : {
+            "x" : 0.039999999105930328,
+            "y" : 0.039999999105930328,
+            "z" : 0.039999999105930328
+        }
+    },
+    "meshes" : [
+        {
+            "index" : 0,
+            "name" : "material.006",
+            "uuid" : "87655aea-4ce7-422b-9d4a-461a6bc3c4b8",
+            "imported_name" : "truck_1"
+        },
+        {
+            "index" : 1,
+            "name" : "material.007",
+            "uuid" : "3028e625-8d55-4749-a920-4e38a9356fc8",
+            "imported_name" : "car_1"
+        },
+        {
+            "index" : 2,
+            "name" : "material.008",
+            "uuid" : "c15a25a7-f970-4061-9d51-6f52ca7f2e6d",
+            "imported_name" : "truck_2"
+        },
+        {
+            "index" : 3,
+            "name" : "material.009",
+            "uuid" : "fa1d0393-1c32-4ef5-8dc1-b9f457f637ca",
+            "imported_name" : "car_2"
+        },
+        {
+            "index" : 4,
+            "name" : "material.010",
+            "uuid" : "0be56456-1e62-4aa0-ade8-d0e6e8dc2a5b",
+            "imported_name" : "truck_3"
+        },
+        {
+            "index" : 5,
+            "name" : "material.012",
+            "uuid" : "772ebadf-e03a-4eb3-9d9e-6970cb40b93d",
+            "imported_name" : "car_3"
+        }
+    ]
+}
