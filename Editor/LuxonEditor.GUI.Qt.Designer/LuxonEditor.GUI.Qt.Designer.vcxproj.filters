@@ -34,10 +34,6 @@
       <Filter>Designers</Filter>
     </QtMoc>
     <QtMoc Include="LuxonEditorWidgetsPlugin.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Designers\FloatFieldDesignInterface.h">
-      <Filter>Designers</Filter>
-    </ClInclude>
+    <QtMoc Include="Designers\FloatFieldDesignInterface.h" />
   </ItemGroup>
 </Project>
