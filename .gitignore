@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+!ExternalPackages/**/bin/
+!ExternalPackages/**/lib/
+!ExternalPackages/**/x64/
