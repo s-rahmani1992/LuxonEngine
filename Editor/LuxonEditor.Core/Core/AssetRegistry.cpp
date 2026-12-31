@@ -1,5 +1,7 @@
 #include "AssetRegistry.h"
+#include <chrono>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <EngineAPI.h>
 #include "EngineApplication.h"
@@ -273,6 +275,16 @@ LuxonEditor::AssetEntry<LuxonEngine::Rendering::Material>* LuxonEditor::AssetReg
 	return (it != m_materialEntries.end()) ? &it->second : nullptr;
 }
 
+static bool IsMeshExtension(const std::string& ext)
+{
+	return ext == ".obj" || ext == ".fbx";
+}
+
+static bool IsTextureExtension(const std::string& ext)
+{
+	return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tiff" || ext == ".tif";
+}
+
 void LuxonEditor::AssetRegistry::ImportAllAssets()
 {
 	ref<Mesh> sphereMesh = ShapeBuilder::CreateSphere(1.0f, 30, 30);
@@ -294,17 +306,42 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	std::string internalAssetPath = m_projectPath + "/Data/InternalAssets";
 	// Iterate through all files in the assetPath directory and its subdirectories
 
-	for (const auto& entry : fs::recursive_directory_iterator(assetPath)) {
-		if (entry.is_regular_file()) {
-			ImportAsset(entry.path());
+	const auto getTotalAssetSize = [this]() {
+		UInt64 totalSize = 0;
+
+		for (const auto& [guid, meshEntry] : m_meshEntries) {
+			totalSize += meshEntry.asset->GetTotalSize();
+		}
+
+		for (const auto& [guid, textureEntry] : m_textureEntries) {
+			totalSize += textureEntry.asset->GetTotalSize();
+		}
+
+		return totalSize;
+	};
+
+	const UInt64 builtInAssetSize = getTotalAssetSize();
+	UInt32 loadedFileCount = 0;
+	UInt64 loadedFileSize = 0;
+	const auto loadStartTime = std::chrono::steady_clock::now();
+
+	for (const auto& folderPath : { assetPath, internalAssetPath }) {
+		for (const auto& entry : fs::recursive_directory_iterator(folderPath)) {
+			const std::string extension = entry.path().extension().string();
+
+			if (entry.is_regular_file() && (IsMeshExtension(extension) || IsTextureExtension(extension))) {
+				ImportAsset(entry.path());
+				loadedFileCount++;
+				loadedFileSize += entry.file_size();
+			}
 		}
 	}
 
-	for(const auto& entry : fs::recursive_directory_iterator(internalAssetPath)) {
-		if (entry.is_regular_file()) {
-			ImportAsset(entry.path());
-		}
-	}
+	const auto loadEndTime = std::chrono::steady_clock::now();
+	const double loadDurationMs = std::chrono::duration<double, std::milli>(loadEndTime - loadStartTime).count();
+	const double loadedFileSizeMB = loadedFileSize / (1024.0 * 1024.0);
+	const double importedAssetSizeMB = (getTotalAssetSize() - builtInAssetSize) / (1024.0 * 1024.0);
+	Logger::Log(std::format("Loaded {} mesh and texture files ({:.2f} MB on disk, {:.2f} MB imported) in {:.2f} ms", loadedFileCount, loadedFileSizeMB, importedAssetSizeMB, loadDurationMs));
 
 	for(auto [guid, textureEntry] : m_textureEntries) {
 		EngineApplication::GetGPUApplication()->GetAssetManager()->UploadTextureToGPU(textureEntry.asset);
@@ -323,17 +360,12 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	}
 }
 
-static bool IsTextureExtension(const std::string& ext)
-{
-	return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tiff" || ext == ".tif";
-}
-
 void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path)
 {
 	std::string filePath = path.string();
 	std::string extension = path.extension().string();
 	// Check if the file is a mesh file based on its extension
-	if (extension == ".obj" || extension == ".fbx") {
+	if (IsMeshExtension(extension)) {
 		// read file
 		std::ifstream file(filePath, std::ios::binary);
 
@@ -423,7 +455,7 @@ void LuxonEditor::AssetRegistry::DeleteAsset(const fs::path& filePath)
 	std::string filePathStr = filePath.string();
 	std::string extension = filePath.extension().string();
 
-	if(extension == ".obj" || extension == ".fbx") {
+	if(IsMeshExtension(extension)) {
 		// Load the metadata file to get the GUID
 		SerializationStream stream;
 		if (!stream.LoadFromFile(filePathStr + ".json")) {
