@@ -343,9 +343,21 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	const double importedAssetSizeMB = (getTotalAssetSize() - builtInAssetSize) / (1024.0 * 1024.0);
 	Logger::Log(std::format("Loaded {} mesh and texture files ({:.2f} MB on disk, {:.2f} MB imported) in {:.2f} ms", loadedFileCount, loadedFileSizeMB, importedAssetSizeMB, loadDurationMs));
 
+
+	auto sizeToUpload = getTotalAssetSize() / (1024.0 * 1024.0);
+	const auto uploadStartTime = std::chrono::steady_clock::now();
+
+	for (auto [guid, meshEntry] : m_meshEntries) {
+		EngineApplication::GetGPUApplication()->GetAssetManager()->UploadMeshToGPU(meshEntry.asset);
+	}
+	
 	for(auto [guid, textureEntry] : m_textureEntries) {
 		EngineApplication::GetGPUApplication()->GetAssetManager()->UploadTextureToGPU(textureEntry.asset);
 	}
+
+	const auto uploadEndTime = std::chrono::steady_clock::now();
+	const double uploadDurationMs = std::chrono::duration<double, std::milli>(uploadEndTime - uploadStartTime).count();
+	Logger::Log(std::format("Uploaded {} GB to GPU in {:.2f} ms", sizeToUpload, uploadDurationMs));
 
 	for (const auto& entry : fs::recursive_directory_iterator(assetPath)) {
 		if (entry.is_regular_file()) {
