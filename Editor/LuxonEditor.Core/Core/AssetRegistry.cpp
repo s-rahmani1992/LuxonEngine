@@ -360,7 +360,7 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	}
 }
 
-void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path)
+void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path, bool uploadToGPU)
 {
 	std::string filePath = path.string();
 	std::string extension = path.extension().string();
@@ -375,7 +375,8 @@ void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path)
 		}
 
 		// Read the file contents into a buffer
-		std::vector<char> buffer((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+		std::vector<char> buffer(fs::file_size(path));
+		file.read(buffer.data(), buffer.size());		
 		file.close();
 
 		SerializationStream stream;
@@ -396,7 +397,8 @@ void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path)
 			return;
 		}
 
-		std::vector<char> buffer((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+		std::vector<char> buffer(fs::file_size(path));
+		file.read(buffer.data(), buffer.size());		
 		file.close();
 
 		SerializationStream stream;
@@ -413,8 +415,10 @@ void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path)
 			return;
 		}
 
+		if (uploadToGPU) {
 		EngineApplication::GetGPUApplication()->GetAssetManager()->UploadTextureToGPU(texture);
 	}
+}
 }
 
 void LuxonEditor::AssetRegistry::ImportEngineAsset(const fs::path& path)

@@ -46,7 +46,7 @@ namespace LuxonEditor {
 		AssetEntry<LuxonEngine::Mesh>* GetMeshEntry(const ref<LuxonEngine::Mesh> mesh);
 		AssetEntry<LuxonEngine::Rendering::Material>* GetMaterialEntry(const ref<LuxonEngine::Rendering::Material> material);
 		void ImportAllAssets();
-		void ImportAsset(const fs::path& filePath);
+		void ImportAsset(const fs::path& filePath, bool uploadToGPU = true);
 		void ImportEngineAsset(const fs::path& filePath);
 		void DeleteAsset(const fs::path& filePath);
 		void ImportExternalFile(const std::string& sourcePath, const std::string& targetRelativePath);
