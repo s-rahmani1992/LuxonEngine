@@ -286,6 +286,9 @@
     <ClInclude Include="Core\SerializationStream.h">
       <Filter>Core</Filter>
     </ClInclude>
+    <ClInclude Include="Core\ThreadPool.h">
+      <Filter>Core</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Platform\GraphicWindow.cpp">
@@ -402,6 +405,9 @@
       <Filter>Core</Filter>
     </ClCompile>
     <ClCompile Include="Core\SerializationStream.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\ThreadPool.cpp">
       <Filter>Core</Filter>
     </ClCompile>
   </ItemGroup>

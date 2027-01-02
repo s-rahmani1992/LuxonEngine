@@ -127,6 +127,7 @@
     <ClInclude Include="Core\GUIDUtility.h" />
     <ClInclude Include="Core\Light\Lights.h" />
     <ClInclude Include="Core\Logger.h" />
+    <ClInclude Include="Core\ThreadPool.h" />
     <ClInclude Include="Core\TypeId.h" />
     <ClInclude Include="Core\TypeRegistry.h" />
     <ClInclude Include="Core\Matrix4.h" />
@@ -215,6 +216,7 @@
     <ClCompile Include="Core\Camera\PerspectiveCamera.cpp" />
     <ClCompile Include="Core\Color.cpp" />
     <ClCompile Include="Core\Logger.cpp" />
+    <ClCompile Include="Core\ThreadPool.cpp" />
     <ClCompile Include="Core\TypeRegistry.cpp" />
     <ClCompile Include="Core\Matrix4.cpp" />
     <ClCompile Include="Core\Mesh.cpp" />

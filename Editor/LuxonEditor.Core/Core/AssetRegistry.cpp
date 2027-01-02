@@ -159,6 +159,7 @@ void LuxonEditor::AssetRegistry::CreateFolder(const std::string& parentPath)
 
 void LuxonEditor::AssetRegistry::AddMesh(boost::uuids::uuid guid, const std::string& name, const ref<LuxonEngine::Mesh>& mesh)
 {
+	std::unique_lock lock(m_meshMutex);
 	auto it = m_meshEntries.find(guid);
 
 	if(it != m_meshEntries.end()) {
@@ -175,6 +176,7 @@ void LuxonEditor::AssetRegistry::AddMesh(boost::uuids::uuid guid, const std::str
 
 void LuxonEditor::AssetRegistry::AddTexture(boost::uuids::uuid guid, const std::string& name, const ref<LuxonEngine::Texture2D>& texture)
 {
+	std::unique_lock lock(m_textureMutex);
 	auto it = m_textureEntries.find(guid);
 	if(it != m_textureEntries.end()) {
 		(*it).second.asset->Release();
@@ -324,19 +326,23 @@ void LuxonEditor::AssetRegistry::ImportAllAssets()
 	UInt32 loadedFileCount = 0;
 	UInt64 loadedFileSize = 0;
 	const auto loadStartTime = std::chrono::steady_clock::now();
+	ThreadPool* threadPool = EngineApplication::GetThreadPool();
 
 	for (const auto& folderPath : { assetPath, internalAssetPath }) {
 		for (const auto& entry : fs::recursive_directory_iterator(folderPath)) {
 			const std::string extension = entry.path().extension().string();
 
 			if (entry.is_regular_file() && (IsMeshExtension(extension) || IsTextureExtension(extension))) {
-				ImportAsset(entry.path());
+				
+				threadPool->SubmitWork([this, path = entry.path()] {
+					ImportAsset(path, false);
+				});
 				loadedFileCount++;
 				loadedFileSize += entry.file_size();
 			}
 		}
 	}
-
+	threadPool->WaitForCompletion();
 	const auto loadEndTime = std::chrono::steady_clock::now();
 	const double loadDurationMs = std::chrono::duration<double, std::milli>(loadEndTime - loadStartTime).count();
 	const double loadedFileSizeMB = loadedFileSize / (1024.0 * 1024.0);
@@ -429,8 +435,8 @@ void LuxonEditor::AssetRegistry::ImportAsset(const fs::path& path, bool uploadTo
 
 		if (uploadToGPU) {
 		EngineApplication::GetGPUApplication()->GetAssetManager()->UploadTextureToGPU(texture);
+		}
 	}
-}
 }
 
 void LuxonEditor::AssetRegistry::ImportEngineAsset(const fs::path& path)

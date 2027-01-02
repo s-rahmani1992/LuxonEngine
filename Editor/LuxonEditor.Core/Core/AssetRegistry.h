@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <map>
+#include <mutex>
 #include <EngineAPI.h>
 #include <boost/uuid/uuid.hpp>
 #include <filesystem>
@@ -72,6 +73,9 @@ namespace LuxonEditor {
 		std::map<boost::uuids::uuid, AssetEntry<LuxonEngine::Rendering::Material>> m_materialEntries;
 		std::map<boost::uuids::uuid, AssetEntry<LuxonEngine::Texture2D>> m_textureEntries;
 		std::map<boost::uuids::uuid, AssetEntry<LuxonEngine::Mesh>> m_meshEntries;
+
+		std::mutex m_meshMutex;
+		std::mutex m_textureMutex;
 
 		std::map<size_t, MeshDeletedCallback> m_meshDeletedCallbacks;
 		size_t m_lastmeshDeleteCallbackId = 0;
